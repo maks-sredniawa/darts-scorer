@@ -29,6 +29,8 @@ and the app is on Play with a tip purchase:
 | LiteRT / ONNX Runtime / ncnn | Apache-2.0 / MIT / BSD-3 | yes |
 | `maks-sredniawa/darts-render`, the owner's fork of `ahie/darts-model` (added 2026-11-21) | Apache-2.0; its numerals and printed marks from SIL OFL 1.1 fonts, from the commit that lands its PR #1 (`feat: owner-like renders with licence-clean assets`), `6ece137` | yes, its rendered frames from `6ece137` or later; not darts-model's weights, nor Places365 backgrounds |
 | *Dart Pose v6* (`dart-pose-v6`) by `jonas-workspace-lm7ia`, [Roboflow Universe](https://universe.roboflow.com/jonas-workspace-lm7ia/dart-pose-v6-ovihb) (page opened 2026-11-20, added 2026-11-21) | CC BY 4.0 | yes, with attribution: on the Credits screen if a model trained on it ships |
+| *dartscribe*, recorded and labelled by Ercan Akyürek, [Hugging Face `geforcefan/dartscribe`](https://huggingface.co/datasets/geforcefan/dartscribe) (added 2026-11-24) | CC BY-SA 4.0 | yes, for the whole-dart model: the model file it trains becomes CC BY-SA 4.0 (amendment 2026-11-24). Its YOLO11 model is AGPL-3.0 and not used |
+| Roboflow Universe, each set's own photos, exported 2026-11-24: `cosc428-fl0r5/dartdetection-043ip`, `aidartboard-dataset/darts-again-enx2d`, `darts-yolo/dart_einschlagpunkt-gghqm` (its phone photos only), `score-lpfmv/darts-qfrvf`, `mariealexandra/darts-scoring-4uhqz`, `lucass-workspace-i2upe/dart-detection-cropped`, `quentinfonk/darts-vis`, `mitrevs-workspace/dart-counter-auuqi` (its own dated phone photos only) | CC BY 4.0 | yes, with attribution: each workspace on the Credits screen if a model trained on it ships |
 
 ## Decision
 
@@ -314,3 +316,45 @@ next one takes its place (`FARTHEST_RADII` in `decode.py` and `Decode.kt`). Of D
 labelled tips, 0.74% lie beyond 1.5 radii, 0.03% beyond 1.7 and none beyond 2.0 (the farthest at
 1.87); a Dart that far out is in the wall and scores a Miss anyway. A Mounted camera sees a wall full
 of holes and splinters around the Board, and one of those could otherwise take a Dart's place.
+
+## Amendment — 2026-11-24: a Dart is found whole, from share-alike and Fable-labelled data
+
+The shipped model finds a Dart as one small point, and on the owner's own Board that point lands on
+what a Dart's tip resembles: the number ring's clips, printed logos, wires. Of the owner's 17 marked
+Visits (2026-11-20) none was scored exactly right, though the Board was found on all 17. The owner
+decided on 2026-11-23 to stop tuning that point and to find each Dart as a whole object instead. The
+plan behind this amendment is in `DARTS_DATA/plans/2026-11-23-whole-dart-model-loss-review.md`.
+
+- **A second model finds Darts, whole.** Per Dart it gives a box round the whole Dart, its Entry
+  point, its Rear point (where the flight meets the shaft, on the Dart's axis: `CONTEXT.md`), a
+  visibility per point and a confidence. A clip has no barrel and no flight, so it cannot pass for a
+  Dart. The Calibration points, the homography and the scoring above are unchanged: the shipped
+  model still finds the Board, and only the Entry point is mapped and scored.
+- **It replaces the shipped model's Darts only when it beats it** on the owner's marked Visits,
+  read once per candidate, and passes the latency gate on the owner's phone. Until then the app does
+  not change.
+- **Its candidates are Apache-2.0 designs, written in `ml/`:** an RTMDet-tiny or -s layout (CSPNeXt,
+  MMDetection's names) or a CenterNet-style head on MobileNetV3-Large, each with a Dart head. All of
+  them export to LiteRT with built-in operations only; the phone's reading chooses between them.
+  Ultralytics stays out, as above.
+- **Training data** (in `DARTS_DATA`, never in git, as above): DeepDarts' 1,050 angled `d2` Photos,
+  the owner's Mounted camera Photos, dartscribe and the eight Roboflow sets in the table above. The
+  face-on `d1` Photos are not used: they show no flight to learn from. Which Photos train, and at
+  what weight, is `DARTS_DATA/labels/TRAINING-RULES.md`. Each Roboflow set's page was opened and its
+  photos looked at, and each was hashed against DeepDarts' crops before use (the survey, including
+  the sets left out, is `DARTS_DATA/plans/2026-11-24-small-angled-dart-sets.md`).
+- **Share-alike is accepted (owner, 2026-11-20).** dartscribe is CC BY-SA 4.0. A model trained on
+  it is licensed CC BY-SA 4.0 if it counts as Adapted Material, which is unsettled, so it is treated
+  as if it does: the model file is CC BY-SA 4.0, named so on the Credits screen, and never locked
+  against copying. The app's code and everything else stay all-rights-reserved. Non-commercial data
+  stays out.
+- **The labels were placed by Fable** (`claude-fable-5-2`, through Anthropic's API), on the owner's
+  instruction: an Entry point, Rear point and box per Dart, on grid images of each Photo. On a batch
+  of 21 Darts the owner labelled by hand, Fable's Rear points had a median error of 7.8 px, against
+  12.7 px for Opus, 23 px for SAM 2 and 28.5 px for OpenCV. The owner reviews the labels by hand, and
+  their answers replace Fable's. The owner's Mounted camera Photos were sent to the API for this, by
+  the owner's choice; this is labelling on the owner's computer, and the app still sends no Photo
+  anywhere.
+- **Credits, from the first build that ships a model trained on them:** dartscribe ("Ercan
+  Akyürek", CC BY-SA 4.0) and each Roboflow workspace in the table above (CC BY 4.0), beside
+  DeepDarts, in `SupportConfig.BUNDLED_CREDITS`, plus the model file's own CC BY-SA 4.0 line.
