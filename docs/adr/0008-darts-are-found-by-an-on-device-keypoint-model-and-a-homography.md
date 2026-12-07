@@ -337,9 +337,10 @@ plan behind this amendment is in `DARTS_DATA/plans/2026-11-23-whole-dart-model-l
   MMDetection's names) or a CenterNet-style head on MobileNetV3-Large, each with a Dart head. All of
   them export to LiteRT with built-in operations only; the phone's reading chooses between them.
   Ultralytics stays out, as above.
-- **Training data** (in `DARTS_DATA`, never in git, as above): DeepDarts' 1,050 angled `d2` Photos,
-  the owner's Mounted camera Photos, dartscribe and the eight Roboflow sets in the table above. The
-  face-on `d1` Photos are not used: they show no flight to learn from. Which Photos train, and at
+- **Training data** (in `DARTS_DATA`, never in git, as above): the owner's Mounted camera Photos,
+  dartscribe and the eight Roboflow sets in the table above. DeepDarts trains none of it: `d1` is
+  face-on and shows no flight to learn from, and `d2` (owner, 2026-12-07) is one board and one dart
+  set, mostly near face-on, whose tips the owner could not place consistently. Which Photos train, and at
   what weight, is `DARTS_DATA/labels/TRAINING-RULES.md`. Each Roboflow set's page was opened and its
   photos looked at, and each was hashed against DeepDarts' crops before use (the survey, including
   the sets left out, is `DARTS_DATA/plans/2026-11-24-small-angled-dart-sets.md`).
@@ -350,11 +351,11 @@ plan behind this amendment is in `DARTS_DATA/plans/2026-11-23-whole-dart-model-l
   stays out.
 - **The labels were placed by Fable** (`claude-fable-5-2`, through Anthropic's API), on the owner's
   instruction: an Entry point, Rear point and box per Dart, on grid images of each Photo. On a batch
-  of 21 Darts the owner labelled by hand, Fable's Rear points had a median error of 7.8 px, against
+  of 21 DeepDarts Darts the owner labelled by hand, Fable's Rear points had a median error of 7.8 px, against
   12.7 px for Opus, 23 px for SAM 2 and 28.5 px for OpenCV. The owner reviews the labels by hand, and
   their answers replace Fable's. The owner's Mounted camera Photos were sent to the API for this, by
   the owner's choice; this is labelling on the owner's computer, and the app still sends no Photo
   anywhere.
 - **Credits, from the first build that ships a model trained on them:** dartscribe ("Ercan
   Akyürek", CC BY-SA 4.0) and each Roboflow workspace in the table above (CC BY 4.0), beside
-  DeepDarts, in `SupportConfig.BUNDLED_CREDITS`, plus the model file's own CC BY-SA 4.0 line.
+  DeepDarts (whose credit stays while the shipped model finds the Board), in `SupportConfig.BUNDLED_CREDITS`, plus the model file's own CC BY-SA 4.0 line.
