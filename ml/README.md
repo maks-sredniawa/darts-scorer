@@ -453,7 +453,8 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   finds before run 2. On an empty Board every find is punished.
 - **The owner's verdicts on those finds** (the review app's finds mode; `$DARTS_DATA/labels/TRAINING-RULES.md`)
   come back through the manifest: a kept find is a labelled Dart, a rejected one a `negatives` box, taught
-  as background at twice the weight wherever no Dart or mask covers it. A Photo whose finds were judged
+  as background at twice the weight, except where a mask covers it and at a Dart's own Entry and Rear
+  cells, which keep that Dart's weights. A Photo whose finds were judged
   (`finds_judged`) has complete labels, so its unlabelled peaks are no longer exempt.
 - **Sampling.** A fifth of the draws go to the mount, a tenth to the other Photos holding a judged
   negative, a fifth to empty Boards, the rest to the other

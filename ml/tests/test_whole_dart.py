@@ -100,6 +100,25 @@ class TargetsTest(unittest.TestCase):
         self.assertEqual(0.0, made.entry_weight[52, 52])
         self.assertEqual(1.0, made.entry_weight[10, 10])
 
+    def test_a_negative_wholly_outside_the_frame_touches_no_cell(self):
+        made = targets([], SIZE, negatives=[(-60.0, -40.0, -10.0, -12.0), (200.0, 150.0, 260.0, 190.0)])
+        self.assertTrue((made.entry_weight == 1.0).all())
+        self.assertTrue((made.rear_weight == 1.0).all())
+
+    def test_a_mask_wholly_outside_the_frame_touches_no_cell(self):
+        made = targets([], SIZE, hidden=[(-60.0, -60.0)], ignored=[(-60.0, -40.0, -10.0, -12.0)])
+        self.assertTrue((made.entry_weight == 1.0).all())
+        self.assertTrue((made.rear_weight == 1.0).all())
+
+    def test_a_negative_across_the_top_left_corner_fills_only_its_cells_inside_the_frame(self):
+        made = targets([], SIZE, negatives=[(-30.0, -20.0, 6.0, 10.0)])
+        expected_entry = np.ones_like(made.entry_weight)
+        expected_entry[:6, :4] = NEGATIVE_WEIGHT
+        expected_rear = np.ones_like(made.rear_weight)
+        expected_rear[:4, :3] = NEGATIVE_WEIGHT
+        np.testing.assert_array_equal(expected_entry, made.entry_weight)
+        np.testing.assert_array_equal(expected_rear, made.rear_weight)
+
     def test_a_photo_whose_finds_the_owner_judged_is_no_longer_exempt(self):
         darts = (dart((40.0, 60.0), (80.0, 40.0)),)
         photo = Photo("p", Path("p.jpg"), "s", "train", darts)
