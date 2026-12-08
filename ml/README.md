@@ -442,9 +442,9 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   cell, at stride 2: the Entry heat and offsets, the vector to the Rear point, the box as four
   distances from the Entry point, and whether the Rear point is in the frame. At stride 4: a
   Rear-point heatmap. A find's confidence is its Entry heat. The run-1 design multiplied it by the
-  Rear heat where the vector points, so a find needed a flight; on run 1's val Photos that cut
-  recall from 76% to 30% at the same precision, so the Rear heat is only recorded, until its head
-  earns a place in the score.
+  Rear heat where the vector points, so a find needed a flight; on run 1's val Photos that gave 43%
+  precision where the Entry heat alone gave 95%, both at about 59% recall, so the Rear heat is only
+  recorded, until its head earns a place in the score.
 - **Losses**, weighted as the plan's table: focal on both heatmaps, L1 on the offsets, GIoU on the
   box, smooth L1 on the Rear vector in Dart lengths, BCE on Rear-visible. The manifest's per-Dart
   weights multiply each term; hidden Darts and ignored boxes are taught nothing.
