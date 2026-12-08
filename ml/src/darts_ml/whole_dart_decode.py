@@ -12,13 +12,16 @@ from .whole_dart_model import BOX, HEAT, OFFSETS, REAR, VISIBLE, DartHeads
 THRESHOLD = 0.25
 SAME_DART = 0.08
 REAR_REACH_CELLS = 2
+REAR_VISIBLE = 0.5
 SAME_DART_FLOOR_PX = 6.0
 
 
 @dataclass(frozen=True)
 class Found:
     """One Dart in input pixels. confidence is the Entry heat times the Rear heat at the predicted Rear point,
-    or the Entry heat alone (rear_heat None) where that point is outside the frame."""
+    or the Entry heat alone where the model reads the Rear point as not visible (rear_visible under 0.5: a cut
+    flight, or out of the frame) or where that point is outside the frame. rear_heat is what the Rear heat reads
+    there either way, None outside the frame."""
     entry: tuple[float, float]
     rear: tuple[float, float]
     box: tuple[float, float, float, float]
@@ -53,9 +56,10 @@ def _found(dart: np.ndarray, entry: np.ndarray, rear: np.ndarray, ix: int, iy: i
     left, top, right, bottom = box_distances(at[BOX]) * UNIT_PX
     heat = float(entry[iy, ix])
     flight = _rear_heat(rear, rear_x, rear_y)
+    visible = float(sigmoid(at[VISIBLE]))
     return Found((float(x), float(y)), (float(rear_x), float(rear_y)),
                  (float(x - left), float(y - top), float(x + right), float(y + bottom)),
-                 heat if flight is None else heat * flight, heat, flight, float(sigmoid(at[VISIBLE])))
+                 heat if flight is None or visible < REAR_VISIBLE else heat * flight, heat, flight, visible)
 
 
 def _rear_heat(rear: np.ndarray, x: float, y: float) -> float | None:

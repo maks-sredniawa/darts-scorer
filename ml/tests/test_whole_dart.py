@@ -151,6 +151,15 @@ class DecodeTest(unittest.TestCase):
         self.assertIsNone(found[0].rear_heat)
         self.assertLess(found[0].rear_visible, 0.01)
 
+    def test_a_cut_flight_inside_the_frame_is_scored_on_its_entry_heat_alone(self):
+        cut = dart((40.0, 60.0), (60.0, 2.0), weights=(1.0, 1.0, 0.0, 0.0), rear_cut=True)
+        found = decode(logits_of(targets([cut], SIZE)))
+        self.assertEqual(1, len(found))
+        np.testing.assert_allclose(found[0].entry, cut.entry, atol=0.05)
+        self.assertGreater(found[0].confidence, 0.99)
+        self.assertLess(found[0].rear_heat, 0.01)
+        self.assertLess(found[0].rear_visible, 0.01)
+
     def test_touching_entry_points_with_flights_apart_stay_two_darts(self):
         found = decode(logits_of(targets([dart((40.0, 60.0), (90.0, 30.0)), dart((44.0, 60.0), (90.0, 80.0))], SIZE)))
         self.assertEqual(2, len(found))
