@@ -441,10 +441,10 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   run `--init` names (default: the shipped run), with two new output convs. At the Entry point's
   cell, at stride 2: the Entry heat and offsets, the vector to the Rear point, the box as four
   distances from the Entry point, and whether the Rear point is in the frame. At stride 4: a
-  Rear-point heatmap. A find's confidence is its Entry heat times the Rear heat where its vector
-  points, so a find the model reads as Rear-visible needs a flight; the Entry heat alone when
-  Rear-visible is under 0.5 (a cut flight has no Rear peak to find) or that point is outside the
-  frame.
+  Rear-point heatmap. A find's confidence is its Entry heat. The run-1 design multiplied it by the
+  Rear heat where the vector points, so a find needed a flight; on run 1's val Photos that cut
+  recall from 76% to 30% at the same precision, so the Rear heat is only recorded, until its head
+  earns a place in the score.
 - **Losses**, weighted as the plan's table: focal on both heatmaps, L1 on the offsets, GIoU on the
   box, smooth L1 on the Rear vector in Dart lengths, BCE on Rear-visible. The manifest's per-Dart
   weights multiply each term; hidden Darts and ignored boxes are taught nothing.
@@ -460,8 +460,8 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   negative, a fifth to empty Boards, the rest to the other
   sources by the square root of their size; a Photo with a close pair (Entry points within a
   quarter of a Dart's length) is drawn twice as often.
-- **Decoding.** 3×3 peaks on the Entry heat, each then scored by that confidence and kept from
-  0.25 up; two finds are one Dart only when their Entry points and their Rear points are both
+- **Decoding.** 3×3 peaks on the Entry heat, kept from 0.3 up (the best F1 on run 1's val Photos,
+  at epoch 31; `predict --threshold` reads another); two finds are one Dart only when their Entry points and their Rear points are both
   within 8% of a Dart's length. No cut to three: that is the app's.
 - **Figures**, after each epoch on the manifest's `val` split and from `whole-dart predict`:
   recall and precision (Entry point within 10 mm on the Board), Entry-point mm, the Rear point's

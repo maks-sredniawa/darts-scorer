@@ -191,9 +191,20 @@ class DecodeTest(unittest.TestCase):
             self.assertGreater(got.confidence, 0.99)
             self.assertGreater(got.rear_visible, 0.99)
 
-    def test_an_entry_peak_with_no_flight_where_it_points_is_not_a_dart(self):
+    def test_a_find_is_scored_on_its_entry_heat_and_the_rear_heat_is_only_recorded(self):
         made = targets([dart((41.0, 62.0), (90.0, 30.0))], SIZE)
-        self.assertEqual((), decode(logits_of(made._replace(rear_heat=np.zeros_like(made.rear_heat)))))
+        found = decode(logits_of(made._replace(rear_heat=np.zeros_like(made.rear_heat))))
+        self.assertEqual(1, len(found))
+        self.assertEqual(found[0].entry_heat, found[0].confidence)
+        self.assertLess(found[0].rear_heat, 0.01)
+
+    def test_an_entry_peak_under_the_threshold_is_not_a_dart(self):
+        made = targets([dart((41.0, 62.0), (90.0, 30.0))], SIZE)
+        heads = logits_of(made)
+        low = np.clip(made.entry_heat * 0.27, 1e-6, 1 - 1e-6)
+        heads.dart[0] = np.log(low / (1 - low))
+        self.assertEqual((), decode(heads, threshold=0.3))
+        self.assertEqual(1, len(decode(heads, threshold=0.2)))
 
     def test_a_dart_pointing_out_of_the_frame_is_scored_on_its_entry_heat_alone(self):
         found = decode(logits_of(targets([dart((40.0, 20.0), (60.0, -30.0))], SIZE)))
