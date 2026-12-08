@@ -167,7 +167,8 @@ class Targets(NamedTuple):
 
 def targets(darts, size: int, hidden=(), ignored=(), exempt: bool = True, negatives=()) -> Targets:
     """darts, hidden, ignored and negatives are in input pixels. A negative is a box the owner judged not to
-    be a Dart: its cells are taught background at NEGATIVE_WEIGHT, unless a Dart or a mask covers them."""
+    be a Dart: its cells are taught background at NEGATIVE_WEIGHT, except where a mask covers them and at a
+    Dart's own Entry and Rear cells, which keep that Dart's weights."""
     entry_cells, rear_cells = size // ENTRY_STRIDE, size // REAR_STRIDE
     entry_heat = np.zeros((entry_cells, entry_cells), dtype=np.float32)
     entry_weight = np.ones_like(entry_heat)
@@ -227,8 +228,13 @@ def _clear(weight: np.ndarray, region, stride: int) -> None:
 def _fill(weight: np.ndarray, region, stride: int, value: float) -> None:
     x0, y0, x1, y1 = region
     cells = weight.shape[0]
-    weight[max(0, math.floor(y0 / stride)):min(cells, math.ceil(y1 / stride) + 1),
-           max(0, math.floor(x0 / stride)):min(cells, math.ceil(x1 / stride) + 1)] = value
+    weight[_span(y0, y1, stride, cells), _span(x0, x1, stride, cells)] = value
+
+
+def _span(low: float, high: float, stride: int, cells: int) -> slice:
+    def clamp(index: int) -> int:
+        return min(max(index, 0), cells)
+    return slice(clamp(math.floor(low / stride)), clamp(math.ceil(high / stride) + 1))
 
 
 def masks(photo: Photo, matrix: np.ndarray) -> tuple[list, list]:
