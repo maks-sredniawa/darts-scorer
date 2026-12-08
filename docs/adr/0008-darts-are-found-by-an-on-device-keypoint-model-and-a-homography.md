@@ -29,7 +29,7 @@ and the app is on Play with a tip purchase:
 | LiteRT / ONNX Runtime / ncnn | Apache-2.0 / MIT / BSD-3 | yes |
 | `maks-sredniawa/darts-render`, the owner's fork of `ahie/darts-model` (added 2026-11-21) | Apache-2.0; its numerals and printed marks from SIL OFL 1.1 fonts, from the commit that lands its PR #1 (`feat: owner-like renders with licence-clean assets`), `6ece137` | yes, its rendered frames from `6ece137` or later; not darts-model's weights, nor Places365 backgrounds |
 | *Dart Pose v6* (`dart-pose-v6`) by `jonas-workspace-lm7ia`, [Roboflow Universe](https://universe.roboflow.com/jonas-workspace-lm7ia/dart-pose-v6-ovihb) (page opened 2026-11-20, added 2026-11-21) | CC BY 4.0 | yes, with attribution: on the Credits screen if a model trained on it ships |
-| *dartscribe*, recorded and labelled by Ercan Akyürek, [Hugging Face `geforcefan/dartscribe`](https://huggingface.co/datasets/geforcefan/dartscribe) (added 2026-11-24) | CC BY-SA 4.0 | yes, for the whole-dart model: the model file it trains becomes CC BY-SA 4.0 (amendment 2026-11-24). Its YOLO11 model is AGPL-3.0 and not used |
+| *dartscribe*, recorded and labelled by Ercan Akyürek, [Hugging Face `geforcefan/dartscribe`](https://huggingface.co/datasets/geforcefan/dartscribe) (added 2026-11-24) | CC BY-SA 4.0 | yes, for the whole-dart model: the model file it trains becomes CC BY-SA 4.0 (amendment 2026-12-08). Its YOLO11 model is AGPL-3.0 and not used |
 | Roboflow Universe, each set's own photos, exported 2026-11-24: `cosc428-fl0r5/dartdetection-043ip`, `aidartboard-dataset/darts-again-enx2d`, `darts-yolo/dart_einschlagpunkt-gghqm` (its phone photos only), `score-lpfmv/darts-qfrvf`, `mariealexandra/darts-scoring-4uhqz`, `lucass-workspace-i2upe/dart-detection-cropped`, `quentinfonk/darts-vis`, `mitrevs-workspace/dart-counter-auuqi` (its own dated phone photos only) | CC BY 4.0 | yes, with attribution: each workspace on the Credits screen if a model trained on it ships |
 
 ## Decision
@@ -332,12 +332,15 @@ as a whole object instead. The plan behind this amendment is in
   Dart. The Calibration points, the homography and the scoring above are unchanged: the shipped
   model still finds the Board, and only the Entry point is mapped and scored.
 - **It replaces the shipped model's Darts only when it beats it** on the owner's marked Visits, read
-  once per candidate, and passes the latency gate on the owner's phone. Until then the app does not
+  once per candidate, and passes the latency gate on the owner's phone. It takes the place of the
+  shipped model's second pass, the framed crop, so it passes when its pass there is no slower than
+  the shipped model's own: about 620 ms, half of what phase 1's R2 read for both passes, read with
+  `benchmark_model` at the app's thread count. That is not read yet. Until then the app does not
   change.
-- **Its candidates are Apache-2.0 designs, written in `ml/`:** an RTMDet-tiny or -s layout (CSPNeXt,
-  MMDetection's names) or a CenterNet-style head on MobileNetV3-Large, each with a Dart head. All of
-  them export to LiteRT with built-in operations only; the phone's reading chooses between them.
-  Ultralytics stays out, as above.
+- **Its candidates are permissively licensed designs, reimplemented in `ml/`:** an RTMDet-tiny or -s
+  layout (RTMDet is Apache-2.0; CSPNeXt, MMDetection's names) or a CenterNet-style head (CenterNet
+  is MIT) on MobileNetV3-Large, each with a Dart head. All of them export to LiteRT with built-in
+  operations only; the phone's reading chooses between them. Ultralytics stays out, as above.
 - **Its weights start from the shipped model's backbone (owner, 2026-12-08).** The first run puts
   the CenterNet-style head on the shipped run's MobileNetV3-Large backbone, which was trained from
   random weights on DeepDarts and already knows Boards and Darts. A twin run from random weights
@@ -345,10 +348,12 @@ as a whole object instead. The plan behind this amendment is in
   out, as phase M2's D2 decided: the licence question it names is still unanswered. An RTMDet
   layout, which cannot take that backbone, trains from random weights.
 - **Training data** (in `DARTS_DATA`, never in git, as above): the owner's Mounted camera Photos,
-  dartscribe and the eight Roboflow sets in the table above. DeepDarts trains none of it: `d1` is
-  face-on and shows no flight to learn from, and `d2` (owner, 2026-12-07) is one board and one dart
-  set, mostly near face-on, whose Entry points the owner could not place consistently. Which Photos
-  train, and at what weight, is `DARTS_DATA/labels/TRAINING-RULES.md`. Each Roboflow set's page was
+  dartscribe and the eight Roboflow sets in the table above. No DeepDarts Photo is among them: `d1`
+  is face-on and shows no flight to learn from, and `d2` (owner, 2026-12-07) is one board and one
+  dart set, mostly near face-on, whose Entry points the owner could not place consistently. The
+  first run still starts from the shipped backbone, which DeepDarts trained (above), so a model from
+  that start owes DeepDarts' CC BY 4.0 credit all the same. Which Photos train, and at what weight,
+  is `DARTS_DATA/labels/TRAINING-RULES.md`. Each Roboflow set's page was
   opened and its photos looked at, and each was hashed against DeepDarts' crops before use (the
   survey, including the sets left out, is `DARTS_DATA/plans/2026-11-24-small-angled-dart-sets.md`). dartscribe's
   1,175 training Photos were hashed the same way on 2026-12-08: the closest three sit at 8 bits and
@@ -368,7 +373,10 @@ as a whole object instead. The plan behind this amendment is in
   Dart to place, keep Fable's word unchecked. The owner's Mounted camera Photos were sent to the API
   for this, by the owner's choice; this is labelling on the owner's computer, and the app still
   sends no Photo anywhere.
-- **Credits, from the first build that ships a model trained on them:** dartscribe ("Ercan Akyürek",
-  CC BY-SA 4.0) and each Roboflow workspace in the table above (CC BY 4.0), beside DeepDarts (whose
-  credit stays while the shipped model finds the Board), in `SupportConfig.BUNDLED_CREDITS`, plus
-  the model file's own CC BY-SA 4.0 line.
+- **Owed from the first build that ships a model trained on them.** Credits: dartscribe ("Ercan
+  Akyürek", CC BY-SA 4.0) and each Roboflow workspace in the table above (CC BY 4.0), beside
+  DeepDarts, in `SupportConfig.BUNDLED_CREDITS`, plus the model file's own CC BY-SA 4.0 line.
+  DeepDarts' credit stays in any case while the shipped model finds the Board, and a whole-dart
+  model started from the shipped backbone owes it too. That build also owes a paragraph in `LICENSE`
+  excepting the model file as CC BY-SA 4.0, and the CC BY-SA 4.0 text in `assets/licences/`.
+  `LICENSE` is not changed before then: no such model ships yet.

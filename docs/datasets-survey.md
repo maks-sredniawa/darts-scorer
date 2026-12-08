@@ -16,11 +16,13 @@ or Apache-2.0 data is usable with a Credits-screen entry (name, author, licence 
 used to train the model"), provided the uploader appears to own the images and the set has passed the
 DeepDarts duplicate check below; CC BY-SA and any NC licence are not usable. That rule is not in
 ADR-0008 either: like the share-alike change below, it waits for a dated amendment.
+**Outcome, 2026-12-08:** the rule changed and is recorded. ADR-0008's 2026-12-08 amendment accepts
+CC BY-SA training data, the model file it trains treated as CC BY-SA 4.0; NC data stays out.
 
 ## Since this survey (2026-11-22)
 
 The rest of this page is the 2026-11-20 record and is left as it was, apart from the dated
-*Outcome* lines under *Recommendation*. Four things have moved since:
+*Outcome* lines above and under *Recommendation*. Four things have moved since:
 
 - **Share-alike.** Later on 2026-11-20 the owner accepted CC BY-SA training data, such as dartscribe,
   even though it may make `darts.tflite` CC BY-SA (whether a trained model is Adapted Material is

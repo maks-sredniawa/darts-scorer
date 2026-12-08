@@ -18,7 +18,7 @@ user-facing word genuinely differ, both are written here with the difference sta
 | **Photo** | one picture of the board after a Visit; a Visit may need several | image, shot, frame |
 | **Angle** | the direction a Photo is taken from. *Another angle* is what the app asks for when it is unsure | view, side |
 | **Entry point** | where a Dart's shaft enters the Board; the only point that is scored | tip, hit point |
-| **Rear point** | where a Dart's flight meets its shaft, on the Dart's axis: the end opposite its Entry point, which the whole-dart model finds beside it (ADR-0008, 2026-11-24). Label files call it `back` | back, tail, flight end, a flight's corner |
+| **Rear point** | where a Dart's flight meets its shaft, on the Dart's axis: the end opposite its Entry point, which the whole-dart model finds beside it (ADR-0008, 2026-12-08). Label files call it `back` | back, tail, flight end, a flight's corner |
 | **Calibration point** | a point on the Board's wires whose position is known, used to map a Photo onto the Board | keypoint, anchor, marker |
 | **Capture session** | one phone, one kind of light, one day: the Photos taken together at the Board, and the unit the Held-out set is drawn in (`s01`, `s02`, …). For a Mounted camera, one camera at one position: moving the mount starts a new session (widened 2026-11-22, ADR-0009) | session alone, which a game may want later; rig |
 | **Mounted camera** | a spare phone running this app in its camera role, fixed beside the Board, that takes a Photo when its Player's phone asks (ADR-0009) | webcam, IP camera, remote camera, server, slave |
