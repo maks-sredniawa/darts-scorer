@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import math
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,8 +17,15 @@ from .export_format import Format
 from .homography import project
 from .locate import Located, matched_pairs
 from .model import Heads
+from .train import load_weights as keypoint_weights
+from .whole_dart_decode import Found
+from .whole_dart_model import DartHeads, WholeDartNet
+from .whole_dart_train import KIND as WHOLE_DART_KIND, load_weights as whole_dart_weights
 
 PARITY_MM = 0.05
+# At 640 px the Board's outer double fills 0.67 of the frame, so a pixel is about 0.8 mm of Board, and 0.05 px is
+# inside the keypoint model's PARITY_MM.
+PARITY_PX = 0.05
 _ONNX_DOMAINS = ("", "ai.onnx")
 
 
@@ -34,27 +42,60 @@ class Exported:
         return sorted(o for o in self.operations if "::" in o or o.startswith(("CUSTOM", "STABLEHLO_")))
 
 
-class _Raw(torch.nn.Module):
-    """The model with its Heads as a plain tuple: neither converter can name a NamedTuple's outputs."""
+@dataclass(frozen=True)
+class Kind:
+    """A model's heads, whose fields name its exported outputs in order; how often a Photo runs it; and whether
+    its LiteRT signature names them too, which the shipped keypoint file, read by index, never did."""
+    heads: type
+    load: Callable[[Path, str], torch.nn.Module]
+    passes: int
+    named_litert: bool
 
-    def __init__(self, model: torch.nn.Module) -> None:
+    @property
+    def outputs(self) -> tuple[str, ...]:
+        return self.heads._fields
+
+
+KEYPOINT = Kind(Heads, keypoint_weights, passes=2, named_litert=False)
+WHOLE_DART = Kind(DartHeads, whole_dart_weights, passes=1, named_litert=True)
+
+
+def kind_of(config: dict) -> Kind:
+    kinds = {None: KEYPOINT, WHOLE_DART_KIND: WHOLE_DART}
+    if config.get("kind") not in kinds:
+        raise DartsMlError(f"a run of kind {config['kind']!r} has no export")
+    return kinds[config.get("kind")]
+
+
+def kind_of_model(model: torch.nn.Module) -> Kind:
+    return WHOLE_DART if isinstance(model, WholeDartNet) else KEYPOINT
+
+
+class _Raw(torch.nn.Module):
+    """The model with its heads as a plain tuple, or a dict to name LiteRT's outputs: neither converter can name a
+    NamedTuple's."""
+
+    def __init__(self, model: torch.nn.Module, names: tuple[str, ...] | None) -> None:
         super().__init__()
         self.model = model
+        self.names = names
 
-    def forward(self, image: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        return tuple(self.model(image))
+    def forward(self, image: torch.Tensor):
+        heads = tuple(self.model(image))
+        return dict(zip(self.names, heads, strict=True)) if self.names else heads
 
 
 def export(model: torch.nn.Module, size: int, format_: Format, path: Path) -> Exported:
-    raw = _Raw(model.cpu().eval()).eval()
+    kind = kind_of_model(model)
     example = (torch.zeros(1, 3, size, size),)
     path.parent.mkdir(parents=True, exist_ok=True)
     if format_ is Format.ONNX:
         _require("onnxscript", "export")
-        torch.onnx.export(raw, example, str(path), input_names=["image"], output_names=["board", "entry"],
-                          dynamo=True, external_data=False, verbose=False)
+        torch.onnx.export(_Raw(model.cpu().eval(), None).eval(), example, str(path), input_names=["image"],
+                          output_names=list(kind.outputs), dynamo=True, external_data=False, verbose=False)
     else:
         litert_torch = _require("litert_torch", "litert")
+        raw = _Raw(model.cpu().eval(), kind.outputs if kind.named_litert else None).eval()
         litert_torch.convert(raw, example).export(str(path))
     return Exported(path, path.stat().st_size, dict(sorted(_operations(format_, path).items())))
 
@@ -98,33 +139,36 @@ def _operations(format_: Format, path: Path) -> Counter:
 
 
 class Runtime(torch.nn.Module):
-    """An exported model behind the module `locate` drives, run one Photo at a time as the app runs it."""
+    """An exported model behind the module `locate` or `found_in` drives, run one Photo at a time as the app runs
+    it."""
 
-    def __init__(self, run: Callable[[np.ndarray], tuple[np.ndarray, np.ndarray]]) -> None:
+    def __init__(self, run: Callable[[np.ndarray], tuple[np.ndarray, ...]], heads: type = Heads) -> None:
         super().__init__()
         self.run = run
+        self.heads = heads
 
-    def forward(self, images: torch.Tensor) -> Heads:
+    def forward(self, images: torch.Tensor):
         heads = [self.run(image[None].numpy()) for image in images]
-        return Heads(*(torch.from_numpy(np.concatenate(part)) for part in zip(*heads, strict=True)))
+        return self.heads(*(torch.from_numpy(np.concatenate(part)) for part in zip(*heads, strict=True)))
 
 
-def runtime(format_: Format, path: Path, threads: int | None = None) -> Runtime:
+def runtime(format_: Format, path: Path, threads: int | None = None, kind: Kind = KEYPOINT) -> Runtime:
+    names = list(kind.outputs)
     if format_ is Format.ONNX:
         ort = _require("onnxruntime", "export")
         options = ort.SessionOptions()
         options.intra_op_num_threads = threads or 0
         session = ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
-        return Runtime(lambda image: tuple(session.run(["board", "entry"], {"image": image})))
+        return Runtime(lambda image: tuple(session.run(names, {"image": image})), kind.heads)
     interpreter_module = _require("ai_edge_litert.interpreter", "export")
     interpreter = interpreter_module.Interpreter(model_path=str(path), num_threads=threads)
     runner = interpreter.get_signature_runner()
     (name,) = runner.get_input_details()
 
-    def run(image: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def run(image: np.ndarray) -> tuple[np.ndarray, ...]:
         out = runner(**{name: image})
-        return tuple(out[k] for k in sorted(out))
-    return Runtime(run)
+        return tuple(out[k] for k in (names if kind.named_litert else sorted(out)))
+    return Runtime(run, kind.heads)
 
 
 @dataclass(frozen=True)
@@ -198,3 +242,43 @@ def _mm(to_board: np.ndarray, entries) -> np.ndarray:
 
 def _visit(located: Located) -> Counter:
     return Counter(score(*mm) for mm in _mm(located.to_board, located.entries)) if located.found else Counter()
+
+
+@dataclass(frozen=True)
+class DartParity:
+    """Finds in input pixels; each exported find paired with the nearest free PyTorch one by Entry point."""
+    photos: int
+    finds: tuple[int, int]
+    counts_differ: int
+    matched: int
+    entry_px: float
+    rear_px: float
+
+    @property
+    def same(self) -> bool:
+        return not self.counts_differ and self.entry_px < PARITY_PX
+
+    def lines(self) -> list[str]:
+        return [f"{self.photos} Photos read; finds: PyTorch {self.finds[0]}, exported {self.finds[1]}; "
+                f"Photos whose number of finds differs {self.counts_differ}",
+                f"{self.matched} matched finds: largest Entry-point distance {self.entry_px:.5f} px "
+                f"(under {PARITY_PX:g} px to pass), largest Rear-point distance {self.rear_px:.5f} px"]
+
+
+def dart_parity(reference: list[tuple[Found, ...]], exported: list[tuple[Found, ...]]) -> DartParity:
+    finds = [0, 0]
+    differ = matched = 0
+    entry = rear = 0.0
+    for ours, theirs in zip(reference, exported, strict=True):
+        finds[0] += len(ours)
+        finds[1] += len(theirs)
+        differ += len(ours) != len(theirs)
+        for i, j, distance in matched_pairs(_entries(ours), _entries(theirs), within=math.inf):
+            matched += 1
+            entry = max(entry, distance)
+            rear = max(rear, math.dist(ours[i].rear, theirs[j].rear))
+    return DartParity(len(reference), (finds[0], finds[1]), differ, matched, entry, rear)
+
+
+def _entries(found: tuple[Found, ...]) -> np.ndarray:
+    return np.array([f.entry for f in found], dtype=np.float64).reshape(-1, 2)

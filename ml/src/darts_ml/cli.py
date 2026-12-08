@@ -155,12 +155,15 @@ def _parser() -> argparse.ArgumentParser:
     exporter.add_argument("--run", required=True, help="the run folder's name under $DARTS_DATA/runs/")
     exporter.add_argument("--weights", choices=WEIGHTS, default="best")
     exporter.add_argument("--format", **formats)
-    parity = step("export-parity", _export_parity, "the exported model's points against PyTorch's, both on the CPU, "
-                  "through both passes on DeepDarts' Photos", capture_session=False)
+    parity = step("export-parity", _export_parity, "the exported model's points against PyTorch's, both on the CPU: "
+                  "a keypoint run through both passes on DeepDarts' Photos, a whole-dart run on the manifest's "
+                  "framed Photos", capture_session=False)
     parity.add_argument("--run", required=True)
     parity.add_argument("--weights", choices=WEIGHTS, default="best")
     parity.add_argument("--format", **formats)
     parity.add_argument("--split", choices=("train", "val"), default="val")
+    parity.add_argument("--photos", type=_positive, help="how many of the split's Photos, spread evenly through it; "
+                        "default all")
     parity.add_argument("--workers", type=_non_negative, default=4)
     parity.add_argument("--threads", type=_positive, help="CPU threads for each runtime; default: each runtime's own")
     bench = step("runtime-bench", _runtime_bench, "each runtime's native libraries per ABI, from its pinned AAR; with a "
@@ -573,17 +576,18 @@ def _predict(args) -> int:
 
 
 def _export(args) -> int:
-    from .export import export, write_record
-    from .train import load_weights
+    from .export import export, kind_of, write_record
 
     folder, config = run_config(DataDir.from_environment(), args.run)
+    kind = kind_of(config)
     weights, size = folder / f"{args.weights}.pt", config["size"]
     if not weights.exists():
         raise DartsMlError(f"no weights at {weights}")
     weights_sha256 = file_sha256(weights)
-    exported = export(load_weights(weights, "cpu"), size, args.format_, exported_path(folder, args.weights, args.format_))
+    exported = export(kind.load(weights, "cpu"), size, args.format_, exported_path(folder, args.weights, args.format_))
     write_record(exported, args.run, weights.name, weights_sha256, size)
-    print(f"{exported.path}: {exported.size_bytes} bytes; input 1×3×{size}×{size} float32, the raw heads out")
+    print(f"{exported.path}: {exported.size_bytes} bytes; input 1×3×{size}×{size} float32, the raw heads out: "
+          + ", ".join(kind.outputs))
     print("operations: " + ", ".join(f"{name} {count}" for name, count in exported.operations.items()))
     print(f"left outside {args.format_}'s own operations: {', '.join(exported.outside) or 'none'}")
     return 0
@@ -592,30 +596,59 @@ def _export(args) -> int:
 def _export_parity(args) -> int:
     import torch
 
-    from .export import parity, runtime
-    from .locate import Inference, locate
-    from .train import load_weights
-    from .training_data import deepdarts_samples
+    from .export import KEYPOINT, kind_of
 
     data = DataDir.from_environment()
     folder, config = run_config(data, args.run)
-    weights, size = folder / f"{args.weights}.pt", config["size"]
+    kind = kind_of(config)
+    weights = folder / f"{args.weights}.pt"
     path = exported_path(folder, args.weights, args.format_)
     check_record(path, weights)
     if args.threads:
         torch.set_num_threads(args.threads)
-    photos = [s.photo for s in deepdarts_samples(data, args.split)]
-    print(f"{len(photos)} DeepDarts {args.split} Photos through PyTorch, then {args.format_} ...", file=sys.stderr, flush=True)
-    reference = locate(Inference(load_weights(weights, "cpu"), "cpu", size, config["batch"], args.workers), photos)
-    exported = locate(Inference(runtime(args.format_, path, args.threads), "cpu", size, 1, args.workers), photos)
-    reading = parity(reference, exported)
+    reading = (_keypoint_parity if kind is KEYPOINT else _whole_dart_parity)(args, data, config, weights, path)
     print("\n".join(reading.lines()))
     return 0 if reading.same else 1
+
+
+def _keypoint_parity(args, data: DataDir, config: dict, weights: Path, path: Path):
+    from .export import KEYPOINT, parity, runtime
+    from .locate import Inference, locate
+    from .phone import picked
+    from .training_data import deepdarts_samples
+
+    size = config["size"]
+    photos = [s.photo for s in deepdarts_samples(data, args.split)]
+    photos = picked(photos, args.photos) if args.photos else photos
+    print(f"{len(photos)} DeepDarts {args.split} Photos through PyTorch, then {args.format_} ...", file=sys.stderr, flush=True)
+    reference = locate(Inference(KEYPOINT.load(weights, "cpu"), "cpu", size, config["batch"], args.workers), photos)
+    exported = locate(Inference(runtime(args.format_, path, args.threads), "cpu", size, 1, args.workers), photos)
+    return parity(reference, exported)
+
+
+def _whole_dart_parity(args, data: DataDir, config: dict, weights: Path, path: Path):
+    from dataclasses import replace
+
+    from .export import WHOLE_DART, dart_parity, runtime
+    from .phone import picked
+    from .whole_dart_data import photos as manifest_photos
+    from .whole_dart_train import RunConfig, found_in
+
+    photos = manifest_photos(data, args.split)
+    photos = picked(photos, args.photos) if args.photos else photos
+    reading = RunConfig(config["name"], device="cpu", size=config["size"], batch=config["batch"], workers=args.workers)
+    print(f"{len(photos)} whole-dart {args.split} Photos through PyTorch, then {args.format_} ...", file=sys.stderr,
+          flush=True)
+    reference = [found for *_, found in found_in(WHOLE_DART.load(weights, "cpu"), "cpu", photos, reading)]
+    exported = [found for *_, found in found_in(runtime(args.format_, path, args.threads, WHOLE_DART), "cpu", photos,
+                                                 replace(reading, batch=1))]
+    return dart_parity(reference, exported)
 
 
 def _runtime_bench(args) -> int:
     import shutil
 
+    from .export import kind_of
     from .runtime_bench import (RUNTIMES, Device, attached_devices, bench, choose_device, fetch, latency_lines,
                                 native_libraries, run_tool, size_lines)
 
@@ -632,7 +665,7 @@ def _runtime_bench(args) -> int:
     if not args.run:
         return 0
     folder, config = run_config(data, args.run)
-    size, weights = config["size"], folder / f"{args.weights}.pt"
+    size, weights, passes = config["size"], folder / f"{args.weights}.pt", kind_of(config).passes
     models, refused = {}, []
     for format_ in RUNTIMES:
         path = exported_path(folder, args.weights, format_)
@@ -658,8 +691,9 @@ def _runtime_bench(args) -> int:
     device = Device(serial)
     print("\n".join(device.description()))
     readings, skipped = bench(device, cache, aars, models, size, args.threads, args.warmup, args.runs)
-    print(f"1×3×{size}×{size} float32 per inference; a Photo runs it twice (phase-M2.md §2)")
-    print("\n".join(latency_lines(readings) + skipped))
+    print(f"1×3×{size}×{size} float32 per inference; " + ("a Photo runs it twice (phase-M2.md §2)" if passes == 2
+          else "a Photo runs it once, on the crop around the found Board"))
+    print("\n".join(latency_lines(readings, passes) + skipped))
     return 0
 
 
