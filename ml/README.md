@@ -314,7 +314,11 @@ uv run --directory ml darts-ml phone-fixtures --run <run>           # phase 1's 
   (ONNX Runtime, the LiteRT interpreter) and the weights in PyTorch, both on the CPU, through both
   passes on DeepDarts' `val` Photos, and prints how far each point moved in Board millimetres against
   phase-M2.md §5's 0.05 mm, the points only one runtime kept, and the Photos scored differently. It
-  refuses a file whose weights have changed since it was exported. The `export` extra (ONNX's tools
+  refuses a file whose weights have changed since it was exported. Both take a whole-dart run too, by
+  its `config.json`'s `kind`: outputs `dart` and `rear`, and a parity that decodes both sides on the
+  manifest's framed Photos and passes when every Photo has as many finds on each and every matched
+  Entry point is within 0.05 px (about 0.04 mm at 640 px); `--photos N` reads N of the split, for
+  either kind. The `export` extra (ONNX's tools
   and both runtimes) syncs beside `cpu` or `rocm`. The LiteRT converter is the `litert` extra, a third
   PyTorch flavour (the CPU build plus the converter), because its `xdsl` holds typing-extensions below
   4.13; give it a venv of its own and run with the same variable:
@@ -390,8 +394,9 @@ uv run --directory ml darts-ml phone-fixtures --run <run>           # phase 1's 
   2.3.1 (no 2.3.2 build is published), ONNX Runtime through `android/OrtBench.java`, compiled with
   `javac` and the SDK's `d8` against the AAR's own classes and run under `app_process`, since ONNX
   Runtime publishes no Android `onnxruntime_perf_test`. It cleans up after itself on the device and
-  never installs an app. An x86_64 emulator runs on the host's CPU with the emulator's virtual CPU
-  in front of it, so its figures say little about a phone's.
+  never installs an app. A whole-dart run's table has no two-pass columns: a Photo runs it once. An
+  x86_64 emulator runs on the host's CPU with the emulator's virtual CPU in front of it, so its
+  figures say little about a phone's.
 - **`--probe`** writes `runs/probes/<device>-<size>-<batch>-<steps>steps[-bf16][-cl]-<time>.json`, never
   over an earlier one, with the commit and any `MIOPEN_*` settings it ran under.
 

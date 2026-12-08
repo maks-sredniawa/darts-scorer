@@ -355,12 +355,14 @@ def _bench_ort(device: Device, dex: Path, aar: Path, abi: str, model: Path, size
     return readings
 
 
-def latency_lines(readings: list[Reading]) -> list[str]:
-    lines = [f"{'runtime':<20} {'threads':>7} {'runs':>5} {'mean ms':>8} {'median ms':>10} {'p95 ms':>8} "
-             f"{'2 passes, mean':>15} {'2 passes, median':>17}"]
+def latency_lines(readings: list[Reading], passes: int = 2) -> list[str]:
+    per_photo = passes > 1
+    lines = [f"{'runtime':<20} {'threads':>7} {'runs':>5} {'mean ms':>8} {'median ms':>10} {'p95 ms':>8}"
+             + (f" {f'{passes} passes, mean':>15} {f'{passes} passes, median':>17}" if per_photo else "")]
     for r in readings:
         t = r.timing
         lines.append(f"{r.runtime:<20} {str(r.threads or 'default'):>7} {t.runs:>5} {t.mean_ms:>8.1f} {t.median_ms:>10.1f} "
-                     f"{t.p95_ms:>8.1f} {2 * t.mean_ms:>15.1f} {2 * t.median_ms:>17.1f}")
+                     f"{t.p95_ms:>8.1f}"
+                     + (f" {passes * t.mean_ms:>15.1f} {passes * t.median_ms:>17.1f}" if per_photo else ""))
     lines += [f"{r.runtime}, threads {r.threads or 'default'}: {r.note}" for r in readings if r.note]
     return lines

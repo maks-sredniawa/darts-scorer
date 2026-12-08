@@ -16,9 +16,9 @@ from darts_ml import DartsMlError
 from darts_ml.cli import main
 from darts_ml.export_format import Format
 from darts_ml.paths import DataDir
-from darts_ml.runtime_bench import (DEVICE_DIR, Artifact, Device, attached_devices, bench, choose_device, cpuinfo,
-                                    delegation, fetch, native_libraries, parse_benchmark_model, parse_ort_bench,
-                                    run_tool, size_lines, timing)
+from darts_ml.runtime_bench import (DEVICE_DIR, Artifact, Device, Reading, Timing, attached_devices, bench,
+                                    choose_device, cpuinfo, delegation, fetch, latency_lines, native_libraries,
+                                    parse_benchmark_model, parse_ort_bench, run_tool, size_lines, timing)
 
 LITERT_OUTPUT = """\
 INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
@@ -224,6 +224,20 @@ class BenchTest(unittest.TestCase):
         self.assertNotIn("--num_threads", default)
         self.assertIn("--num_threads=4", four)
         self.assertEqual([r.threads for r in readings], [0, 4])
+
+
+class LatencyLinesTest(unittest.TestCase):
+    READING = Reading("LiteRT", 4, Timing(60, 10.0, 9.0, 12.0))
+
+    def test_a_model_a_photo_runs_twice_gets_its_per_photo_columns(self):
+        header, row = latency_lines([self.READING])
+        self.assertIn("2 passes, median", header)
+        self.assertTrue(row.endswith("20.0              18.0"))
+
+    def test_a_model_a_photo_runs_once_gets_no_per_photo_columns(self):
+        header, row = latency_lines([self.READING], passes=1)
+        self.assertNotIn("passes", header)
+        self.assertTrue(row.endswith("12.0"))
 
 
 class RuntimeBenchCliTest(unittest.TestCase):
