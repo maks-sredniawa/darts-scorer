@@ -25,8 +25,7 @@ The rest of this page is the 2026-11-20 record and is left as it was, apart from
 - **Share-alike.** Later on 2026-11-20 the owner accepted CC BY-SA training data, such as dartscribe,
   even though it may make `darts.tflite` CC BY-SA (whether a trained model is Adapted Material is
   unsettled, see [Why share-alike is a problem here](#why-share-alike-is-a-problem-here)); the app's code stays all-rights-reserved and NC
-  data stays out. ADR-0008 does not record this yet: it needs a dated amendment before any
-  share-alike set is used.
+  data stays out. ADR-0008 records this in its 2026-12-08 amendment.
 - **`dart-pose-v6-ovihb` was tried and dropped.** Its fine-tunes read at best 692 of the 1,070
   DeepDarts validation Photos exactly right, against the shipped run's 737.
 - **`autodartapp/dartsai` was tried in one exploratory local run.** It was imported into the data
@@ -193,6 +192,8 @@ skip review. The one that does most of the work, the homography from four Hand p
    **Outcome, 2026-11-22:** the owner has since accepted share-alike, so dartscribe now waits on
    ADR-0008's amendment and on the DeepDarts duplicate check this page requires
    ([Since this survey](#since-this-survey-2026-11-22)).
+   **Outcome, 2026-12-08:** both are done (ADR-0008's 2026-12-08 amendment); dartscribe trains the
+   whole-dart model.
 5. **For labelling, keep `prefill` and the project's own model.** Add an open-vocabulary detector
    (OWLv2, Apache-2.0) only if unlabelled public photos are ever triaged in bulk, after the question in
    the section above has an answer.
