@@ -233,6 +233,9 @@ def _parser() -> argparse.ArgumentParser:
     whole_trainer.add_argument("--workers", type=_non_negative, default=8)
     whole_trainer.add_argument("--seed", type=int, default=0)
     whole_trainer.add_argument("--no-augment", dest="augment", action="store_false")
+    whole_trainer.add_argument("--copy-paste", type=_non_negative_float, default=None, metavar="P",
+                               help="the share of training draws with Darts that get a Dart from another Photo pasted "
+                                    "beside one of theirs; 0 turns it off; default 0.5")
     whole_trainer.add_argument("--bf16", action="store_true", help="bfloat16 autocast on the GPU")
     whole_trainer.add_argument("--channels-last", action="store_true", help="channels-last memory layout")
     whole_trainer.set_defaults(handler=_whole_dart_train)
@@ -753,11 +756,15 @@ def _evaluate_marked(args) -> int:
 
 
 def _whole_dart_train(args) -> int:
+    from .whole_dart_data import COPY_PASTE
     from .whole_dart_train import SHIPPED_RUN, RunConfig, train
 
     config = RunConfig(args.name, args.device, args.epochs, args.size, args.batch, args.lr, workers=args.workers,
                        seed=args.seed, augment=args.augment, bf16=args.bf16, channels_last=args.channels_last,
-                       init=args.init or SHIPPED_RUN)
+                       init=args.init or SHIPPED_RUN,
+                       copy_paste=COPY_PASTE if args.copy_paste is None else args.copy_paste)
+    if not 0 <= config.copy_paste <= 1:
+        raise DartsMlError(f"--copy-paste {config.copy_paste:g} is a share, from 0 to 1")
     print(f"written to {train(DataDir.from_environment(), config)}")
     return 0
 

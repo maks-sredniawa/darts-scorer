@@ -7,7 +7,8 @@ import torch
 
 from darts_ml.model import KeypointNet
 from darts_ml.whole_dart_data import (ENTRY_STRIDE, MOUNT, NEGATIVE_WEIGHT, REAR_STRIDE, UNIT_PX, Dart, Photo, Targets,
-                                      close_pairs, frame, framed_targets, group_of, sampling_weights, targets)
+                                      close_pairs, donors, frame, framed_targets, group_of, paste, sampling_weights,
+                                      targets)
 from darts_ml.whole_dart_decode import Found, decode, suppressed
 from darts_ml.whole_dart_metrics import Tally, read
 from darts_ml.whole_dart_model import BOX, DART_CHANNELS, HEAT, OFFSETS, REAR, VISIBLE, DartHeads, from_keypoint_run
@@ -176,13 +177,62 @@ class SamplingTest(unittest.TestCase):
                  [Photo("p", Path("p.jpg"), "large", "train", darts) for _ in range(498)]
         self.assertAlmostEqual(3 * 2 / 500, sum(sampling_weights(photos)[:2]))
 
-    def test_a_photo_with_a_close_pair_is_drawn_twice_as_often(self):
+    def test_a_photo_with_a_close_pair_is_drawn_three_times_as_often(self):
         pair = (dart((10.0, 10.0), (60.0, 10.0)), dart((14.0, 12.0), (60.0, 40.0)))
         apart = (dart((10.0, 10.0), (60.0, 10.0)), dart((10.0, 90.0), (60.0, 90.0)))
         self.assertEqual([(1, 0)], close_pairs(pair))
         self.assertEqual([], close_pairs(apart))
         weights = sampling_weights([Photo("a", Path("a"), "s", "train", pair), Photo("b", Path("b"), "s", "train", apart)])
-        self.assertAlmostEqual(2.0, weights[0] / weights[1])
+        self.assertAlmostEqual(3.0, weights[0] / weights[1])
+
+
+class CopyPasteTest(unittest.TestCase):
+    def setUp(self):
+        from PIL import Image, ImageDraw
+        self.donor = Image.new("RGB", (SIZE, SIZE), (40, 40, 40))
+        ImageDraw.Draw(self.donor).line([(20, 100), (100, 100)], fill=(255, 0, 0), width=5)
+        self.donor_dart = dart((20.0, 100.0), (100.0, 100.0))
+        self.target = Image.new("RGB", (SIZE, SIZE), (200, 200, 200))
+        self.darts = [dart((60.0, 60.0), (60.0, 0.0)), dart((90.0, 70.0), (95.0, 10.0))]
+
+    def test_a_pasted_dart_lies_beside_a_real_one_pointing_its_way_and_covers_no_point(self):
+        from darts_ml.whole_dart_data import PASTE_NEAR_PX, PASTE_TURN_DEG
+        rng = np.random.default_rng(1)
+        placed = 0
+        for _ in range(50):
+            result = paste(self.target, self.darts, self.donor, self.donor_dart, rng)
+            if result is None:
+                continue
+            image, new = result
+            placed += 1
+            anchor = min(self.darts, key=lambda d: math.dist(d.entry, new.entry))
+            self.assertLessEqual(math.dist(anchor.entry, new.entry), max(PASTE_NEAR_PX + 1, 0.25 * anchor.length) + 1e-6)
+            self.assertTrue(all(math.dist(d.entry, new.entry) >= PASTE_NEAR_PX for d in self.darts))
+            turn = abs(math.degrees(math.atan2(new.rear[1] - new.entry[1], new.rear[0] - new.entry[0]) -
+                                    math.atan2(anchor.rear[1] - anchor.entry[1], anchor.rear[0] - anchor.entry[0])))
+            self.assertLessEqual(min(turn, 360 - turn), PASTE_TURN_DEG + 1e-6)
+            for d in self.darts:
+                self.assertGreaterEqual(min(image.getpixel((int(d.entry[0]), int(d.entry[1])))), 195)
+            x0, y0, x1, y1 = new.box
+            self.assertTrue(x0 <= new.entry[0] <= x1 and y0 <= new.entry[1] <= y1)
+            self.assertGreater(np.asarray(image, dtype=float).std(axis=2).max(), 0)
+        self.assertGreater(placed, 25)
+
+    def test_the_donor_dart_lands_on_the_pasted_line(self):
+        rng = np.random.default_rng(3)
+        image, new = next(r for r in (paste(self.target, self.darts, self.donor, self.donor_dart, rng) for _ in range(20)) if r)
+        middle = ((new.entry[0] + new.rear[0]) / 2, (new.entry[1] + new.rear[1]) / 2)
+        r, g, b = image.getpixel((round(middle[0]), round(middle[1])))
+        self.assertGreater(r, 150)
+        self.assertLess(g, 120)
+
+    def test_only_fully_weighted_darts_with_their_flight_are_donors(self):
+        good = dart((10.0, 10.0), (60.0, 10.0))
+        unsure = dart((10.0, 20.0), (60.0, 20.0), weights=(0.5, 0.0, 0.5, 0.25))
+        cut = dart((10.0, 30.0), (60.0, 30.0), weights=(1.0, 1.0, 0.0, 0.0), rear_cut=True)
+        board = Photo("a", Path("a"), "s", "train", (good, unsure, cut), to_board=np.eye(3))
+        no_board = Photo("b", Path("b"), "s", "train", (good,))
+        self.assertEqual([(board, 0)], donors([board, no_board]))
 
 
 class DecodeTest(unittest.TestCase):

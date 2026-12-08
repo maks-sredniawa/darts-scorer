@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 import torch
+from PIL import Image, ImageDraw, ImageFilter
 
 from . import DartsMlError
 from .augment import framing, letterbox, photometric, warp
@@ -36,7 +37,18 @@ NEGATIVES = "negatives"
 NEGATIVES_SHARE = 0.1
 NEGATIVES_DRAWS = 3.0
 NEGATIVE_WEIGHT = 2.0
-CLOSE_PAIR_DRAWS = 2.0
+CLOSE_PAIR_DRAWS = 3.0
+COPY_PASTE = 0.5
+PASTE_TRIES = 6
+PASTE_TURN_DEG = 12.0
+PASTE_SCALE = (0.9, 1.1)
+PASTE_NEAR_PX = 6.0
+PASTE_NEAR = 0.25
+PASTE_COVERS = 8
+FEATHER_PX = 3.0
+# The band a Dart covers, as (distance from the Entry point, half-width), both in Dart lengths: the point and
+# barrel narrow, the flights a kite widest short of the Rear point, so the donor's board shows as little as it can.
+DART_BAND = ((0.0, 0.02), (0.55, 0.035), (0.68, 0.06), (0.86, 0.16), (1.06, 0.07))
 LOW_TIER_DRAWS = 0.5
 OBJ, ENTRY, BOX, REAR = range(4)
 
@@ -248,17 +260,76 @@ def _boxes(regions, matrix: np.ndarray) -> list:
     return [Dart((0, 0), (0, 0), region).moved(matrix).box for region in regions]
 
 
-def framed_targets(photo: Photo, matrix: np.ndarray, size: int) -> Targets:
+def framed_targets(photo: Photo, matrix: np.ndarray, size: int, pasted=()) -> Targets:
+    """pasted: Darts copied onto the input, already in input pixels."""
     hidden, ignored = masks(photo, matrix)
-    return targets([d.moved(matrix) for d in photo.darts], size, hidden, ignored,
+    return targets([d.moved(matrix) for d in photo.darts] + list(pasted), size, hidden, ignored,
                    exempt=not photo.empty and not photo.judged, negatives=_boxes(photo.negatives, matrix))
 
 
+def donors(photos: list[Photo]) -> list[tuple[Photo, int]]:
+    """The Darts worth copying: fully weighted, with the flight in the Photo, on a Photo whose Board was found."""
+    return [(p, k) for p in photos if p.to_board is not None
+            for k, d in enumerate(p.darts) if min(d.weights) == 1.0 and not d.rear_cut]
+
+
+def dart_band(dart: Dart, size: int) -> Image.Image:
+    (ex, ey), length = dart.entry, max(dart.length, 1.0)
+    ux, uy = (dart.rear[0] - ex) / length, (dart.rear[1] - ey) / length
+    side = [(ex + ux * a * length - uy * (w * length + 2), ey + uy * a * length + ux * (w * length + 2)) for a, w in DART_BAND]
+    other = [(ex + ux * a * length + uy * (w * length + 2), ey + uy * a * length - ux * (w * length + 2)) for a, w in DART_BAND]
+    band = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(band).polygon(side + other[::-1], fill=255)
+    return band.filter(ImageFilter.GaussianBlur(FEATHER_PX))
+
+
+def paste(framed: Image.Image, darts, donor: Image.Image, donor_dart: Dart, rng: np.random.Generator):
+    """Copies donor_dart from the donor input onto framed beside one of darts, turned to point within
+    PASTE_TURN_DEG of it, as Darts in one Photo do (the plan's axis evidence): the image and the new Dart, both in
+    input pixels, or None when no place clears every other Dart's point."""
+    size = framed.width
+    anchors = [d for d in darts if _inside(d.entry, size)]
+    if not anchors or donor_dart.length < 1:
+        return None
+    for _ in range(PASTE_TRIES):
+        anchor = anchors[rng.integers(len(anchors))]
+        turn = math.atan2(anchor.rear[1] - anchor.entry[1], anchor.rear[0] - anchor.entry[0]) + \
+            math.radians(rng.uniform(-PASTE_TURN_DEG, PASTE_TURN_DEG))
+        length = anchor.length * rng.uniform(*PASTE_SCALE)
+        reach = rng.uniform(PASTE_NEAR_PX, max(PASTE_NEAR_PX + 1, PASTE_NEAR * anchor.length))
+        heading = rng.uniform(0, 2 * math.pi)
+        entry = (anchor.entry[0] + reach * math.cos(heading), anchor.entry[1] + reach * math.sin(heading))
+        if not _inside(entry, size) or any(math.dist(entry, d.entry) < PASTE_NEAR_PX for d in darts):
+            continue
+        new = Dart(entry, (entry[0] + length * math.cos(turn), entry[1] + length * math.sin(turn)), (0, 0, 0, 0))
+        band = dart_band(new, size)
+        if any(band.getpixel((int(d.entry[0]), int(d.entry[1]))) > PASTE_COVERS for d in darts if _inside(d.entry, size)):
+            continue
+        box = band.getbbox()
+        if box is None:
+            continue
+        copied = donor.transform((size, size), Image.AFFINE, _onto(donor_dart, new), Image.BILINEAR)
+        return Image.composite(copied, framed, band), replace(new, box=tuple(float(v) for v in box))
+    return None
+
+
+def _onto(source: Dart, target: Dart) -> tuple:
+    """PIL's inverse affine: for a pixel of the target input, where it comes from in the source's."""
+    s_angle = math.atan2(source.rear[1] - source.entry[1], source.rear[0] - source.entry[0])
+    t_angle = math.atan2(target.rear[1] - target.entry[1], target.rear[0] - target.entry[0])
+    scale, turn = source.length / target.length, s_angle - t_angle
+    c, s = scale * math.cos(turn), scale * math.sin(turn)
+    tx, ty = target.entry
+    return (c, -s, source.entry[0] - c * tx + s * ty, s, c, source.entry[1] - s * tx - c * ty)
+
+
 class WholeDartDataset(torch.utils.data.Dataset):
-    def __init__(self, photos: list[Photo], size: int, augment: bool = False) -> None:
+    def __init__(self, photos: list[Photo], size: int, augment: bool = False, donors=(), copy_paste: float = 0.0) -> None:
         self.photos = photos
         self.size = size
         self.augment = augment
+        self.donors = list(donors)
+        self.copy_paste = copy_paste
 
     def __len__(self) -> int:
         return len(self.photos)
@@ -269,9 +340,21 @@ class WholeDartDataset(torch.utils.data.Dataset):
         rng = np.random.default_rng(int(torch.randint(0, 2**62, ()))) if self.augment else None
         matrix = frame(photo, image.size, self.size, rng)
         framed = warp(image, matrix, self.size)
+        pasted = ()
+        if rng is not None and self.donors and photo.darts and rng.random() < self.copy_paste:
+            framed, pasted = self._pasted(framed, photo, matrix, rng)
         if rng is not None:
             framed = photometric(framed, rng)
-        return normalise(framed), Targets(*map(torch.from_numpy, framed_targets(photo, matrix, self.size)))
+        made = framed_targets(photo, matrix, self.size, pasted)
+        return normalise(framed), Targets(*map(torch.from_numpy, made))
+
+    def _pasted(self, framed: Image.Image, photo: Photo, matrix: np.ndarray, rng: np.random.Generator):
+        donor, k = self.donors[rng.integers(len(self.donors))]
+        donor_image = open_srgb(donor.path)
+        donor_matrix = frame(donor, donor_image.size, self.size)
+        result = paste(framed, [d.moved(matrix) for d in photo.darts], warp(donor_image, donor_matrix, self.size),
+                       donor.darts[k].moved(donor_matrix), rng)
+        return (framed, ()) if result is None else (result[0], (result[1],))
 
 
 def group_of(photo: Photo) -> str:
