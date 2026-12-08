@@ -216,6 +216,36 @@ def _parser() -> argparse.ArgumentParser:
     importer.add_argument("--max-residual-px", type=_positive_float, default=MAX_RESIDUAL_PX,
                           help=f"refuse a frame whose keypoints fit one plane worse than this; default {MAX_RESIDUAL_PX}")
     importer.set_defaults(handler=_renders_import)
+    whole = steps.add_parser("whole-dart", help="the whole-dart model: each Dart's Entry point, Rear point and box, on "
+                             "the crop around the found Board (ADR-0008's whole-dart amendment)",
+                             description="The whole-dart model, trained on $DARTS_DATA/labels/training-manifest.json")
+    whole_actions = whole.add_subparsers(dest="action", required=True)
+    whole_trainer = whole_actions.add_parser("train", help="a training run into $DARTS_DATA/runs/<date>-<name>/")
+    whole_trainer.add_argument("--name", required=True)
+    whole_trainer.add_argument("--init", metavar="{RUN,none}", default=None,
+                               help="the keypoint run whose backbone, FPN and Entry path it starts from, or `none` "
+                                    "for random weights; default: the shipped run")
+    whole_trainer.add_argument("--device", choices=("auto", "gpu", "cpu"), default="auto")
+    whole_trainer.add_argument("--epochs", type=_positive, default=60)
+    whole_trainer.add_argument("--size", type=_input_size, default=640)
+    whole_trainer.add_argument("--batch", type=_positive, default=16)
+    whole_trainer.add_argument("--lr", type=float, default=1e-3)
+    whole_trainer.add_argument("--workers", type=_non_negative, default=8)
+    whole_trainer.add_argument("--seed", type=int, default=0)
+    whole_trainer.add_argument("--no-augment", dest="augment", action="store_false")
+    whole_trainer.add_argument("--bf16", action="store_true", help="bfloat16 autocast on the GPU")
+    whole_trainer.add_argument("--channels-last", action="store_true", help="channels-last memory layout")
+    whole_trainer.set_defaults(handler=_whole_dart_train)
+    whole_reader = whole_actions.add_parser("predict", help="a run's finds on the manifest's Photos, each marked "
+                                            "labelled or not, into the run's folder, with its figures")
+    whole_reader.add_argument("--run", required=True)
+    whole_reader.add_argument("--weights", choices=WEIGHTS, default="best")
+    whole_reader.add_argument("--split", choices=("train", "val", "test", "all"), default="val",
+                              help="test is read only for a ship candidate; default val")
+    whole_reader.add_argument("--device", choices=("auto", "gpu", "cpu"), default="auto")
+    whole_reader.add_argument("--workers", type=_non_negative, default=4)
+    whole_reader.add_argument("--threshold", type=_probability, default=None)
+    whole_reader.set_defaults(handler=_whole_dart_predict)
     deepdarts = steps.add_parser("deepdarts", help="DeepDarts' labels: convert them safely, and check the conversion by eye",
                                  description="DeepDarts' labels (phase-M1.md §4)")
     actions = deepdarts.add_subparsers(dest="action", required=True)
@@ -719,6 +749,26 @@ def _evaluate_marked(args) -> int:
     print(f"{len(visits)} marked Visits from {captures}, {len(skipped)} skipped; run {args.run}, {args.weights}.pt")
     print("\n".join(read_marked(visits, located).lines()))
     print(NOTE)
+    return 0
+
+
+def _whole_dart_train(args) -> int:
+    from .whole_dart_train import SHIPPED_RUN, RunConfig, train
+
+    config = RunConfig(args.name, args.device, args.epochs, args.size, args.batch, args.lr, workers=args.workers,
+                       seed=args.seed, augment=args.augment, bf16=args.bf16, channels_last=args.channels_last,
+                       init=args.init or SHIPPED_RUN)
+    print(f"written to {train(DataDir.from_environment(), config)}")
+    return 0
+
+
+def _whole_dart_predict(args) -> int:
+    from .whole_dart_decode import THRESHOLD
+    from .whole_dart_train import predict
+
+    target = predict(DataDir.from_environment(), args.run, args.weights, args.split, args.device, args.workers,
+                     THRESHOLD if args.threshold is None else args.threshold)
+    print(f"written to {target}")
     return 0
 
 

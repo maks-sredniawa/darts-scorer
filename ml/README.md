@@ -418,6 +418,49 @@ once the laptop has been suspended and resumed. Every search then stops with
 Inference pads a short last batch to the run's batch size and drops the padding's output, so it only
 ever runs shapes training has already searched.
 
+## The whole-dart model
+
+ADR-0008's whole-dart amendment (2026-12-08): a second model gives each Dart its Entry point, Rear
+point and box, on the crop around the Board the shipped model found. Its plan, the owner's decisions
+and run 1's design are in `$DARTS_DATA/plans/2026-11-23-whole-dart-model-loss-review.md`; which
+labelled Photos train it, and at what weight, in `$DARTS_DATA/labels/TRAINING-RULES.md`.
+
+```bash
+uv run --directory ml darts-ml whole-dart train --name whole-dart-1               # run 1: from the shipped run's weights
+uv run --directory ml darts-ml whole-dart train --name whole-dart-1-random --init none   # its twin, from random weights
+uv run --directory ml darts-ml whole-dart predict --run <run> --split all         # every find, labelled or not, with the figures
+```
+
+- **Data.** `labels/training-manifest.json` (Photos, Darts, per-Dart weights, splits; written by
+  `labels/build_training_manifest.py`) and `labels/boards-shipped.json` (the shipped run's
+  Photo-to-Board homography for each). Each Photo is cropped so the Board's outer double fills 0.67
+  of a 640 px frame, as the second pass will crop it on the phone; training jitters that crop a
+  little (scale, shift, 10° of roll, a slight tilt), never mirroring. A Photo with no Board found
+  trains letterboxed and is left out of the figures.
+- **Model** (`WholeDartNet`). KeypointNet's backbone, FPN and Entry path, loaded by name from the
+  run `--init` names (default: the shipped run), with two new output convs. At the Entry point's
+  cell, at stride 2: the Entry heat and offsets, the vector to the Rear point, the box as four
+  distances from the Entry point, and whether the Rear point is in the frame. At stride 4: a
+  Rear-point heatmap. A find's confidence is its Entry heat times the Rear heat where its vector
+  points, so a find needs a flight; the Entry heat alone when that point is outside the frame.
+- **Losses**, weighted as the plan's table: focal on both heatmaps, L1 on the offsets, GIoU on the
+  box, smooth L1 on the Rear vector in Dart lengths, BCE on Rear-visible. The manifest's per-Dart
+  weights multiply each term; hidden Darts and ignored boxes are taught nothing.
+- **Unlabelled finds are not punished in run 1.** On a Photo with Darts, a cell above 0.5 with no
+  label near it gets no negative loss, because the labels may miss a Dart; the owner reviews those
+  finds before run 2. On an empty Board every find is punished.
+- **Sampling.** A fifth of the draws go to the mount, a fifth to empty Boards, the rest to the other
+  sources by the square root of their size; a Photo with a close pair (Entry points within a
+  quarter of a Dart's length) is drawn twice as often.
+- **Decoding.** 3×3 peaks on the Entry heat; two finds are one Dart only when their Entry points
+  and their Rear points are both within 8% of a Dart's length. No cut to three: that is the app's.
+- **Figures**, after each epoch on the manifest's `val` split and from `whole-dart predict`:
+  recall and precision (Entry point within 10 mm on the Board), Entry-point mm, the Rear point's
+  error in Dart lengths, exact count, close pairs found as two, finds split in two, swapped finds
+  (an Entry point at a labelled Rear point), other unlabelled finds, and finds on empty Boards.
+  `best.pt` is the epoch with the highest F1. The `test` split is read only for a ship candidate.
+- A new model means new convolution shapes, so the first GPU run needs a fresh boot (*Training*).
+
 ## The Held-out set and the bar
 
 phase-M1.md §6 and §7. The bar's numbers live once, in `BAR` in `evaluate.py`, and `BarTest` pins

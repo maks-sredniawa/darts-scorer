@@ -148,6 +148,12 @@ class DataDir:
     def runtimes(self) -> Path:
         return self._fenced(self.root / "runtimes")
 
+    def whole_dart_manifest(self) -> Path:
+        return self._fenced(self.root / "labels" / "training-manifest.json")
+
+    def whole_dart_boards(self) -> Path:
+        return self._fenced(self.root / "labels" / "boards-shipped.json")
+
     def deepdarts_overlays(self) -> Path:
         return self._fenced(self.root / "overlays" / "deepdarts")
 
