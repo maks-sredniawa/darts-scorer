@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/maks-sredniawa/darts-scorer/compare/v0.3.1...v0.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ml:** score a find the model reads as not Rear-visible on its Entry heat alone ([0ef48d8](https://github.com/maks-sredniawa/darts-scorer/commit/0ef48d81076e19d1ab27de58a6bd6bc4a27c0ed0))
+
 ## [0.3.1](https://github.com/maks-sredniawa/darts-scorer/compare/v0.3.0...v0.3.1) (2026-11-23)
 
 
