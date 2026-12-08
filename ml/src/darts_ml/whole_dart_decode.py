@@ -9,19 +9,17 @@ from .decode import _neighbourhood_max, sigmoid
 from .whole_dart_data import ENTRY_STRIDE, REAR_STRIDE, UNIT_PX
 from .whole_dart_model import BOX, HEAT, OFFSETS, REAR, VISIBLE, DartHeads
 
-THRESHOLD = 0.25
+THRESHOLD = 0.3
 SAME_DART = 0.08
 REAR_REACH_CELLS = 2
-REAR_VISIBLE = 0.5
 SAME_DART_FLOOR_PX = 6.0
 
 
 @dataclass(frozen=True)
 class Found:
-    """One Dart in input pixels. confidence is the Entry heat times the Rear heat at the predicted Rear point,
-    or the Entry heat alone where the model reads the Rear point as not visible (rear_visible under 0.5: a cut
-    flight, or out of the frame) or where that point is outside the frame. rear_heat is what the Rear heat reads
-    there either way, None outside the frame."""
+    """One Dart in input pixels. confidence is the Entry heat: scoring on the Entry heat times the Rear heat
+    cut run 1's val recall from 76% to 30% at the same precision (the plan, 2026-12-08). rear_heat is what the
+    Rear heat reads at the predicted Rear point, None outside the frame; it is kept for the record."""
     entry: tuple[float, float]
     rear: tuple[float, float]
     box: tuple[float, float, float, float]
@@ -46,7 +44,7 @@ def decode(heads: DartHeads, threshold: float = THRESHOLD, same_dart: float = SA
     rear = sigmoid(heads.rear[0].astype(np.float64))
     ys, xs = np.nonzero((entry >= threshold) & (entry >= _neighbourhood_max(entry)))
     found = [_found(dart, entry, rear, ix, iy) for iy, ix in zip(ys, xs, strict=True)]
-    return suppressed([f for f in found if f.confidence >= threshold], same_dart)
+    return suppressed(found, same_dart)
 
 
 def _found(dart: np.ndarray, entry: np.ndarray, rear: np.ndarray, ix: int, iy: int) -> Found:
@@ -56,10 +54,9 @@ def _found(dart: np.ndarray, entry: np.ndarray, rear: np.ndarray, ix: int, iy: i
     left, top, right, bottom = box_distances(at[BOX]) * UNIT_PX
     heat = float(entry[iy, ix])
     flight = _rear_heat(rear, rear_x, rear_y)
-    visible = float(sigmoid(at[VISIBLE]))
     return Found((float(x), float(y)), (float(rear_x), float(rear_y)),
                  (float(x - left), float(y - top), float(x + right), float(y + bottom)),
-                 heat if flight is None or visible < REAR_VISIBLE else heat * flight, heat, flight, visible)
+                 heat, heat, flight, float(sigmoid(at[VISIBLE])))
 
 
 def _rear_heat(rear: np.ndarray, x: float, y: float) -> float | None:
