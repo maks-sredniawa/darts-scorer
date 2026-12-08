@@ -459,7 +459,12 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
 - **Sampling.** A fifth of the draws go to the mount; the other Photos holding a judged negative get
   three times their natural share, up to a tenth; a fifth go to empty Boards; the rest to the other
   sources by the square root of their size; a Photo with a close pair (Entry points within a
-  quarter of a Dart's length) is drawn twice as often.
+  quarter of a Dart's length) is drawn three times as often.
+- **Copy-paste** (`--copy-paste`, default 0.5): on that share of training draws with Darts, a fully
+  weighted Dart from another Photo, framed the same way, is pasted beside one of theirs: a feathered
+  band shaped like a Dart, turned to within 12° of its neighbour and its length within 10%, never
+  over another Dart's point. Most missed Darts on run 2's val Photos were half of a close pair, and
+  this makes close pairs common.
 - **Decoding.** 3×3 peaks on the Entry heat, kept from 0.3 up (the best F1 on run 1's val Photos,
   at epoch 31; `predict --threshold` reads another); two finds are one Dart only when their Entry
   points and their Rear points are both within 8% of a Dart's length. No cut to three: that is the

@@ -23,7 +23,8 @@ from .paths import DataDir, run_config
 from .train import _focal, _rate, _save_weights, _state, commit, resolve_device, run_folder, use_tuned_kernels
 from .training_data import normalise
 from .whole_dart_data import (BOX as BOX_WEIGHT, ENTRY as ENTRY_WEIGHT, MOUNT, OBJ as OBJ_WEIGHT, REAR as REAR_WEIGHT,
-                              UNIT_PX, Photo, Targets, WholeDartDataset, frame, group_of, photos, sampling_weights)
+                              COPY_PASTE, UNIT_PX, Photo, Targets, WholeDartDataset, donors, frame, group_of, photos,
+                              sampling_weights)
 from .whole_dart_decode import THRESHOLD, Found, decode
 from .whole_dart_metrics import Tally, read
 from .whole_dart_model import BOX, HEAT, OFFSETS, REAR, VISIBLE, DartHeads, WholeDartNet, from_keypoint_run
@@ -90,6 +91,7 @@ class RunConfig:
     workers: int = 8
     seed: int = 0
     augment: bool = True
+    copy_paste: float = COPY_PASTE
     bf16: bool = False
     channels_last: bool = False
     init: str = SHIPPED_RUN
@@ -168,7 +170,8 @@ def tallies(model: torch.nn.Module, device: str, photos: list[Photo], config: Ru
 def training_loader(training: list[Photo], config: RunConfig) -> torch.utils.data.DataLoader:
     generator = torch.Generator().manual_seed(config.seed)
     sampler = torch.utils.data.WeightedRandomSampler(sampling_weights(training), len(training), generator=generator)
-    return torch.utils.data.DataLoader(WholeDartDataset(training, config.size, config.augment), batch_size=config.batch,
+    dataset = WholeDartDataset(training, config.size, config.augment, donors(training), config.copy_paste)
+    return torch.utils.data.DataLoader(dataset, batch_size=config.batch,
                                        sampler=sampler, num_workers=config.workers, drop_last=True,
                                        persistent_workers=config.workers > 0)
 
