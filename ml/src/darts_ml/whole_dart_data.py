@@ -34,6 +34,7 @@ MOUNT_SHARE = 0.2
 EMPTY_SHARE = 0.2
 NEGATIVES = "negatives"
 NEGATIVES_SHARE = 0.1
+NEGATIVES_DRAWS = 3.0
 NEGATIVE_WEIGHT = 2.0
 CLOSE_PAIR_DRAWS = 2.0
 LOW_TIER_DRAWS = 0.5
@@ -282,13 +283,15 @@ def group_of(photo: Photo) -> str:
 
 
 def sampling_weights(photos: list[Photo]) -> list[float]:
-    """Each Photo's chance of a draw: MOUNT_SHARE to the mount, NEGATIVES_SHARE to the others holding a judged
-    negative, EMPTY_SHARE to empty Boards, the rest among
+    """Each Photo's chance of a draw: MOUNT_SHARE to the mount; to the others holding a judged negative,
+    NEGATIVES_DRAWS times their natural share up to NEGATIVES_SHARE, so a few such Photos are not each drawn
+    dozens of times an epoch; EMPTY_SHARE to empty Boards; the rest among
     the other sources by the square root of their size, so a set of four Photos is not drawn as often as one
     of five hundred; within a source, a Photo with a close pair counts twice."""
     draws = [(CLOSE_PAIR_DRAWS if p.close_pair else 1.0) * (LOW_TIER_DRAWS if p.tier == "low" else 1.0) for p in photos]
     sizes = Counter(group_of(p) for p in photos)
-    fixed = {MOUNT: MOUNT_SHARE, NEGATIVES: NEGATIVES_SHARE, "empty": EMPTY_SHARE}
+    negatives = min(NEGATIVES_SHARE, NEGATIVES_DRAWS * sizes[NEGATIVES] / len(photos))
+    fixed = {MOUNT: MOUNT_SHARE, NEGATIVES: negatives, "empty": EMPTY_SHARE}
     rest = {group: math.sqrt(count) for group, count in sizes.items() if group not in fixed}
     left = 1 - sum(share for group, share in fixed.items() if group in sizes)
     shares = {group: left * root / sum(rest.values()) for group, root in rest.items()}

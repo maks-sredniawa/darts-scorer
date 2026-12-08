@@ -456,8 +456,8 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   as background at twice the weight, except where a mask covers it and at a Dart's own Entry and Rear
   cells, which keep that Dart's weights. A Photo whose finds were judged
   (`finds_judged`) has complete labels, so its unlabelled peaks are no longer exempt.
-- **Sampling.** A fifth of the draws go to the mount, a tenth to the other Photos holding a judged
-  negative, a fifth to empty Boards, the rest to the other
+- **Sampling.** A fifth of the draws go to the mount; the other Photos holding a judged negative get
+  three times their natural share, up to a tenth; a fifth go to empty Boards; the rest to the other
   sources by the square root of their size; a Photo with a close pair (Entry points within a
   quarter of a Dart's length) is drawn twice as often.
 - **Decoding.** 3×3 peaks on the Entry heat, kept from 0.3 up (the best F1 on run 1's val Photos,
