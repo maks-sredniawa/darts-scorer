@@ -32,6 +32,9 @@ MOST_DARTS = 8
 MOUNT = "mount"
 MOUNT_SHARE = 0.2
 EMPTY_SHARE = 0.2
+NEGATIVES = "negatives"
+NEGATIVES_SHARE = 0.1
+NEGATIVE_WEIGHT = 2.0
 CLOSE_PAIR_DRAWS = 2.0
 LOW_TIER_DRAWS = 0.5
 OBJ, ENTRY, BOX, REAR = range(4)
@@ -67,6 +70,8 @@ class Photo:
     ignored: tuple[tuple[float, float, float, float], ...] = ()
     to_board: np.ndarray | None = None
     tier: str = "normal"
+    negatives: tuple[tuple[float, float, float, float], ...] = ()
+    judged: bool = False
 
     @property
     def empty(self) -> bool:
@@ -102,7 +107,8 @@ def _photo(root: Path, record: dict, to_board) -> Photo:
     return Photo(record["id"], root / record["file"], record["source"], record["split"], darts,
                  tuple(tuple(i["hint"]) for i in record["ignore"] if "hint" in i),
                  tuple(tuple(i["box"]) for i in record["ignore"] if "hint" not in i),
-                 None if to_board is None else np.array(to_board), record.get("tier", "normal"))
+                 None if to_board is None else np.array(to_board), record.get("tier", "normal"),
+                 tuple(tuple(n["box"]) for n in record.get("negatives", ())), bool(record.get("finds_judged")))
 
 
 @dataclass(frozen=True)
@@ -159,8 +165,9 @@ class Targets(NamedTuple):
     exempt: np.ndarray
 
 
-def targets(darts, size: int, hidden=(), ignored=(), exempt: bool = True) -> Targets:
-    """darts, hidden and ignored are in input pixels."""
+def targets(darts, size: int, hidden=(), ignored=(), exempt: bool = True, negatives=()) -> Targets:
+    """darts, hidden, ignored and negatives are in input pixels. A negative is a box the owner judged not to
+    be a Dart: its cells are taught background at NEGATIVE_WEIGHT, unless a Dart or a mask covers them."""
     entry_cells, rear_cells = size // ENTRY_STRIDE, size // REAR_STRIDE
     entry_heat = np.zeros((entry_cells, entry_cells), dtype=np.float32)
     entry_weight = np.ones_like(entry_heat)
@@ -171,6 +178,9 @@ def targets(darts, size: int, hidden=(), ignored=(), exempt: bool = True) -> Tar
     box = np.zeros((MOST_DARTS, 4), dtype=np.float32)
     visible, length = np.zeros(MOST_DARTS, dtype=np.float32), np.ones(MOST_DARTS, dtype=np.float32)
     weights = np.zeros((MOST_DARTS, 4), dtype=np.float32)
+    for region in negatives:
+        _fill(entry_weight, region, ENTRY_STRIDE, NEGATIVE_WEIGHT)
+        _fill(rear_weight, region, REAR_STRIDE, NEGATIVE_WEIGHT)
     for x, y in hidden:
         reach = HIDDEN_RADIUS_PX
         _clear(entry_weight, (x - reach, y - reach, x + reach, y + reach), ENTRY_STRIDE)
@@ -211,21 +221,30 @@ def _inside(point, size: int) -> bool:
 
 
 def _clear(weight: np.ndarray, region, stride: int) -> None:
+    _fill(weight, region, stride, 0.0)
+
+
+def _fill(weight: np.ndarray, region, stride: int, value: float) -> None:
     x0, y0, x1, y1 = region
     cells = weight.shape[0]
     weight[max(0, math.floor(y0 / stride)):min(cells, math.ceil(y1 / stride) + 1),
-           max(0, math.floor(x0 / stride)):min(cells, math.ceil(x1 / stride) + 1)] = 0
+           max(0, math.floor(x0 / stride)):min(cells, math.ceil(x1 / stride) + 1)] = value
 
 
 def masks(photo: Photo, matrix: np.ndarray) -> tuple[list, list]:
     """The Photo's hidden Darts' points and its ignored boxes, in input pixels."""
     hidden = list(project(matrix, photo.hidden)) if photo.hidden else []
-    return hidden, [Dart((0, 0), (0, 0), region).moved(matrix).box for region in photo.ignored]
+    return hidden, _boxes(photo.ignored, matrix)
+
+
+def _boxes(regions, matrix: np.ndarray) -> list:
+    return [Dart((0, 0), (0, 0), region).moved(matrix).box for region in regions]
 
 
 def framed_targets(photo: Photo, matrix: np.ndarray, size: int) -> Targets:
     hidden, ignored = masks(photo, matrix)
-    return targets([d.moved(matrix) for d in photo.darts], size, hidden, ignored, exempt=not photo.empty)
+    return targets([d.moved(matrix) for d in photo.darts], size, hidden, ignored,
+                   exempt=not photo.empty and not photo.judged, negatives=_boxes(photo.negatives, matrix))
 
 
 class WholeDartDataset(torch.utils.data.Dataset):
@@ -249,16 +268,21 @@ class WholeDartDataset(torch.utils.data.Dataset):
 
 
 def group_of(photo: Photo) -> str:
+    if photo.source == MOUNT:
+        return MOUNT
+    if photo.negatives:
+        return NEGATIVES
     return "empty" if photo.empty else photo.source
 
 
 def sampling_weights(photos: list[Photo]) -> list[float]:
-    """Each Photo's chance of a draw: MOUNT_SHARE to the mount, EMPTY_SHARE to empty Boards, the rest among
+    """Each Photo's chance of a draw: MOUNT_SHARE to the mount, NEGATIVES_SHARE to the others holding a judged
+    negative, EMPTY_SHARE to empty Boards, the rest among
     the other sources by the square root of their size, so a set of four Photos is not drawn as often as one
     of five hundred; within a source, a Photo with a close pair counts twice."""
     draws = [(CLOSE_PAIR_DRAWS if p.close_pair else 1.0) * (LOW_TIER_DRAWS if p.tier == "low" else 1.0) for p in photos]
     sizes = Counter(group_of(p) for p in photos)
-    fixed = {MOUNT: MOUNT_SHARE, "empty": EMPTY_SHARE}
+    fixed = {MOUNT: MOUNT_SHARE, NEGATIVES: NEGATIVES_SHARE, "empty": EMPTY_SHARE}
     rest = {group: math.sqrt(count) for group, count in sizes.items() if group not in fixed}
     left = 1 - sum(share for group, share in fixed.items() if group in sizes)
     shares = {group: left * root / sum(rest.values()) for group, root in rest.items()}
