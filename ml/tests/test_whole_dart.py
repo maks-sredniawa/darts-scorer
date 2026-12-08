@@ -169,6 +169,13 @@ class SamplingTest(unittest.TestCase):
         self.assertAlmostEqual(0.1, weights[1] + weights[2])
         self.assertAlmostEqual(0.2, weights[3])
 
+    def test_a_few_photos_holding_a_negative_get_three_times_their_natural_share_not_a_tenth(self):
+        box = ((1.0, 1.0, 9.0, 9.0),)
+        darts = (dart((10.0, 10.0), (60.0, 10.0)),)
+        photos = [Photo("p", Path("p.jpg"), "large", "train", darts, negatives=box) for _ in range(2)] + \
+                 [Photo("p", Path("p.jpg"), "large", "train", darts) for _ in range(498)]
+        self.assertAlmostEqual(3 * 2 / 500, sum(sampling_weights(photos)[:2]))
+
     def test_a_photo_with_a_close_pair_is_drawn_twice_as_often(self):
         pair = (dart((10.0, 10.0), (60.0, 10.0)), dart((14.0, 12.0), (60.0, 40.0)))
         apart = (dart((10.0, 10.0), (60.0, 10.0)), dart((10.0, 90.0), (60.0, 90.0)))
