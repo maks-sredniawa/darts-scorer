@@ -19,7 +19,7 @@ from .locate import Located, matched_pairs
 from .model import Heads
 from .train import load_weights as keypoint_weights
 from .whole_dart_decode import Found
-from .whole_dart_model import DartHeads, WholeDartNet
+from .whole_dart_model import DartHeads
 from .whole_dart_train import KIND as WHOLE_DART_KIND, load_weights as whole_dart_weights
 
 PARITY_MM = 0.05
@@ -45,7 +45,8 @@ class Exported:
 @dataclass(frozen=True)
 class Kind:
     """A model's heads, whose fields name its exported outputs in order; how often a Photo runs it; and whether
-    its LiteRT signature names them too, which the shipped keypoint file, read by index, never did."""
+    its LiteRT signature names them too, which the shipped keypoint file never did: the app picks each of its
+    outputs by its shape."""
     heads: type
     load: Callable[[Path, str], torch.nn.Module]
     passes: int
@@ -67,10 +68,6 @@ def kind_of(config: dict) -> Kind:
     return kinds[config.get("kind")]
 
 
-def kind_of_model(model: torch.nn.Module) -> Kind:
-    return WHOLE_DART if isinstance(model, WholeDartNet) else KEYPOINT
-
-
 class _Raw(torch.nn.Module):
     """The model with its heads as a plain tuple, or a dict to name LiteRT's outputs: neither converter can name a
     NamedTuple's."""
@@ -85,8 +82,7 @@ class _Raw(torch.nn.Module):
         return dict(zip(self.names, heads, strict=True)) if self.names else heads
 
 
-def export(model: torch.nn.Module, size: int, format_: Format, path: Path) -> Exported:
-    kind = kind_of_model(model)
+def export(model: torch.nn.Module, size: int, format_: Format, path: Path, kind: Kind = KEYPOINT) -> Exported:
     example = (torch.zeros(1, 3, size, size),)
     path.parent.mkdir(parents=True, exist_ok=True)
     if format_ is Format.ONNX:
@@ -256,13 +252,16 @@ class DartParity:
 
     @property
     def same(self) -> bool:
-        return not self.counts_differ and self.entry_px < PARITY_PX
+        return any(self.finds) and not self.counts_differ and self.entry_px < PARITY_PX
 
     def lines(self) -> list[str]:
-        return [f"{self.photos} Photos read; finds: PyTorch {self.finds[0]}, exported {self.finds[1]}; "
-                f"Photos whose number of finds differs {self.counts_differ}",
-                f"{self.matched} matched finds: largest Entry-point distance {self.entry_px:.5f} px "
-                f"(under {PARITY_PX:g} px to pass), largest Rear-point distance {self.rear_px:.5f} px"]
+        lines = [f"{self.photos} Photos read; finds: PyTorch {self.finds[0]}, exported {self.finds[1]}; "
+                 f"Photos whose number of finds differs {self.counts_differ}",
+                 f"{self.matched} matched finds: largest Entry-point distance {self.entry_px:.5f} px "
+                 f"(under {PARITY_PX:g} px to pass), largest Rear-point distance {self.rear_px:.5f} px"]
+        if not any(self.finds):
+            lines.append("neither runtime found a dart on any Photo, so nothing was compared: a fail, not a pass")
+        return lines
 
 
 def dart_parity(reference: list[tuple[Found, ...]], exported: list[tuple[Found, ...]]) -> DartParity:

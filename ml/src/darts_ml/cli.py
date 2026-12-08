@@ -584,7 +584,8 @@ def _export(args) -> int:
     if not weights.exists():
         raise DartsMlError(f"no weights at {weights}")
     weights_sha256 = file_sha256(weights)
-    exported = export(kind.load(weights, "cpu"), size, args.format_, exported_path(folder, args.weights, args.format_))
+    path = exported_path(folder, args.weights, args.format_)
+    exported = export(kind.load(weights, "cpu"), size, args.format_, path, kind)
     write_record(exported, args.run, weights.name, weights_sha256, size)
     print(f"{exported.path}: {exported.size_bytes} bytes; input 1×3×{size}×{size} float32, the raw heads out: "
           + ", ".join(kind.outputs))
@@ -636,12 +637,12 @@ def _whole_dart_parity(args, data: DataDir, config: dict, weights: Path, path: P
 
     photos = manifest_photos(data, args.split)
     photos = picked(photos, args.photos) if args.photos else photos
-    reading = RunConfig(config["name"], device="cpu", size=config["size"], batch=config["batch"], workers=args.workers)
+    framing = RunConfig(config["name"], device="cpu", size=config["size"], batch=config["batch"], workers=args.workers)
     print(f"{len(photos)} whole-dart {args.split} Photos through PyTorch, then {args.format_} ...", file=sys.stderr,
           flush=True)
-    reference = [found for *_, found in found_in(WHOLE_DART.load(weights, "cpu"), "cpu", photos, reading)]
+    reference = [found for *_, found in found_in(WHOLE_DART.load(weights, "cpu"), "cpu", photos, framing)]
     exported = [found for *_, found in found_in(runtime(args.format_, path, args.threads, WHOLE_DART), "cpu", photos,
-                                                 replace(reading, batch=1))]
+                                                 replace(framing, batch=1))]
     return dart_parity(reference, exported)
 
 
