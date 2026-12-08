@@ -69,7 +69,8 @@ class KeypointNet(nn.Module):
         self.entry_out = nn.Conv2d(_ENTRY_WIDTH, 3, 1)
         nn.init.constant_(self.entry_out.bias[ENTRY_HEAT], PRIOR_LOGIT)
 
-    def forward(self, image: torch.Tensor) -> Heads:
+    def features(self, image: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """The FPN's map at BOARD_STRIDE, and the backbone's own at stride 2."""
         taps = []
         fine = None
         x = image
@@ -82,13 +83,19 @@ class KeypointNet(nn.Module):
         merged = self.lateral[-1](taps[-1])
         for lateral, tap in zip(reversed(self.lateral[:-1]), reversed(taps[:-1]), strict=True):
             merged = F.interpolate(merged, size=tap.shape[-2:], mode="nearest") + lateral(tap)
-        features = self.smooth(merged)
+        return self.smooth(merged), fine
+
+    def entry_features(self, features: torch.Tensor, fine: torch.Tensor) -> torch.Tensor:
+        up = F.interpolate(self.entry_reduce(features), size=fine.shape[-2:], mode="bilinear", align_corners=False)
+        return self.entry_smooth(up + self.entry_lateral(fine))
+
+    def forward(self, image: torch.Tensor) -> Heads:
+        features, fine = self.features(image)
         out = self.out(features)
         if self.entry_stride == BOARD_STRIDE:
             c = CALIBRATION_CHANNELS
             return Heads(torch.cat([out[:, :c], out[:, c + 1:c + 3]], 1), torch.cat([out[:, c:c + 1], out[:, c + 3:]], 1))
-        up = F.interpolate(self.entry_reduce(features), size=fine.shape[-2:], mode="bilinear", align_corners=False)
-        return Heads(out, self.entry_out(self.entry_smooth(up + self.entry_lateral(fine))))
+        return Heads(out, self.entry_out(self.entry_features(features, fine)))
 
 
 def stride_of_weights(state: dict[str, torch.Tensor]) -> int:

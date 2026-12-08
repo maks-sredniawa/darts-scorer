@@ -1,0 +1,270 @@
+"""The whole-dart model's training data: the owner's label manifest, the crop around the found Board, and
+the targets ($DARTS_DATA/labels/TRAINING-RULES.md)."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import Counter
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+import torch
+
+from . import DartsMlError
+from .augment import framing, letterbox, photometric, warp
+from .homography import invert, project
+from .images import open_srgb
+from .paths import DataDir
+from .training_data import normalise, splat
+
+ENTRY_STRIDE = 2
+REAR_STRIDE = 4
+UNIT_PX = 64.0
+FILL = 0.67
+ENTRY_SIGMA_CELLS = 1.0
+REAR_SIGMA_CELLS = 2.0
+HIDDEN_RADIUS_PX = 16.0
+CLOSE_PAIR = 0.25
+MOST_DARTS = 8
+MOUNT = "mount"
+MOUNT_SHARE = 0.2
+EMPTY_SHARE = 0.2
+CLOSE_PAIR_DRAWS = 2.0
+LOW_TIER_DRAWS = 0.5
+OBJ, ENTRY, BOX, REAR = range(4)
+
+
+@dataclass(frozen=True)
+class Dart:
+    entry: tuple[float, float]
+    rear: tuple[float, float]
+    box: tuple[float, float, float, float]
+    weights: tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)
+    rear_cut: bool = False
+
+    @property
+    def length(self) -> float:
+        return math.dist(self.entry, self.rear)
+
+    def moved(self, matrix: np.ndarray) -> Dart:
+        x0, y0, x1, y1 = self.box
+        entry, rear, *corners = project(matrix, [self.entry, self.rear, (x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+        low, high = np.min(corners, axis=0), np.max(corners, axis=0)
+        return replace(self, entry=tuple(entry), rear=tuple(rear), box=(*low, *high))
+
+
+@dataclass(frozen=True)
+class Photo:
+    id: str
+    path: Path
+    source: str
+    split: str
+    darts: tuple[Dart, ...] = ()
+    hidden: tuple[tuple[float, float], ...] = ()
+    ignored: tuple[tuple[float, float, float, float], ...] = ()
+    to_board: np.ndarray | None = None
+    tier: str = "normal"
+
+    @property
+    def empty(self) -> bool:
+        return not self.darts and not self.hidden and not self.ignored
+
+    @property
+    def close_pair(self) -> bool:
+        return bool(close_pairs(self.darts))
+
+
+def close_pairs(darts) -> list[tuple[int, int]]:
+    return [(i, j) for i, a in enumerate(darts) for j, b in enumerate(darts[:i])
+            if math.dist(a.entry, b.entry) < CLOSE_PAIR * (a.length + b.length) / 2]
+
+
+def photos(data: DataDir, split: str | None = None) -> list[Photo]:
+    manifest = _json(data.whole_dart_manifest(), "labels/build_training_manifest.py writes it")
+    boards = _json(data.whole_dart_boards(), "the shipped run's Board for each manifest Photo")["photos"]
+    return [_photo(data.root, record, boards.get(record["file"])) for record in manifest["photos"]
+            if split is None or record["split"] == split]
+
+
+def _json(path: Path, what: str):
+    if not path.exists():
+        raise DartsMlError(f"no {path}: {what}")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _photo(root: Path, record: dict, to_board) -> Photo:
+    darts = tuple(Dart(tuple(d["tip"]), tuple(d["back"]), tuple(d["box"]),
+                       tuple(d["w"][key] for key in ("obj", "tip", "box", "back")), bool(d["back_cut"]))
+                  for d in record["darts"])
+    return Photo(record["id"], root / record["file"], record["source"], record["split"], darts,
+                 tuple(tuple(i["hint"]) for i in record["ignore"] if "hint" in i),
+                 tuple(tuple(i["box"]) for i in record["ignore"] if "hint" not in i),
+                 None if to_board is None else np.array(to_board), record.get("tier", "normal"))
+
+
+@dataclass(frozen=True)
+class Jitter:
+    fill: tuple[float, float] = (0.6, 0.75)
+    shift: float = 0.04
+    roll_deg: float = 10.0
+    perspective: float = 0.05
+    letterbox_scale: tuple[float, float] = (0.85, 1.0)
+
+
+JITTER = Jitter()
+
+
+def frame(photo: Photo, photo_size, size: int, rng: np.random.Generator | None = None,
+          jitter: Jitter = JITTER) -> np.ndarray:
+    """The Photo-to-input matrix: the found Board at FILL of the frame, as the app's second pass crops it, or
+    the whole Photo where no Board was found. rng jitters it for training, never mirroring."""
+    if photo.to_board is None:
+        base = letterbox(photo_size, size)
+        return base if rng is None else _jittered(size, rng, jitter, rng.uniform(*jitter.letterbox_scale)) @ base
+    to_photo = invert(photo.to_board)
+    if rng is None:
+        return framing(to_photo, size, FILL)
+    base = framing(to_photo, size, rng.uniform(*jitter.fill), rng.uniform(-jitter.shift, jitter.shift, 2))
+    return _jittered(size, rng, jitter) @ base
+
+
+def _jittered(size: int, rng: np.random.Generator, jitter: Jitter, scale: float = 1.0) -> np.ndarray:
+    half = size / 2
+    roll = math.radians(rng.uniform(-jitter.roll_deg, jitter.roll_deg))
+    c, s = scale * math.cos(roll), scale * math.sin(roll)
+    tilt = rng.uniform(-jitter.perspective, jitter.perspective, 2) / half
+    centre = np.array([[1, 0, half], [0, 1, half], [0, 0, 1.0]])
+    return centre @ np.array([[1, 0, 0], [0, 1, 0], [tilt[0], tilt[1], 1.0]]) @ np.array(
+        [[c, -s, 0], [s, c, 0], [0, 0, 1.0]]) @ invert(centre)
+
+
+class Targets(NamedTuple):
+    """The two heatmaps with a weight per cell (0 where nothing is taught), then one row per Dart whose Entry
+    point is in the frame: its cell (row, column) at ENTRY_STRIDE and what that cell should say. rear and
+    box are in UNIT_PX, from the Entry point. exempt is 1 where the labels may miss a Dart."""
+    entry_heat: np.ndarray
+    entry_weight: np.ndarray
+    rear_heat: np.ndarray
+    rear_weight: np.ndarray
+    cells: np.ndarray
+    offsets: np.ndarray
+    rear: np.ndarray
+    box: np.ndarray
+    visible: np.ndarray
+    weights: np.ndarray
+    length: np.ndarray
+    exempt: np.ndarray
+
+
+def targets(darts, size: int, hidden=(), ignored=(), exempt: bool = True) -> Targets:
+    """darts, hidden and ignored are in input pixels."""
+    entry_cells, rear_cells = size // ENTRY_STRIDE, size // REAR_STRIDE
+    entry_heat = np.zeros((entry_cells, entry_cells), dtype=np.float32)
+    entry_weight = np.ones_like(entry_heat)
+    rear_heat = np.zeros((rear_cells, rear_cells), dtype=np.float32)
+    rear_weight = np.ones_like(rear_heat)
+    cells = np.zeros((MOST_DARTS, 2), dtype=np.int64)
+    offsets, rear = np.zeros((MOST_DARTS, 2), dtype=np.float32), np.zeros((MOST_DARTS, 2), dtype=np.float32)
+    box = np.zeros((MOST_DARTS, 4), dtype=np.float32)
+    visible, length = np.zeros(MOST_DARTS, dtype=np.float32), np.ones(MOST_DARTS, dtype=np.float32)
+    weights = np.zeros((MOST_DARTS, 4), dtype=np.float32)
+    for x, y in hidden:
+        reach = HIDDEN_RADIUS_PX
+        _clear(entry_weight, (x - reach, y - reach, x + reach, y + reach), ENTRY_STRIDE)
+    for region in ignored:
+        _clear(entry_weight, region, ENTRY_STRIDE)
+        _clear(rear_weight, region, REAR_STRIDE)
+    row = 0
+    for dart in darts:
+        rear_inside = _inside(dart.rear, size)
+        if rear_inside and dart.weights[REAR] > 0:
+            cx, cy = dart.rear[0] / REAR_STRIDE, dart.rear[1] / REAR_STRIDE
+            splat(rear_heat, cx, cy, REAR_SIGMA_CELLS)
+            rear_weight[int(cy), int(cx)] = dart.weights[REAR]
+        if not _inside(dart.entry, size):
+            continue
+        if row == MOST_DARTS:
+            raise DartsMlError(f"more than {MOST_DARTS} Darts in one frame")
+        ex, ey = dart.entry
+        cx, cy = ex / ENTRY_STRIDE, ey / ENTRY_STRIDE
+        ix, iy = int(cx), int(cy)
+        splat(entry_heat, cx, cy, ENTRY_SIGMA_CELLS)
+        entry_weight[iy, ix] = dart.weights[OBJ]
+        cells[row] = iy, ix
+        offsets[row] = cx - ix, cy - iy
+        rear[row] = (dart.rear[0] - ex) / UNIT_PX, (dart.rear[1] - ey) / UNIT_PX
+        x0, y0, x1, y1 = dart.box
+        box[row] = np.maximum([ex - x0, ey - y0, x1 - ex, y1 - ey], 0) / UNIT_PX
+        visible[row] = float(rear_inside and not dart.rear_cut)
+        weights[row] = dart.weights
+        length[row] = max(dart.length, 1.0)
+        row += 1
+    return Targets(entry_heat, entry_weight, rear_heat, rear_weight, cells, offsets, rear, box, visible, weights,
+                   length, np.array(float(exempt), dtype=np.float32))
+
+
+def _inside(point, size: int) -> bool:
+    return 0 <= point[0] < size and 0 <= point[1] < size
+
+
+def _clear(weight: np.ndarray, region, stride: int) -> None:
+    x0, y0, x1, y1 = region
+    cells = weight.shape[0]
+    weight[max(0, math.floor(y0 / stride)):min(cells, math.ceil(y1 / stride) + 1),
+           max(0, math.floor(x0 / stride)):min(cells, math.ceil(x1 / stride) + 1)] = 0
+
+
+def masks(photo: Photo, matrix: np.ndarray) -> tuple[list, list]:
+    """The Photo's hidden Darts' points and its ignored boxes, in input pixels."""
+    hidden = list(project(matrix, photo.hidden)) if photo.hidden else []
+    return hidden, [Dart((0, 0), (0, 0), region).moved(matrix).box for region in photo.ignored]
+
+
+def framed_targets(photo: Photo, matrix: np.ndarray, size: int) -> Targets:
+    hidden, ignored = masks(photo, matrix)
+    return targets([d.moved(matrix) for d in photo.darts], size, hidden, ignored, exempt=not photo.empty)
+
+
+class WholeDartDataset(torch.utils.data.Dataset):
+    def __init__(self, photos: list[Photo], size: int, augment: bool = False) -> None:
+        self.photos = photos
+        self.size = size
+        self.augment = augment
+
+    def __len__(self) -> int:
+        return len(self.photos)
+
+    def __getitem__(self, index: int) -> tuple[torch.Tensor, Targets]:
+        photo = self.photos[index]
+        image = open_srgb(photo.path)
+        rng = np.random.default_rng(int(torch.randint(0, 2**62, ()))) if self.augment else None
+        matrix = frame(photo, image.size, self.size, rng)
+        framed = warp(image, matrix, self.size)
+        if rng is not None:
+            framed = photometric(framed, rng)
+        return normalise(framed), Targets(*map(torch.from_numpy, framed_targets(photo, matrix, self.size)))
+
+
+def group_of(photo: Photo) -> str:
+    return "empty" if photo.empty else photo.source
+
+
+def sampling_weights(photos: list[Photo]) -> list[float]:
+    """Each Photo's chance of a draw: MOUNT_SHARE to the mount, EMPTY_SHARE to empty Boards, the rest among
+    the other sources by the square root of their size, so a set of four Photos is not drawn as often as one
+    of five hundred; within a source, a Photo with a close pair counts twice."""
+    draws = [(CLOSE_PAIR_DRAWS if p.close_pair else 1.0) * (LOW_TIER_DRAWS if p.tier == "low" else 1.0) for p in photos]
+    sizes = Counter(group_of(p) for p in photos)
+    fixed = {MOUNT: MOUNT_SHARE, "empty": EMPTY_SHARE}
+    rest = {group: math.sqrt(count) for group, count in sizes.items() if group not in fixed}
+    left = 1 - sum(share for group, share in fixed.items() if group in sizes)
+    shares = {group: left * root / sum(rest.values()) for group, root in rest.items()}
+    shares.update({group: share for group, share in fixed.items() if group in sizes})
+    totals = Counter()
+    for photo, drawn in zip(photos, draws, strict=True):
+        totals[group_of(photo)] += drawn
+    scale = sum(shares.values())
+    return [shares[group_of(p)] * drawn / totals[group_of(p)] / scale for p, drawn in zip(photos, draws, strict=True)]

@@ -240,7 +240,7 @@ def targets(points_px, size: int, entry_stride: int = ENTRY_STRIDE, to_board: np
         cx, cy = x / stride, y / stride
         if not (0 <= cx < grid and 0 <= cy < grid):
             continue
-        _splat(heat, cx, cy, ENTRY_SIGMA_CELLS if entry else SIGMA_CELLS)
+        splat(heat, cx, cy, ENTRY_SIGMA_CELLS if entry else SIGMA_CELLS)
         ix, iy = int(cx), int(cy)
         offsets[:, iy, ix] = (cx - ix, cy - iy)
         mask[iy, ix] = 1.0
@@ -311,7 +311,7 @@ def framed_targets(sample: Sample, matrix: np.ndarray, size: int, entry_stride: 
                    None if to_photo is None else invert(matrix @ to_photo), ring_mm)
 
 
-def _splat(heatmap: np.ndarray, cx: float, cy: float, sigma: float) -> None:
+def splat(heatmap: np.ndarray, cx: float, cy: float, sigma: float) -> None:
     cells = heatmap.shape[0]
     radius = int(3 * sigma)
     ix, iy = int(cx), int(cy)
