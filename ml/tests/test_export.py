@@ -10,16 +10,15 @@ from unittest import mock
 
 import numpy as np
 import torch
+from PIL import Image
 
 from darts_ml import DartsMlError
 from darts_ml.cli import main
 from darts_ml.evaluate import PredictedEntry
-from darts_ml.heldout import file_sha256
-from PIL import Image
-
-from darts_ml.export import (PARITY_MM, PARITY_PX, WHOLE_DART, Exported, dart_parity, export, parity, runtime,
-                             write_record)
+from darts_ml.export import (KEYPOINT, PARITY_MM, PARITY_PX, WHOLE_DART, Exported, Kind, dart_parity, export, parity,
+                             runtime, write_record)
 from darts_ml.export_format import Format, exported_path
+from darts_ml.heldout import file_sha256
 from darts_ml.locate import Located
 from darts_ml.model import ENTRY_STRIDES, KeypointNet
 from darts_ml.train import RunConfig
@@ -102,7 +101,7 @@ class ExportTest(unittest.TestCase):
     def _whole_dart_round_trip(self, format_: Format, tolerance: float):
         model = _whole_dart_model()
         path = self.folder / f"whole-dart{format_.suffix}"
-        exported = export(model, WHOLE_DART_SIZE, format_, path)
+        exported = export(model, WHOLE_DART_SIZE, format_, path, WHOLE_DART)
         self.assertEqual(exported.outside, [])
         self.assertEqual(sorted(_output_names(format_, path)), ["dart", "rear"])
         images = torch.randn(2, 3, WHOLE_DART_SIZE, WHOLE_DART_SIZE)
@@ -129,7 +128,7 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(_output_names(Format.ONNX, path), ["board", "entry"])
 
     @unittest.skipUnless(LITERT, "needs --extra litert --extra export")
-    def test_litert_keeps_a_keypoint_models_outputs_unnamed_as_the_app_reads_them_by_index(self):
+    def test_litert_keeps_a_keypoint_models_outputs_unnamed_the_app_picking_each_by_its_shape(self):
         path = self.folder / "keypoint.tflite"
         export(_model(2), SIZE, Format.LITERT, path)
         self.assertEqual(sorted(_output_names(Format.LITERT, path)), ["output_0", "output_1"])
@@ -187,6 +186,11 @@ class DartParityTest(unittest.TestCase):
         self.assertAlmostEqual(reading.rear_px, 5.0)
         self.assertFalse(reading.same)
 
+    def test_no_find_on_either_side_on_any_photo_fails_and_says_nothing_was_compared(self):
+        reading = dart_parity([(), ()], [(), ()])
+        self.assertFalse(reading.same)
+        self.assertIn("neither runtime found a dart on any Photo, so nothing was compared", "\n".join(reading.lines()))
+
 
 class ExportCliTest(unittest.TestCase):
     def setUp(self):
@@ -221,23 +225,26 @@ class ExportCliTest(unittest.TestCase):
             model.dart_out.bias[HEAT] = 4.0
         torch.save({"model": model.state_dict(), "epoch": 1}, self.folder / "best.pt")
 
-    def exported_model(self) -> torch.nn.Module:
+    def exported_model(self) -> tuple[torch.nn.Module, Kind, str]:
         path = exported_path(self.folder, "best", Format.ONNX)
         with mock.patch("darts_ml.export.export", return_value=Exported(path, 5, {})) as converter:
             code, out, err = self.run_cli("export", "--run", RUN, "--format", "onnx")
         self.assertEqual(code, 0, err)
-        return converter.call_args.args[0], out
+        model, *_, kind = converter.call_args.args
+        return model, kind, out
 
     def test_export_loads_a_whole_dart_run_as_its_own_model_from_the_configs_kind(self):
         self.write_whole_dart_run()
-        model, out = self.exported_model()
+        model, kind, out = self.exported_model()
         self.assertIsInstance(model, WholeDartNet)
+        self.assertIs(kind, WHOLE_DART)
         self.assertIn("the raw heads out: dart, rear", out)
 
     def test_export_loads_a_run_with_no_kind_as_the_keypoint_model(self):
         self.write_run(0)
-        model, out = self.exported_model()
+        model, kind, out = self.exported_model()
         self.assertIs(type(model), KeypointNet)
+        self.assertIs(kind, KEYPOINT)
         self.assertIn("the raw heads out: board, entry", out)
 
     def test_a_kind_with_no_export_is_named(self):
