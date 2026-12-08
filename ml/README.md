@@ -442,7 +442,9 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   cell, at stride 2: the Entry heat and offsets, the vector to the Rear point, the box as four
   distances from the Entry point, and whether the Rear point is in the frame. At stride 4: a
   Rear-point heatmap. A find's confidence is its Entry heat times the Rear heat where its vector
-  points, so a find needs a flight; the Entry heat alone when that point is outside the frame.
+  points, so a find the model reads as Rear-visible needs a flight; the Entry heat alone when
+  Rear-visible is under 0.5 (a cut flight has no Rear peak to find) or that point is outside the
+  frame.
 - **Losses**, weighted as the plan's table: focal on both heatmaps, L1 on the offsets, GIoU on the
   box, smooth L1 on the Rear vector in Dart lengths, BCE on Rear-visible. The manifest's per-Dart
   weights multiply each term; hidden Darts and ignored boxes are taught nothing.
@@ -452,8 +454,9 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
 - **Sampling.** A fifth of the draws go to the mount, a fifth to empty Boards, the rest to the other
   sources by the square root of their size; a Photo with a close pair (Entry points within a
   quarter of a Dart's length) is drawn twice as often.
-- **Decoding.** 3×3 peaks on the Entry heat; two finds are one Dart only when their Entry points
-  and their Rear points are both within 8% of a Dart's length. No cut to three: that is the app's.
+- **Decoding.** 3×3 peaks on the Entry heat, each then scored by that confidence and kept from
+  0.25 up; two finds are one Dart only when their Entry points and their Rear points are both
+  within 8% of a Dart's length. No cut to three: that is the app's.
 - **Figures**, after each epoch on the manifest's `val` split and from `whole-dart predict`:
   recall and precision (Entry point within 10 mm on the Board), Entry-point mm, the Rear point's
   error in Dart lengths, exact count, close pairs found as two, finds split in two, swapped finds
