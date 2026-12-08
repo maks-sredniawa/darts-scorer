@@ -317,45 +317,58 @@ labelled tips, 0.74% lie beyond 1.5 radii, 0.03% beyond 1.7 and none beyond 2.0 
 1.87); a Dart that far out is in the wall and scores a Miss anyway. A Mounted camera sees a wall full
 of holes and splinters around the Board, and one of those could otherwise take a Dart's place.
 
-## Amendment — 2026-11-24: a Dart is found whole, from share-alike and Fable-labelled data
+## Amendment — 2026-12-08: a Dart is found whole, from share-alike and Fable-labelled data
 
 The shipped model finds a Dart as one small point, and on the owner's own Board that point lands on
-what a Dart's tip resembles: the number ring's clips, printed logos, wires. Of the owner's 17 marked
-Visits (2026-11-20) none was scored exactly right, though the Board was found on all 17. The owner
-decided on 2026-11-23 to stop tuning that point and to find each Dart as a whole object instead. The
-plan behind this amendment is in `DARTS_DATA/plans/2026-11-23-whole-dart-model-loss-review.md`.
+anything shaped like a Dart's point: the number ring's clips, printed logos, wires, holes in the
+wall. Of the owner's 17 marked Visits (2026-11-20) none was scored exactly right, though the Board
+was found on all 17. The owner decided on 2026-11-23 to stop tuning that point and to find each Dart
+as a whole object instead. The plan behind this amendment is in
+`DARTS_DATA/plans/2026-11-23-whole-dart-model-loss-review.md`.
 
 - **A second model finds Darts, whole.** Per Dart it gives a box round the whole Dart, its Entry
   point, its Rear point (where the flight meets the shaft, on the Dart's axis: `CONTEXT.md`), a
   visibility per point and a confidence. A clip has no barrel and no flight, so it cannot pass for a
   Dart. The Calibration points, the homography and the scoring above are unchanged: the shipped
   model still finds the Board, and only the Entry point is mapped and scored.
-- **It replaces the shipped model's Darts only when it beats it** on the owner's marked Visits,
-  read once per candidate, and passes the latency gate on the owner's phone. Until then the app does
-  not change.
+- **It replaces the shipped model's Darts only when it beats it** on the owner's marked Visits, read
+  once per candidate, and passes the latency gate on the owner's phone. Until then the app does not
+  change.
 - **Its candidates are Apache-2.0 designs, written in `ml/`:** an RTMDet-tiny or -s layout (CSPNeXt,
   MMDetection's names) or a CenterNet-style head on MobileNetV3-Large, each with a Dart head. All of
   them export to LiteRT with built-in operations only; the phone's reading chooses between them.
   Ultralytics stays out, as above.
+- **Its weights start from the shipped model's backbone (owner, 2026-12-08).** The first run puts
+  the CenterNet-style head on the shipped run's MobileNetV3-Large backbone, which was trained from
+  random weights on DeepDarts and already knows Boards and Darts. A twin run from random weights
+  measures what that start is worth, which phase M2 never measured. ImageNet-pretrained weights stay
+  out, as phase M2's D2 decided: the licence question it names is still unanswered. An RTMDet
+  layout, which cannot take that backbone, trains from random weights.
 - **Training data** (in `DARTS_DATA`, never in git, as above): the owner's Mounted camera Photos,
   dartscribe and the eight Roboflow sets in the table above. DeepDarts trains none of it: `d1` is
   face-on and shows no flight to learn from, and `d2` (owner, 2026-12-07) is one board and one dart
-  set, mostly near face-on, whose tips the owner could not place consistently. Which Photos train, and at
-  what weight, is `DARTS_DATA/labels/TRAINING-RULES.md`. Each Roboflow set's page was opened and its
-  photos looked at, and each was hashed against DeepDarts' crops before use (the survey, including
-  the sets left out, is `DARTS_DATA/plans/2026-11-24-small-angled-dart-sets.md`).
-- **Share-alike is accepted (owner, 2026-11-20).** dartscribe is CC BY-SA 4.0. A model trained on
-  it is licensed CC BY-SA 4.0 if it counts as Adapted Material, which is unsettled, so it is treated
-  as if it does: the model file is CC BY-SA 4.0, named so on the Credits screen, and never locked
+  set, mostly near face-on, whose Entry points the owner could not place consistently. Which Photos
+  train, and at what weight, is `DARTS_DATA/labels/TRAINING-RULES.md`. Each Roboflow set's page was
+  opened and its photos looked at, and each was hashed against DeepDarts' crops before use (the
+  survey, including the sets left out, is `DARTS_DATA/plans/2026-11-24-small-angled-dart-sets.md`). dartscribe's
+  1,175 training Photos were hashed the same way on 2026-12-08: the closest three sit at 8 bits and
+  show a Winmau Blade 6, not DeepDarts' Eastpoint board, so none is a copy
+  (`DARTS_DATA/dartscribe/work/phash-vs-deepdarts.json`).
+- **Share-alike is accepted (owner, 2026-11-20).** dartscribe is CC BY-SA 4.0. A model trained on it
+  is licensed CC BY-SA 4.0 if it counts as Adapted Material, which is unsettled, so it is treated as
+  if it does: the model file is CC BY-SA 4.0, named so on the Credits screen, and never locked
   against copying. The app's code and everything else stay all-rights-reserved. Non-commercial data
   stays out.
 - **The labels were placed by Fable** (`claude-fable-5-2`, through Anthropic's API), on the owner's
   instruction: an Entry point, Rear point and box per Dart, on grid images of each Photo. On a batch
-  of 21 DeepDarts Darts the owner labelled by hand, Fable's Rear points had a median error of 7.8 px, against
-  12.7 px for Opus, 23 px for SAM 2 and 28.5 px for OpenCV. The owner reviews the labels by hand, and
-  their answers replace Fable's. The owner's Mounted camera Photos were sent to the API for this, by
-  the owner's choice; this is labelling on the owner's computer, and the app still sends no Photo
-  anywhere.
-- **Credits, from the first build that ships a model trained on them:** dartscribe ("Ercan
-  Akyürek", CC BY-SA 4.0) and each Roboflow workspace in the table above (CC BY 4.0), beside
-  DeepDarts (whose credit stays while the shipped model finds the Board), in `SupportConfig.BUNDLED_CREDITS`, plus the model file's own CC BY-SA 4.0 line.
+  of 21 DeepDarts Darts the owner labelled by hand, Fable's Rear points had a median error of 7.8
+  px, against 12.7 px for Opus, 23 px for SAM 2 and 28.5 px for OpenCV. **The owner then reviewed
+  2,448 Photos by hand, among them every Photo with Darts that trains**: their points replace
+  Fable's, and the Photos they marked too blurry are left out. Only the empty Boards, which hold no
+  Dart to place, keep Fable's word unchecked. The owner's Mounted camera Photos were sent to the API
+  for this, by the owner's choice; this is labelling on the owner's computer, and the app still
+  sends no Photo anywhere.
+- **Credits, from the first build that ships a model trained on them:** dartscribe ("Ercan Akyürek",
+  CC BY-SA 4.0) and each Roboflow workspace in the table above (CC BY 4.0), beside DeepDarts (whose
+  credit stays while the shipped model finds the Board), in `SupportConfig.BUNDLED_CREDITS`, plus
+  the model file's own CC BY-SA 4.0 line.
