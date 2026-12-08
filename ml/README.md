@@ -451,7 +451,12 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
 - **Unlabelled finds are not punished in run 1.** On a Photo with Darts, a cell above 0.5 with no
   label near it gets no negative loss, because the labels may miss a Dart; the owner reviews those
   finds before run 2. On an empty Board every find is punished.
-- **Sampling.** A fifth of the draws go to the mount, a fifth to empty Boards, the rest to the other
+- **The owner's verdicts on those finds** (the review app's finds mode; `$DARTS_DATA/labels/TRAINING-RULES.md`)
+  come back through the manifest: a kept find is a labelled Dart, a rejected one a `negatives` box, taught
+  as background at twice the weight wherever no Dart or mask covers it. A Photo whose finds were judged
+  (`finds_judged`) has complete labels, so its unlabelled peaks are no longer exempt.
+- **Sampling.** A fifth of the draws go to the mount, a tenth to the other Photos holding a judged
+  negative, a fifth to empty Boards, the rest to the other
   sources by the square root of their size; a Photo with a close pair (Entry points within a
   quarter of a Dart's length) is drawn twice as often.
 - **Decoding.** 3×3 peaks on the Entry heat, each then scored by that confidence and kept from

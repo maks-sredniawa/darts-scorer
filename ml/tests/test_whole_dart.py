@@ -6,8 +6,8 @@ import numpy as np
 import torch
 
 from darts_ml.model import KeypointNet
-from darts_ml.whole_dart_data import (ENTRY_STRIDE, MOUNT, REAR_STRIDE, UNIT_PX, Dart, Photo, Targets, close_pairs,
-                                      frame, sampling_weights, targets)
+from darts_ml.whole_dart_data import (ENTRY_STRIDE, MOUNT, NEGATIVE_WEIGHT, REAR_STRIDE, UNIT_PX, Dart, Photo, Targets,
+                                      close_pairs, frame, framed_targets, group_of, sampling_weights, targets)
 from darts_ml.whole_dart_decode import Found, decode, suppressed
 from darts_ml.whole_dart_metrics import Tally, read
 from darts_ml.whole_dart_model import BOX, DART_CHANNELS, HEAT, OFFSETS, REAR, VISIBLE, DartHeads, from_keypoint_run
@@ -91,6 +91,24 @@ class TargetsTest(unittest.TestCase):
         self.assertEqual(0.0, made.entry_weight[10, 8])
         self.assertEqual(0.0, made.rear_weight[5, 4])
 
+    def test_a_judged_negative_is_taught_background_harder_but_never_over_a_dart_or_a_mask(self):
+        made = targets([dart((40.0, 60.0), (80.0, 40.0))], SIZE, ignored=[(100.0, 100.0, 110.0, 110.0)],
+                       negatives=[(30.0, 50.0, 120.0, 120.0)])
+        self.assertEqual(NEGATIVE_WEIGHT, made.entry_weight[40, 40])
+        self.assertEqual(NEGATIVE_WEIGHT, made.rear_weight[20, 20])
+        self.assertEqual(1.0, made.entry_weight[30, 20])
+        self.assertEqual(0.0, made.entry_weight[52, 52])
+        self.assertEqual(1.0, made.entry_weight[10, 10])
+
+    def test_a_photo_whose_finds_the_owner_judged_is_no_longer_exempt(self):
+        darts = (dart((40.0, 60.0), (80.0, 40.0)),)
+        photo = Photo("p", Path("p.jpg"), "s", "train", darts)
+        self.assertEqual(1.0, float(framed_targets(photo, np.eye(3), SIZE).exempt))
+        judged = Photo("p", Path("p.jpg"), "s", "train", darts, negatives=((10.0, 10.0, 20.0, 20.0),), judged=True)
+        made = framed_targets(judged, np.eye(3), SIZE)
+        self.assertEqual(0.0, float(made.exempt))
+        self.assertEqual(NEGATIVE_WEIGHT, made.entry_weight[7, 7])
+
     def test_the_frame_puts_the_board_at_two_thirds_of_the_input_and_jitter_never_mirrors_it(self):
         to_image = camera()
         photo = Photo("p", Path("p.jpg"), "s", "train", to_board=np.linalg.inv(to_image))
@@ -118,6 +136,19 @@ class SamplingTest(unittest.TestCase):
         self.assertAlmostEqual(0.2, sum(weights[:4]))
         self.assertAlmostEqual(0.2, sum(weights[4:14]))
         self.assertAlmostEqual(10.0, sum(weights[14:414]) / sum(weights[414:]))
+
+    def test_photos_holding_a_judged_negative_get_a_tenth_and_the_mounts_stay_the_mounts(self):
+        def photo(source, negatives=(), darts=(dart((10.0, 10.0), (60.0, 10.0)),)):
+            return Photo("p", Path("p.jpg"), source, "train", darts, negatives=negatives)
+
+        box = ((1.0, 1.0, 9.0, 9.0),)
+        photos = [photo(MOUNT, box), photo("large", box), photo("empties", box, ()), photo("empties", darts=())] + \
+                 [photo("large") for _ in range(50)]
+        self.assertEqual([MOUNT, "negatives", "negatives", "empty"], [group_of(p) for p in photos[:4]])
+        weights = sampling_weights(photos)
+        self.assertAlmostEqual(0.2, weights[0])
+        self.assertAlmostEqual(0.1, weights[1] + weights[2])
+        self.assertAlmostEqual(0.2, weights[3])
 
     def test_a_photo_with_a_close_pair_is_drawn_twice_as_often(self):
         pair = (dart((10.0, 10.0), (60.0, 10.0)), dart((14.0, 12.0), (60.0, 40.0)))
