@@ -461,8 +461,9 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
   sources by the square root of their size; a Photo with a close pair (Entry points within a
   quarter of a Dart's length) is drawn twice as often.
 - **Decoding.** 3×3 peaks on the Entry heat, kept from 0.3 up (the best F1 on run 1's val Photos,
-  at epoch 31; `predict --threshold` reads another); two finds are one Dart only when their Entry points and their Rear points are both
-  within 8% of a Dart's length. No cut to three: that is the app's.
+  at epoch 31; `predict --threshold` reads another); two finds are one Dart only when their Entry
+  points and their Rear points are both within 8% of a Dart's length. No cut to three: that is the
+  app's.
 - **Figures**, after each epoch on the manifest's `val` split and from `whole-dart predict`:
   recall and precision (Entry point within 10 mm on the Board), Entry-point mm, the Rear point's
   error in Dart lengths, exact count, close pairs found as two, finds split in two, swapped finds

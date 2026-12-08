@@ -17,10 +17,8 @@ SAME_DART_FLOOR_PX = 6.0
 
 @dataclass(frozen=True)
 class Found:
-    """One Dart in input pixels. confidence is the Entry heat: on run 1's val Photos, scoring on the Entry heat
-    times the Rear heat gave 43% precision where the Entry heat alone gave 95%, both at about 59% recall (the
-    plan, 2026-12-08). rear_heat is what the Rear heat reads at the predicted Rear point, None outside the
-    frame; it is kept for the record."""
+    """One Dart in input pixels. confidence is the Entry heat; rear_heat is what the Rear heat reads at the
+    predicted Rear point, None outside the frame, kept for the record. Why: ml/README.md, The whole-dart model."""
     entry: tuple[float, float]
     rear: tuple[float, float]
     box: tuple[float, float, float, float]

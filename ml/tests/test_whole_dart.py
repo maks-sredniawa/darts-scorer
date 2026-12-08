@@ -206,13 +206,13 @@ class DecodeTest(unittest.TestCase):
         self.assertEqual((), decode(heads, threshold=0.3))
         self.assertEqual(1, len(decode(heads, threshold=0.2)))
 
-    def test_a_dart_pointing_out_of_the_frame_is_scored_on_its_entry_heat_alone(self):
+    def test_a_dart_pointing_out_of_the_frame_has_no_rear_heat(self):
         found = decode(logits_of(targets([dart((40.0, 20.0), (60.0, -30.0))], SIZE)))
         self.assertEqual(1, len(found))
         self.assertIsNone(found[0].rear_heat)
         self.assertLess(found[0].rear_visible, 0.01)
 
-    def test_a_cut_flight_inside_the_frame_is_scored_on_its_entry_heat_alone(self):
+    def test_a_dart_with_a_cut_flight_inside_the_frame_is_still_found(self):
         cut = dart((40.0, 60.0), (60.0, 2.0), weights=(1.0, 1.0, 0.0, 0.0), rear_cut=True)
         found = decode(logits_of(targets([cut], SIZE)))
         self.assertEqual(1, len(found))
