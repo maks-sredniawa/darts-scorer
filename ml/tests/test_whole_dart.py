@@ -1,4 +1,5 @@
 import math
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -7,8 +8,8 @@ import torch
 
 from darts_ml.model import KeypointNet
 from darts_ml.whole_dart_data import (ENTRY_STRIDE, MOUNT, NEGATIVE_WEIGHT, REAR_STRIDE, UNIT_PX, Dart, Photo, Targets,
-                                      close_pairs, donors, frame, framed_targets, group_of, paste, sampling_weights,
-                                      targets)
+                                      WholeDartDataset, _onto, alone, close_pairs, donors, frame, framed_targets,
+                                      group_of, paste, placement, sampling_weights, targets)
 from darts_ml.whole_dart_decode import Found, decode, suppressed
 from darts_ml.whole_dart_metrics import Tally, read
 from darts_ml.whole_dart_model import BOX, DART_CHANNELS, HEAT, OFFSETS, REAR, VISIBLE, DartHeads, from_keypoint_run
@@ -225,6 +226,68 @@ class CopyPasteTest(unittest.TestCase):
         r, g, b = image.getpixel((round(middle[0]), round(middle[1])))
         self.assertGreater(r, 150)
         self.assertLess(g, 120)
+
+    def test_a_pasted_darts_box_is_the_donors_labelled_box_carried_across(self):
+        donor_dart = Dart((20.0, 100.0), (100.0, 100.0), (15.0, 92.0, 104.0, 108.0))
+        rng = np.random.default_rng(5)
+        checked = 0
+        for _ in range(20):
+            result = paste(self.target, self.darts, self.donor, donor_dart, rng)
+            if result is None:
+                continue
+            _, new = result
+            scale = new.length / donor_dart.length
+            ux, uy = (new.rear[0] - new.entry[0]) / new.length, (new.rear[1] - new.entry[1]) / new.length
+            corners = [(new.entry[0] + scale * ((x - 20) * ux - (y - 100) * uy),
+                        new.entry[1] + scale * ((x - 20) * uy + (y - 100) * ux)) for x in (15, 104) for y in (92, 108)]
+            np.testing.assert_allclose(new.box, [*np.min(corners, axis=0), *np.max(corners, axis=0)], atol=1e-6)
+            checked += 1
+        self.assertGreater(checked, 10)
+
+    def test_a_known_placement_carries_the_box_corners_to_known_places(self):
+        source = Dart((20.0, 100.0), (100.0, 100.0), (15.0, 92.0, 104.0, 108.0))
+        target = Dart((60.0, 60.0), (60.0, 20.0), (0, 0, 0, 0))
+        np.testing.assert_allclose(source.moved(placement(source, target)).box, (56.0, 18.0, 64.0, 62.5), atol=1e-9)
+
+    def test_the_forward_placement_and_pils_inverse_undo_each_other(self):
+        source = Dart((20.0, 100.0), (100.0, 70.0), (0, 0, 0, 0))
+        target = Dart((61.5, 40.0), (30.0, 5.0), (0, 0, 0, 0))
+        a, b, c, d, e, f = _onto(source, target)
+        forward = placement(source, target)
+        for x, y in [(0.0, 0.0), (20.0, 100.0), (100.0, 70.0), (-13.0, 47.5), (127.0, 3.0)]:
+            tx, ty, _ = forward @ (x, y, 1.0)
+            np.testing.assert_allclose((a * tx + b * ty + c, d * tx + e * ty + f), (x, y), atol=1e-9)
+
+    def test_a_pasted_dart_adds_its_own_row_to_the_framed_targets(self):
+        photo = Photo("a", Path("a"), "s", "train", (dart((40.0, 40.0), (40.0, 4.0)),))
+        pasted = Dart((81.0, 61.0), (90.0, 20.0), (74.0, 16.0, 96.0, 66.0))
+        alone_made = framed_targets(photo, np.eye(3), SIZE)
+        made = framed_targets(photo, np.eye(3), SIZE, (pasted,))
+        self.assertEqual(1, int(np.count_nonzero(alone_made.weights.any(axis=1))))
+        self.assertEqual(2, int(np.count_nonzero(made.weights.any(axis=1))))
+        self.assertEqual(1.0, made.entry_heat[30, 40])
+        self.assertEqual([30, 40], made.cells[1].tolist())
+        np.testing.assert_allclose(made.box[1] * UNIT_PX, [7.0, 45.0, 15.0, 5.0], atol=1e-4)
+
+    def test_a_donor_dart_whose_band_covers_another_darts_point_is_never_pasted(self):
+        from PIL import Image
+        shrink = 340 / (0.67 * SIZE)
+        covering = dart((-24.0, 40.0), (-24.0, -10.0))
+        clear = dart((-18.0, 0.0), (-18.0, -50.0))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "donor.png"
+            Image.new("RGB", (SIZE, SIZE), (40, 40, 40)).save(path)
+            donor = Photo("d", path, "s", "train", (covering, clear), to_board=np.diag([shrink, shrink, 1.0]))
+            framed = [d.moved(frame(donor, (SIZE, SIZE), SIZE)) for d in donor.darts]
+            np.testing.assert_allclose(framed[0].entry, (40.0, 104.0), atol=1.0)
+            self.assertFalse(alone(framed, 0, SIZE))
+            self.assertTrue(alone(framed, 1, SIZE))
+            target = Photo("t", path, "s", "train", tuple(self.darts))
+            rng = np.random.default_rng(2)
+            never = WholeDartDataset([target], SIZE, True, [(donor, 0)], 1.0)
+            self.assertTrue(all(never._pasted(self.target, target, np.eye(3), rng)[1] == () for _ in range(10)))
+            always = WholeDartDataset([target], SIZE, True, [(donor, 1)], 1.0)
+            self.assertTrue(any(always._pasted(self.target, target, np.eye(3), rng)[1] for _ in range(10)))
 
     def test_only_fully_weighted_darts_with_their_flight_are_donors(self):
         good = dart((10.0, 10.0), (60.0, 10.0))
