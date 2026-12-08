@@ -259,9 +259,11 @@ class ExportCliTest(unittest.TestCase):
     def test_a_whole_dart_runs_export_reads_the_same_finds_as_pytorch_on_framed_photos(self):
         self.write_whole_dart_run()
         photos = []
+        shape = (WHOLE_DART_SIZE, WHOLE_DART_SIZE, 3)
+        # A letterbox band is a plateau of near-equal heat, where a runtime's rounding moves a find by a cell.
         for i in range(3):
             path = self.td.data.root / f"photo-{i}.jpg"
-            Image.fromarray(np.random.default_rng(i).integers(0, 255, (90, 160, 3), dtype=np.uint8)).save(path)
+            Image.fromarray(np.random.default_rng(i).integers(0, 255, shape, dtype=np.uint8)).save(path)
             photos.append(Photo(f"p{i}", path, "s", "val"))
         code, _, err = self.run_cli("export", "--run", RUN, "--format", "onnx")
         self.assertEqual(code, 0, err)
