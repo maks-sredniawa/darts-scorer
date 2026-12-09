@@ -124,17 +124,15 @@ object Correction {
 
     /**
      * Dart [number]'s ring dragged to [at], in Photo pixels: its Score read from there, no longer
-     * unsure. A drop [nearRead], on the model's point, restores the reading if it scores the same.
+     * unsure. A drop never snaps to the model's point, so a small nudge stays where it is put.
      */
     fun move(
         darts: List<ShownDart>,
         number: Int,
         at: Point,
         toBoard: Homography,
-        nearRead: Boolean = false,
     ): List<ShownDart> {
         val dart = darts.firstOrNull { it.number == number } ?: return darts
-        if (snapsBack(dart, at, toBoard, nearRead)) return backToReading(darts, number)
         val moved =
             dart.copy(
                 at = at,
@@ -145,13 +143,6 @@ object Correction {
             )
         return darts.map { if (it.number == number) moved else it }
     }
-
-    fun snapsBack(
-        dart: ShownDart,
-        at: Point,
-        toBoard: Homography,
-        nearRead: Boolean,
-    ): Boolean = nearRead && dart.read?.score == Board.score(toBoard.project(at))
 
     fun backToReading(
         darts: List<ShownDart>,

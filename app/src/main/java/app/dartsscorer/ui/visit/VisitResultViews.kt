@@ -384,7 +384,7 @@ internal fun BoardPhoto(
     result: VisitPhase.Scored,
     onOpenDart: (Int) -> Unit,
     onSpot: (Point) -> Unit,
-    onMoveDart: (Int, Point, Boolean) -> Unit,
+    onMoveDart: (Int, Point) -> Unit,
     beside: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -418,8 +418,6 @@ internal fun BoardPhoto(
     val ring =
         remember(result.photo, density, measurer, numberStyle) {
             object : RingDrag {
-                var onRead = false
-
                 override fun hit(at: Offset): Int? {
                     val markers = shownMarkers()
                     return markers.map { it.spot }.hitBy(at, with(density) { TOUCH_TARGET.toPx() } / 2)?.let {
@@ -445,7 +443,6 @@ internal fun BoardPhoto(
 
                 override fun hold(dart: Int) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onRead = false
                     dragging = dart
                 }
 
@@ -468,16 +465,7 @@ internal fun BoardPhoto(
                             (crop.left + base.x / scale).coerceIn(crop.left, crop.right),
                             (crop.top + base.y / scale).coerceIn(crop.top, crop.bottom),
                         )
-                    val held = shown.darts.firstOrNull { it.number == dart } ?: return
-                    val screen = view.toScreen(point.screen(crop, scale))
-                    val nearRead =
-                        held.read?.let {
-                            (screen - view.toScreen(it.at.screen(crop, scale))).getDistance() <= density.ringOuter()
-                        } == true
-                    val snaps = Correction.snapsBack(held, point, shown.toBoard, nearRead)
-                    if (snaps && !onRead) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    move(dart, point, nearRead)
-                    onRead = snaps
+                    move(dart, point)
                 }
 
                 override fun release() {

@@ -313,11 +313,11 @@ The design brief behind D3 was taken on 2026-11-20; its wireframes go into the c
   showing the live Score. The chip and the total
   follow it, and a faint ring stays at the model's point while the finger is down. The drop moves
   the Dart there, scored through the homography, no longer unsure, drawn as a solid ring with its
-  badge beside it (*The corrected marker*, §4). A release within touch slop moves nothing, and a
-  drop within the ring's outer radius of the model's point snaps back to the model's reading whole,
-  with a lighter tick, but only where it scores the same: a drop a few millimetres across a wire
-  (a treble 20 read where the Dart is in the single) keeps the move and its new Score. A keypad-corrected Dart can be dragged too. The sheet's *Back to the app's
-  reading*, shown only while a Dart differs from the model's reading, does the same without a drag
+  badge beside it (*The corrected marker*, §4). A release within touch slop moves nothing. A drop
+  near the model's point stays where it is put (amended 2026-12-09, owner: until then a drop within
+  the ring's outer radius of that point that scored the same snapped back to the model's reading,
+  which made a nudge of a millimetre or two impossible). A keypad-corrected Dart can be dragged too. The sheet's *Back to the app's
+  reading*, shown only while a Dart differs from the model's reading, restores it without a drag
   and also undoes a keypad change. Dragging fixes a misplaced Dart, not a misplaced Board: the
   Score still comes through the same homography. There is no drag accessibility action; the chips
   and the keypad stay the complete path, and the Photo stays one node.
