@@ -100,5 +100,6 @@ fun DebugSettings() {
             pluralStringResource(R.plurals.debug_marked_visits, marked, marked),
             modifier = Modifier.padding(top = Spacing.base),
         )
+        DebugRoles()
     }
 }

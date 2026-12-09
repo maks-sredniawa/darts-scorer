@@ -39,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -82,9 +83,14 @@ fun VisitScreen(
         onStopOrDispose { viewModel.stopLink() }
     }
 
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), viewModel::cameraReturned)
+    val camera =
+        rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+            if (taken) visitArrived()
+            viewModel.cameraReturned(taken)
+        }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) visitArrived()
             viewModel.photoChosen(uri?.toString())
         }
     val openCamera = {
@@ -155,6 +161,12 @@ fun VisitScreen(
     }
 
     val phase = state.phase
+    LaunchedEffect(phase) {
+        if (phase is VisitPhase.Shown || phase is VisitPhase.NoBoard) {
+            withFrameNanos {}
+            visitDrawn()
+        }
+    }
     val photo: (@Composable (beside: Boolean) -> Unit)? =
         when (phase) {
             is VisitPhase.Scored -> { beside ->
@@ -181,7 +193,10 @@ fun VisitScreen(
             SnackbarHost(snackbar, Modifier.onSizeChanged { snackbarHeight = with(density) { it.height.toDp() } })
         },
     ) { insets ->
-        val notice: @Composable () -> Unit = { Notice(state.notice) }
+        val notice: @Composable () -> Unit = {
+            Notice(state.notice)
+            DebugRemoteStatus()
+        }
         val details: @Composable ColumnScope.() -> Unit = {
             when (phase) {
                 VisitPhase.Empty -> EmptyVisit(state.showTipAsk, viewModel::answerTipAsk, onOpenSupport)

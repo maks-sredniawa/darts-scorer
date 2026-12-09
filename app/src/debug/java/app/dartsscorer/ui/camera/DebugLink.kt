@@ -70,7 +70,7 @@ fun DebugPlayerLink(capture: suspend () -> ReceivedPhoto) {
                         LinkDebug.target.value =
                             withContext(
                                 Dispatchers.IO,
-                            ) { parseTarget(address) }
+                            ) { parseLinkTarget(address) }
                     }
                 },
             ) {
@@ -103,7 +103,7 @@ fun DebugPlayerLink(capture: suspend () -> ReceivedPhoto) {
 }
 
 /** Blocking: a host name is looked up here. */
-private fun parseTarget(text: String): InetSocketAddress? {
+internal fun parseLinkTarget(text: String): InetSocketAddress? {
     val host = text.substringBeforeLast(':', "").trim()
     val port = text.substringAfterLast(':', "").trim().toIntOrNull() ?: return null
     if (host.isEmpty()) return null

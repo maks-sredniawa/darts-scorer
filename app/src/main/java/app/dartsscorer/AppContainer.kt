@@ -21,6 +21,7 @@ import app.dartsscorer.link.PlayerLink
 import app.dartsscorer.media.MediaFiles
 import app.dartsscorer.tip.TipJar
 import app.dartsscorer.ui.visit.DeviceVisitPhotos
+import app.dartsscorer.ui.visit.visitLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -57,7 +58,7 @@ internal val Context.preferencesStore: DataStore<Preferences> by preferencesData
 class AppContainer(
     context: Context,
     val preferences: AppPreferences,
-    @Suppress("unused") private val applicationScope: CoroutineScope,
+    private val applicationScope: CoroutineScope,
 ) {
     private val appContext = context.applicationContext
 
@@ -108,6 +109,11 @@ class AppContainer(
 
     /** Holds the model, so it outlives the Visit screen and is mapped only when the first Photo needs it. */
     val visitPhotos by lazy { DeviceVisitPhotos(appContext, media) }
+
+    /** The Player's phone's camera link and reading; the debug build's Remote reads on its Hub (`phase-H.md` §2). */
+    val visitLinks by lazy {
+        visitLinks(appContext, pairing, playerLink, visitPhotos, ::linkIdentity, applicationScope)
+    }
 
     /**
      * The tip (ADR-0007). Here rather than in a `ViewModel` because a purchase can finish after the
