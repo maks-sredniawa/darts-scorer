@@ -133,18 +133,24 @@ def refiltered(located: Located, rule: EntryRule) -> Located:
 
 
 def locate(run: Inference, photos: list[Path]) -> list[Located]:
+    return passes(run, photos)[1]
+
+
+def passes(run: Inference, photos: list[Path]) -> tuple[list[Located], list[Located]]:
+    """Each Photo read by the letterboxed first pass, and by the second pass framed on the first's Board."""
     sizes = []
     for path in photos:
         with Image.open(path) as photo:
             sizes.append(photo.size)
-    first = [letterbox(size, run.size) for size in sizes]
-    boards = [_board(m, logits).to_board for m, logits in zip(first, _logits(run, list(zip(photos, first))), strict=True)]
-    second = {i: framing(invert(b), run.size) for i, b in enumerate(boards) if b is not None}
+    letterboxed = [letterbox(size, run.size) for size in sizes]
+    first = [_board(m, logits)
+             for m, logits in zip(letterboxed, _logits(run, list(zip(photos, letterboxed))), strict=True)]
+    second = {i: framing(invert(b.to_board), run.size) for i, b in enumerate(first) if b.found}
     located = [Located(None) for _ in photos]
     order = sorted(second)
     for i, logits in zip(order, _logits(run, [(photos[i], second[i]) for i in order]), strict=True):
         located[i] = _board(second[i], logits, run.entries)
-    return located
+    return first, located
 
 
 @dataclass(frozen=True)

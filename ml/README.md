@@ -230,6 +230,7 @@ uv run --directory ml darts-ml train --name darts-640-s2-ring --size 640 --init 
 uv run --directory ml darts-ml train --name renders-640 --size 640 --init <run> --renders owner-768 --render-weight 0.5   # DeepDarts plus renders
 uv run --directory ml darts-ml train --name public-640 --size 640 --init <run> --public dart-pose-v6 --public-weight 0.3   # DeepDarts plus a public set
 uv run --directory ml darts-ml evaluate-marked --run <run>          # the owner's marked Visits: read once a run is chosen
+uv run --directory ml darts-ml evaluate-marked --run <run> --whole-dart <run>   # and a whole-dart run's Darts on that run's Board
 uv run --directory ml darts-ml deepdarts score --run <run> --split test   # R2, R3: a run's figures on DeepDarts
 uv run --directory ml darts-ml deepdarts score --run <run> --as-stored   # phase 1 §1: on val, as MediaFiles stores a Photo
 uv run --directory ml darts-ml deepdarts score --run <run> --entry-threshold 0.3   # on val, keeping Entry points at that heat
@@ -370,6 +371,15 @@ uv run --directory ml darts-ml phone-fixtures --run <run>           # phase 1's 
   Capture session's sheet names in its `[ingest]` table (`mounted-session` built it into that
   session). It writes nothing. **Read once:** these Visits choose no
   run, threshold or setting, or they stop measuring anything; the step says so as it reads them.
+  `--whole-dart <run>` (with `--whole-dart-weights`, `best` by default) adds two readings of a
+  whole-dart run's Darts on `--run`'s Board, found once by both passes and once by the first pass
+  alone, the pipeline ADR-0008's whole-dart amendment would ship: each Photo framed on that Board as
+  in training, its finds kept by the app's Entry point rule (its own threshold, at most three, none
+  beyond 1.8 Board radii).
+
+  ```bash
+  uv run --directory ml darts-ml evaluate-marked --run <run> --whole-dart <whole-dart run>
+  ```
 - **`phone-fixtures`** writes what the app's JVM tests hold the Kotlin port to, into
   `app/src/test/resources/scoring/`: `scores.tsv` (every bed, 0.1 mm either side of every wire, and
   `tests/scoring-cases.toml`, each with `board.score`'s answer), `rng.json` (the sets of four
