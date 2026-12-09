@@ -365,6 +365,12 @@ uv run --directory ml darts-ml phone-fixtures --run <run> --whole-dart <whole-da
   ```bash
   uv run --directory ml darts-ml phone-parity --run 2026-11-19-darts-640-s2-ring-ext --whole-dart 2026-12-08-whole-dart-2 --photos 150
   ```
+
+  On a Xiaomi under HyperOS, keep the debug app in front for the whole run: the OS freezes the
+  test's process once it sits in the background (`cgroup.freeze` reads 1 under
+  `/sys/fs/cgroup/apps/uid_<uid>/pid_<pid>/`) and the run waits with no output. Bringing the app to
+  the front thaws it and the run carries on; a Photo read across the freeze only lengthens the
+  report's timing line, which is not R2.
 - **`pull-marked`** copies the debug build's marked Visits (`docs/phase-1.md` §4) off the phone or
   emulator `--serial` names into `$DARTS_DATA/phone-captures/<date>/`: each Photo
   (`<photo-uuid>.jpg`) and its record (`<photo-uuid>.json`), read from the app's `files/marked/`
