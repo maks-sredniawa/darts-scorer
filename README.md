@@ -14,9 +14,8 @@ ads, no account.
 
 ## Status
 
-On Google Play's internal testing track since 0.2.0 (2026-11-22); closed testing, production and
-1.0 follow. It still gets darts wrong, most often on boards with printed decorations around the
-numbers.
+In closed testing on Google Play since 0.5.0 (2026-12-09); production and 1.0 follow. It still
+gets darts wrong, most often on boards with printed decorations around the numbers.
 
 ## Contributing
 
