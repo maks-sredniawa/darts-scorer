@@ -277,9 +277,12 @@ The design brief behind D3 was taken on 2026-11-20; its wireframes go into the c
   marker at each Entry point, the total in
   `displayLarge`, and a chip per Dart (*1 · T20 · 60*). A marker is a thin ring with its centre
   clear, so the dart tip shows through: a 16 dp hole inside a light, a dark and a light band (1,
-  1.5 and 1 dp, about 23 dp across), so it reads on a dark Board and a light wall. Its number sits
-  beside it in a `labelMedium` badge touching the ring at 45° up and to the right, flipped to
-  whichever side stays inside the crop. Markers are numbered by position, top to bottom, and the
+  1.5 and 1 dp, about 23 dp across), so it reads on a dark Board and a light wall. Its number and
+  Score sit beside it in a `labelMedium` badge, *1 · T20*, the chip without its value (2026-12-09,
+  owner: until then the badge held the number alone). The badge touches the ring at 45°, at the
+  first of up-right, down-right, up-left and down-left that stays inside the crop and covers no
+  other Dart's ring and no badge already placed; with none free, up-right flipped away from the
+  edges. Markers are numbered by position, top to bottom, and the
   copy never implies throw order: the Photo cannot know it.
 - **Zooming in to check:** pinch (1× to 4×) or double-tap (1× to 2.5× about the tapped point, and
   back) zooms the Photo, and a one-finger drag pans it once zoomed in. The Photo always fills its
@@ -291,8 +294,9 @@ The design brief behind D3 was taken on 2026-11-20; its wireframes go into the c
   about its centre, and while zoomed *Move left*, *right*, *up* and *down* show a third of the box
   further that way. The Photo stays one node and the chips are still the path to each Dart. A
   finger held still on a marker for a long press drags its ring instead (*Moving a Dart's ring*).
-- **Unsure Dart** (confidence below 0.5): a dashed ring (4 dp on, 3 dp off) and an *n?* badge in
-  `tertiaryContainer`, where a measured Dart's badge is a plain *n* in `surfaceContainerLowest`; an
+- **Unsure Dart** (confidence below 0.5): a dashed ring (4 dp on, 3 dp off) and an *n · Score?*
+  badge in `tertiaryContainer`, where a measured Dart's badge is a plain *n · Score* in
+  `surfaceContainerLowest`; an
   outlined chip with *Check*, and *Check Dart 2* under the total. Shape and text, never colour alone
   (phase T reuses this). Opening it and pressing *Done* confirms it. Nothing blocks *Next Visit*.
 - **Changing a Dart:** its marker or chip opens the sheet; *Done* commits; the marker becomes a
@@ -310,7 +314,7 @@ The design brief behind D3 was taken on 2026-11-20; its wireframes go into the c
   reach its bottom. While held it is drawn as a
   solid ring with four 24 dp arms outside it and four 4 dp ticks inside it that leave an 8 dp clear
   centre, in `inverseSurface` at the ring's weight over a `surfaceContainerLowest` keyline, its badge
-  showing the live Score. The chip and the total
+  showing its number and the live Score. The chip and the total
   follow it, and a faint ring stays at the model's point while the finger is down. The drop moves
   the Dart there, scored through the homography, no longer unsure, drawn as a solid ring with its
   badge beside it (*The corrected marker*, §4). A release within touch slop moves nothing. A drop
@@ -398,7 +402,7 @@ below the model's confidence of 0.5, shown with *Check*; not *low confidence* in
   camera still holds the window, and TalkBack puts its own focus on the first node when the window comes
   back; a request made before that is lost. Read on `pixel-api36` with TalkBack on: focus lands on the
   Score heading, and on the banner when no Board is found.
-- **A marker's number grows with the font scale up to 1.3** and no further, so at 2.0 its badge does
+- **A marker's badge grows with the font scale up to 1.3** and no further, so at 2.0 its badge does
   not cover the Darts; the ring stays 23 dp, and the chips carry the Score at full size.
 - **The debug build's timing line** R2 and R4 read is `PhotoReader: both passes: <n> ms at <t>
   threads`, from `scoring/ReadTiming.kt` in `src/debug/` with a no-op in `src/release/`.
@@ -421,14 +425,15 @@ below the model's confidence of 0.5, shown with *Check*; not *low confidence* in
   exception (2026-11-22): the Darts after it close up, 1, 2 rather than 1, 3, since the row changes
   anyway and a gap reads as a missing Dart.
 - **The corrected marker** has no ring, only its badge centred on its place, in `inverseSurface` with
-  an `inverseOnSurface` number (a corrected Dart is never unsure). No ring means the player set the
+  an `inverseOnSurface` label (a corrected Dart is never unsure). No ring means the player set the
   Score; it sits on a bed's centre, not a tip, so it hides nothing, and it is kept inside the crop.
+  Where it would cover another Dart's ring it moves the shortest straight way off it (2026-12-09).
   **A Miss has no bed, so it keeps its place**: a Dart set to Miss stays where it was, and one added
   by a tap sits at the tap, both as a badge (2026-11-20; until then a Miss set by hand lost its
   marker while a measured one kept it). A Dart with no place, a Miss from *Add a Dart*, a filled Miss
   or a Visit entered by hand, has no marker. **A dragged Dart keeps a ring** (2026-11-20): the player put its
   point on the Entry point, so it is drawn as a solid ring there with its badge beside it, in
-  `inverseSurface` with an `inverseOnSurface` number. A keypad commit after a drag deliberately
+  `inverseSurface` with an `inverseOnSurface` label. A keypad commit after a drag deliberately
   clears that and draws the badge alone at the new bed's centre, like any keypad change.
 - **Which bed's centre:** a single goes to the one of its segment's two single beds nearer where the
   Dart was or the tap landed, and to the outer one from *Add a Dart*; an outer bull keeps that point's

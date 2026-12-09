@@ -411,7 +411,9 @@ internal fun BoardPhoto(
     var dragging by remember(result.photo) { mutableStateOf<Int?>(null) }
     var lifted by remember(result.photo) { mutableStateOf<Offset?>(null) }
     val liftMillis = remember { if (ValueAnimator.areAnimatorsEnabled()) LIFT_MS else 0L }
-    val scoreLabel: (Score) -> String = { resources.shortName(it) }
+    val markerLabel: (Int, Score) -> String = { number, score ->
+        resources.getString(R.string.visit_marker, number, resources.shortName(score))
+    }
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val move by rememberUpdatedState(onMoveDart)
@@ -439,7 +441,7 @@ internal fun BoardPhoto(
                     shownMarkers().firstOrNull { it.dart.number == dart }?.spot?.at
 
                 private fun shownMarkers() =
-                    density.markers(latest, box, zoom.clampedTo(box), measurer, numberStyle, null, scoreLabel)
+                    density.markers(latest, box, zoom.clampedTo(box), measurer, numberStyle, null, markerLabel)
 
                 override fun hold(dart: Int) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -484,7 +486,7 @@ internal fun BoardPhoto(
                     detectTapGestures(onDoubleTap = { at -> zoom = zoom.toggled(at, size.toSize()) }) { tap ->
                         val shown = latest
                         val view = zoom.clampedTo(size.toSize())
-                        val markers = markers(shown, size.toSize(), view, measurer, numberStyle, null, scoreLabel)
+                        val markers = markers(shown, size.toSize(), view, measurer, numberStyle, null, markerLabel)
                         val hit = markers.map { it.spot }.hitBy(tap, TOUCH_TARGET.toPx() / 2)
                         if (hit != null) {
                             onOpenDart(markers[hit].dart.number)
@@ -523,7 +525,7 @@ internal fun BoardPhoto(
             measurer,
             numberStyle,
             dragging,
-            scoreLabel,
+            markerLabel,
             lifted,
         ).forEach { drawMarker(it, colors) }
     }
@@ -725,7 +727,7 @@ private fun Density.markers(
     measurer: TextMeasurer,
     style: TextStyle,
     dragging: Int?,
-    scoreLabel: (Score) -> String,
+    label: (Int, Score) -> String,
     lifted: Offset? = null,
 ): List<Marker> {
     val markerDensity = Density(density, fontScale.coerceAtMost(MARKER_MAX_FONT_SCALE))
@@ -733,27 +735,60 @@ private fun Density.markers(
     val keyline = HAIRLINE.toPx()
     val ringOuter = ringOuter()
     val box = Rect(Offset.Zero, canvas)
-    return shown.darts.mapNotNull { dart ->
-        val held = dart.number == dragging
-        val at =
-            (if (held) lifted else null)
-                ?: dart.at?.let { zoom.toScreen(it.screen(shown.crop, scale)) }
-                ?: return@mapNotNull null
-        if (!held && !box.contains(at)) return@mapNotNull null
-        val label =
-            when {
-                held -> scoreLabel(dart.score)
-                dart.unsure && !dart.corrected -> "${dart.number}?"
-                else -> dart.number.toString()
-            }
-        val text = measurer.measure(label, style, density = markerDensity)
-        val height = text.size.height.toFloat()
-        val outer = Size(maxOf(height, text.size.width + 2 * Spacing.hair.toPx()) + 2 * keyline, height + 2 * keyline)
-        val badge =
-            if (dart.badgeAlone && !held) badgeOn(at, outer, canvas) else badgeBeside(at, outer, ringOuter, canvas)
-        Marker(dart, text, MarkerSpot(at, badge), held)
-    }
+    val pending =
+        shown.darts.mapNotNull { dart ->
+            val held = dart.number == dragging
+            val at =
+                (if (held) lifted else null)
+                    ?: dart.at?.let { zoom.toScreen(it.screen(shown.crop, scale)) }
+                    ?: return@mapNotNull null
+            if (!held && !box.contains(at)) return@mapNotNull null
+            val unsure = dart.unsure && !dart.corrected && !held
+            val text =
+                measurer.measure(
+                    label(dart.number, dart.score) + if (unsure) "?" else "",
+                    style,
+                    density = markerDensity,
+                )
+            val height = text.size.height.toFloat()
+            val outer =
+                Size(
+                    maxOf(height, text.size.width + 2 * Spacing.hair.toPx()) + 2 * keyline,
+                    height + 2 * keyline,
+                )
+            Pending(dart, at, held, text, outer)
+        }
+    val ringed = pending.filter { !it.held && !it.dart.badgeAlone }
+    val placed = mutableListOf<Rect>()
+    return pending
+        .sortedWith(compareBy({ it.held }, { !it.dart.badgeAlone }, { it.dart.number }))
+        .map { mark ->
+            val others = ringed.filter { it !== mark }.map { it.at }
+            val badge =
+                when {
+                    mark.held -> badgeBeside(mark.at, mark.outer, ringOuter, canvas)
+                    mark.dart.badgeAlone -> badgeOnClear(mark.at, mark.outer, canvas, others, ringOuter)
+                    else ->
+                        badgeBeside(
+                            mark.at,
+                            mark.outer,
+                            ringOuter,
+                            canvas,
+                            BadgeObstacles(others, ringOuter, placed),
+                        )
+                }
+            if (!mark.held) placed += badge
+            Marker(mark.dart, mark.text, MarkerSpot(mark.at, badge), mark.held)
+        }.sortedWith(compareBy({ it.dragging }, { it.dart.number }))
 }
+
+private class Pending(
+    val dart: ShownDart,
+    val at: Offset,
+    val held: Boolean,
+    val text: TextLayoutResult,
+    val outer: Size,
+)
 
 private val ShownDart.badgeAlone: Boolean get() = corrected && !moved
 

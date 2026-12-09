@@ -65,6 +65,8 @@
     <string name="visit_chip_check">Check</string>
     <!-- A Dart's chip: its number, its Score in short (T20) and its value, e.g. "1 · T20 · 60". -->
     <string name="visit_chip">%1$d · %2$s · %3$d</string>
+    <!-- A Dart's badge on the Photo: its number and its Score in short, the chip without its value, e.g. "1 · T20". -->
+    <string name="visit_marker">%1$d · %2$s</string>
     <!-- What a screen reader says for a chip: %1$s is the chip's visible text, %2$s the Score spoken
          ("treble 20"), %3$s the points ("60 points"). It must start with the visible text, so voice
          control finds the chip by what is on screen. -->
