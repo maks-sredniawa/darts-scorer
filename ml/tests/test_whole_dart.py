@@ -56,6 +56,7 @@ class ManifestFenceTest(unittest.TestCase):
         self.addCleanup(self.td.cleanup)
         self.td.data.whole_dart_manifest().parent.mkdir(parents=True)
         self.td.data.whole_dart_boards().write_text(json.dumps({"photos": {}}), encoding="utf-8")
+        (self.td.data.phone_captures() / "2026-11-23").mkdir(parents=True)
 
     def manifest(self, *files):
         records = [{"id": f, "file": f, "source": MOUNT, "split": "train", "darts": [], "ignore": []} for f in files]
@@ -86,10 +87,18 @@ class ManifestFenceTest(unittest.TestCase):
 
     def test_a_list_that_is_not_day_names_is_refused(self):
         self.manifest("deepdarts/x.jpg")
-        for text in ("phone_captures = [", 'phone_captures = "2026-11-23"\n', 'phone_captures = ["../photos"]\n'):
+        for text in ("phone_captures = [", 'phone_captures = "2026-11-23"\n', 'phone_captures = ["../photos"]\n',
+                     "", 'phone_capture = ["2026-11-23"]\n', 'phone_captures = ["2026-12-9"]\n',
+                     'phone_captures = ["."]\n', 'phone_captures = [".."]\n', 'phone_captures = [""]\n',
+                     'phone_captures = ["2026-11-23\\\\x"]\n'):
             self.batches(text)
             with self.subTest(text=text), self.assertRaises(DartsMlError):
                 photos(self.td.data)
+
+    def test_an_empty_list_written_out_trains_no_marked_visit(self):
+        self.batches("phone_captures = []\n")
+        self.manifest("deepdarts/x.jpg")
+        self.assertEqual([p.id for p in photos(self.td.data)], ["deepdarts/x.jpg"])
 
 
 class TargetsTest(unittest.TestCase):

@@ -388,3 +388,23 @@ phone, the same as the shipped pass, and the owner's marked Visits 41/101 exactl
 shipped model's 22/101. The app's Kotlin port then matched Python on that phone (`phase-W.md` R1, R2),
 and from 0.4.0 the whole-dart model is the app's second pass: the shipped model finds the Board
 alone, and the Credits, the `LICENSE` paragraph and the CC BY-SA 4.0 text above ship with it.
+
+## Amendment — 2026-12-09: the owner's marked Visits are fenced into training days and a test set
+
+The 2026-11-21 amendment says the owner's marked Visits "are never trained or chosen on". That no
+longer held. On 2026-12-09 all 42 manifest Photos from `phone-captures/2026-11-23` turned out to be
+training data for whole-dart runs 1 to 6 (39 train, 3 val), and they are 42 of the 101 marked
+Visits `evaluate-marked` read. The 2026-12-08 gate's 41/101 for run `2026-12-08-whole-dart-2`
+(*Read, and shipped* above) was therefore read partly on Photos it trained on.
+
+The owner decided on 2026-12-09:
+
+- **Training days are listed.** `$DARTS_DATA/labels/training-batches.toml` names the `phone-captures`
+  days whose marked Visits may train; today 2026-11-23 and 2026-12-09.
+- **Training refuses the rest.** Every step that reads the training manifest refuses a
+  `phone-captures` Photo from a day not on that list.
+- **`evaluate-marked` skips both kinds:** the Visits of a listed day, and any Visit whose Photo the
+  manifest names, whatever its day.
+- **The test set is the marked Visits of unlisted days:** 36 today, 17 of 2026-11-20 and 19 of
+  2026-11-22. They are read, never trained or chosen on, as the 2026-11-21 amendment meant.
+- **Run 2 is read once on that set** to restate the gate figure; a later change records the result.

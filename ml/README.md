@@ -492,7 +492,9 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
 
   Every step that reads the manifest (`whole-dart train` and `predict`, and `export`, `phone-parity`
   and `phone-fixtures` with a whole-dart run) refuses one holding a Photo from a `phone-captures` day
-  not listed there, and names each one; with no list, every such Photo is refused.
+  not listed there, and names each one; with no list, every such Photo is refused. A list without
+  the key, or naming anything but an existing `phone-captures/` day folder, is refused too, by those
+  steps and by `evaluate-marked`; `phone_captures = []` lists no day.
   `labels/build_training_manifest.py` refuses the same before it writes the manifest.
 
   Each Photo is cropped so the Board's outer double fills 0.67 of a 640 px frame, as the second pass
