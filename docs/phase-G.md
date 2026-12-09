@@ -312,10 +312,11 @@ never upscaled, so the emulators' virtual scene sends 1280 px on the long edge (
 `urgent-api26` and `pixel-api36`), and `pixel-api36`'s emulated camera 1856 px.
 
 *Amended 2026-12-09, the owner approving a design review (ADR-0009, decision 7's amendment):* **focus
-and exposure are locked on the Board ring**, with no control for them. At bind, on a turn of the
-display, and again after each capture, the camera asks `startFocusAndMetering` for one region at the
-ring's centre, the ring's size (`SurfaceOrientedMeteringPointFactory(1f, 1f)`, AF and AE,
-`disableAutoCancel()`); a camera that cannot focus or meter there, a fixed-focus one included, logs it
+and exposure are locked on the Board ring**, with no control for them. Each time the camera opens (at
+bind, and after the screen stops and starts, when CameraX resets them), on a turn of the display, and
+again after each capture, the camera asks `startFocusAndMetering` for one region at the ring's centre,
+0.8 of the frame each way, so a third wider than the ring on a 4:3 frame
+(`SurfaceOrientedMeteringPointFactory(1f, 1f)`, AF and AE, `disableAutoCancel()`); a camera that cannot focus or meter there, a fixed-focus one included, logs it
 and goes on as before. Once paired, the paired block gains **Flash for each Photo** (*Lights the Board
 while the Photo is taken. Helps with dark Darts in a dim room.*), off by default and shown only when
 the camera has a flash: `ImageCapture`'s flash mode `ON` for each Photo, never the torch. It fires
@@ -323,7 +324,8 @@ with the screen dimmed, since the flash is on the back. The choice is stored by 
 (`CameraLight`, `OFF` or `EACH_PHOTO`) in the pairing store beside the role, not in the app's
 preferences, because it belongs to this phone's flash and mount and must not come back on another
 phone from a backup. The debug build adds an exposure compensation stepper (`DebugExposure`, clamped
-to the camera's range) for R9; the release build has none.
+to the camera's range, and set again each time the camera opens, so its label is what the camera
+shoots) for R9; the release build has none.
 
 **The handheld path (D5).** The first *Take a Photo* on any phone asks for `CAMERA` with a
 line of rationale; granted, `TakePicture` runs as today; denied, a *Camera not allowed* banner says so
@@ -355,7 +357,8 @@ as replaced by it once B ships.
 - *Added 2026-12-09:* on an emulator, whose cameras have no flash, the paired block shows no *Flash
   for each Photo*; on a phone with a flash it shows, off, and on it a Photo is taken with the flash,
   dimmed or not. `adb logcat` under the camera's tag shows the bind's *flash present* or *none*, and
-  a ring lock or its refusal at bind and after each capture.
+  a ring lock or its refusal at bind, after each capture, and again after the power button turns the
+  screen off and on.
 - *Added 2026-12-09:* `aab-permissions.py` on a `bundleRelease` finds no new permission and no flash
   `uses-feature`.
 
@@ -629,8 +632,9 @@ ignores a second tap, so TalkBack's focus never sits on a control that has just 
   camera's light is stored by enum name, defaults to off, and reads an unknown name as off.
 - **`CameraRoleViewModelTest`**, *added 2026-12-09*: *Flash for each Photo* shows only once a camera
   with a flash is bound, the stored choice reaches the camera, and focus and exposure are locked on
-  the ring at bind, after each capture (a failed one too) and on a turn, never on a display change
-  that is not one.
+  the ring each time the camera opens, after each capture (a failed one too) and on a turn, never on
+  a display change that is not one, and the debug stepper's exposure is set again when the camera
+  opens after a stop.
 
 ## Documents this phase amends
 

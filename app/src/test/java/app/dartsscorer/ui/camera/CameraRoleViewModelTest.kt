@@ -210,7 +210,7 @@ class CameraRoleViewModelTest {
         }
 
     @Test
-    fun `focus and exposure lock on the ring at bind, after each capture and on a turn`() =
+    fun `focus and exposure lock on the ring each time the camera opens, after each capture and on a turn`() =
         screen {
             val rig = FakeRig()
             val vm = camera(rig)
@@ -223,6 +223,24 @@ class CameraRoleViewModelTest {
             assertEquals(2, rig.locks)
             vm.rotated(2)
             assertEquals(3, rig.locks)
+            rig.stopAndStart()
+            assertEquals(4, rig.locks)
+        }
+
+    @Test
+    fun `the chosen exposure is set again when the camera opens after a stop`() =
+        screen {
+            val rig = FakeRig()
+            val vm = camera(rig)
+            vm.bind(NoOwner, 0)
+            runCurrent()
+            assertEquals(emptyList<Int>(), rig.exposures)
+            vm.setExposureIndex(2)
+            runCurrent()
+            assertEquals(2, vm.state.value.exposureIndex)
+            rig.stopAndStart()
+            assertEquals(listOf(2, 2), rig.exposures)
+            assertEquals(2, vm.state.value.exposureIndex)
         }
 
     @Test
@@ -240,15 +258,22 @@ class CameraRoleViewModelTest {
     ) : Rig {
         var locks = 0
         var flashOn = false
+        val exposures = mutableListOf<Int>()
         private var rotation = 0
 
         override var onQrText: ((String) -> Unit)? = null
+        override var onOpened: (() -> Unit)? = null
 
         override suspend fun bind(
             owner: LifecycleOwner,
             displayRotation: Int,
         ) {
             rotation = displayRotation
+            onOpened?.invoke()
+        }
+
+        fun stopAndStart() {
+            onOpened?.invoke()
         }
 
         override fun unbind() = Unit
@@ -271,7 +296,9 @@ class CameraRoleViewModelTest {
 
         override fun exposure(): ExposureState? = null
 
-        override fun setExposureIndex(index: Int) = Unit
+        override fun setExposureIndex(index: Int) {
+            exposures += index
+        }
 
         override fun showPreviewOn(surface: Preview.SurfaceProvider?) = Unit
 

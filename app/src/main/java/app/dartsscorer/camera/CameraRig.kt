@@ -13,6 +13,7 @@ import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
+import androidx.camera.core.CameraState
 import androidx.camera.core.ExposureState
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
@@ -24,6 +25,7 @@ import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.Observer
 import app.dartsscorer.media.EncodedPhoto
 import app.dartsscorer.media.MediaFiles
 import com.google.zxing.BinaryBitmap
@@ -48,6 +50,9 @@ class NoUsableCamera : Exception("No back camera that is not an ultra-wide")
 interface Rig {
     var onQrText: ((String) -> Unit)?
 
+    /** Each time the bound camera opens, a start after a stop included, which resets its focus, metering and exposure. */
+    var onOpened: (() -> Unit)?
+
     suspend fun bind(
         owner: LifecycleOwner,
         displayRotation: Int,
@@ -58,7 +63,7 @@ interface Rig {
     /** True when [displayRotation] differs from the one the camera already follows. */
     fun rotate(displayRotation: Int): Boolean
 
-    /** Focus and exposure on the Board ring, held until the next call; a camera that cannot is left as it is. */
+    /** Focus and exposure on the Board ring (ADR-0009, decision 7's 2026-12-09 amendment); a camera that cannot is left as it is. */
     fun lockOnRing()
 
     /** Whether the bound camera has a flash; false while unbound. */
@@ -104,6 +109,10 @@ class CameraRig(
     /** Called on the frame thread with each QR's text while set. */
     @Volatile override var onQrText: ((String) -> Unit)? = null
 
+    override var onOpened: (() -> Unit)? = null
+
+    private val opens = Observer<CameraState> { if (it.type == CameraState.Type.OPEN) onOpened?.invoke() }
+
     override suspend fun bind(
         owner: LifecycleOwner,
         displayRotation: Int,
@@ -134,8 +143,12 @@ class CameraRig(
                 .build()
                 .also { it.setAnalyzer(frames, QrReader { onQrText }) }
         preview.targetRotation = rotation
+        stopWatchingOpens()
         provider.unbindAll()
-        this.camera = provider.bindToLifecycle(owner, camera.cameraSelector, preview, capture, analysis)
+        val bound = provider.bindToLifecycle(owner, camera.cameraSelector, preview, capture, analysis)
+        this.camera = bound
+        // Observed after bindToLifecycle, so on a start CameraX has re-attached the use cases before OPEN arrives here.
+        bound.cameraInfo.cameraState.observe(owner, opens)
         this.capture = capture
         this.analysis = analysis
         Log.i(
@@ -148,6 +161,7 @@ class CameraRig(
     }
 
     override fun unbind() {
+        stopWatchingOpens()
         provider?.unbindAll()
         camera = null
         capture = null
@@ -167,11 +181,7 @@ class CameraRig(
         return true
     }
 
-    /**
-     * One region the ring's size at the image's centre, where the ring is, for focus and exposure,
-     * with auto-cancel off so it holds between Visits (ADR-0009, the 2026-12-09 amendment). The centre
-     * is the same in every orientation, so the point needs no rotation.
-     */
+    /** The centre is the same in every orientation, so the point needs no rotation. */
     override fun lockOnRing() {
         val camera = camera ?: return
         val ring = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f, BOARD_RING_OF_SHORTER_SIDE)
@@ -196,10 +206,13 @@ class CameraRig(
 
     override fun hasFlash(): Boolean = camera?.cameraInfo?.hasFlashUnit() == true
 
-    /** One flash per Photo, fired by the capture itself; never the torch. */
     override fun setFlash(on: Boolean) {
         flash = on
         camera?.let { capture?.flashMode = flashMode(it.cameraInfo) }
+    }
+
+    private fun stopWatchingOpens() {
+        camera?.cameraInfo?.cameraState?.removeObserver(opens)
     }
 
     override fun exposure(): ExposureState? = camera?.cameraInfo?.exposureState

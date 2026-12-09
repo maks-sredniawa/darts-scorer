@@ -219,10 +219,13 @@ rectilinear, and most phones already correct what is left in their still pipelin
 - *Amended 2026-12-09, the owner approving a design review (`phase-G.md` §3, R9):* **the light at
   capture.** A camera left to itself meters the whole frame and focuses wherever it likes, and a dark
   room or a bright wall behind the Board leaves black-tipped Darts in black segments unreadable.
-  - **Focus and exposure are locked on the Board ring**, automatically and with no control: at bind,
-    on a turn of the display and after each capture, one region at the ring's centre and the ring's
-    size, for both AF and AE, with auto-cancel off so it holds between Visits. A camera that cannot
-    (a fixed-focus one) fails the request, which is logged and ignored.
+  - **Focus and exposure are locked on the Board ring**, automatically and with no control: each time
+    the camera opens (at bind, and again after the screen stops and starts, since CameraX then resets
+    focus, metering and exposure compensation), on a turn of the display and after each capture. One
+    region at the ring's centre, 0.8 of the frame's width and of its height (the ring's diameter on
+    the shorter side, so a third wider than the ring on a 4:3 frame), for both AF and AE, with
+    auto-cancel off so it holds between Visits. A camera that cannot (a fixed-focus one) fails the
+    request, which is logged and ignored.
   - **Flash for each Photo**, a switch on the camera screen, off by default and shown only on a
     camera with a flash: one flash fired by the capture itself (`ImageCapture`'s flash mode `ON`),
     never the torch. It fires with the screen dimmed too, since the flash is on the back and the
@@ -231,8 +234,8 @@ rectilinear, and most phones already correct what is left in their still pipelin
     the app's preferences: it describes this phone's flash and where it is mounted, and a backup
     must not carry it to another phone. No new permission or `uses-feature`: the flash is part of
     `CAMERA`.
-  - Exposure compensation is a debug-build stepper only, for R9; a value is baked in only if R9
-    finds one better than none.
+  - Exposure compensation is a debug-build stepper only, for R9, its choice set again each time the
+    camera opens; a value is baked in only if R9 finds one better than none.
 
 ### 8. When the link drops
 

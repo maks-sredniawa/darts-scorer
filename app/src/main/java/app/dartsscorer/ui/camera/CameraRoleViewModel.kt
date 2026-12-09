@@ -47,6 +47,8 @@ data class CameraRoleUiState(
     /** Whether the bound camera has a flash, which is what shows the *Flash for each Photo* switch. */
     val hasFlash: Boolean = false,
     val light: CameraLight = CameraLight.OFF,
+    /** The debug stepper's choice, set again each time the camera opens, since a stop and start resets it to 0. */
+    val exposureIndex: Int = 0,
     val link: CameraLinkState = CameraLinkState.WAITING,
     /** How often [paired] has flipped while this screen was open: each flip is announced and moves focus. */
     val pairingSwaps: Int = 0,
@@ -79,6 +81,7 @@ class CameraRoleViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), local.value)
 
     init {
+        rig.onOpened = ::opened
         viewModelScope.launch { pairing.setRole(PhoneRole.MOUNTED_CAMERA) }
         viewModelScope.launch {
             pairing.cameraLight.collect { light ->
@@ -108,7 +111,6 @@ class CameraRoleViewModel(
             viewModelScope.launch {
                 try {
                     rig.bind(owner, displayRotation)
-                    rig.lockOnRing()
                     local.update { it.copy(cameraFailed = false, bound = true, hasFlash = rig.hasFlash()) }
                 } catch (e: CancellationException) {
                     throw e
@@ -146,7 +148,17 @@ class CameraRoleViewModel(
 
     fun exposure(): ExposureState? = rig.exposure()
 
-    fun setExposureIndex(index: Int) = rig.setExposureIndex(index)
+    fun setExposureIndex(index: Int) {
+        local.update { it.copy(exposureIndex = index) }
+        rig.setExposureIndex(index)
+    }
+
+    private fun opened() {
+        rig.lockOnRing()
+        local.value.exposureIndex
+            .takeIf { it != 0 }
+            ?.let(rig::setExposureIndex)
+    }
 
     fun showPreviewOn(surface: Preview.SurfaceProvider?) = rig.showPreviewOn(surface)
 
