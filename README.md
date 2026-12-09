@@ -23,10 +23,16 @@ numbers.
 Darts Scorer is source-available, not open source: read it, verify it, file issues. Pull requests are not
 accepted — see [LICENSE](LICENSE).
 
-The model in `app/src/main/assets/model/` is trained on the
-[DeepDarts dataset](https://ieee-dataport.org/open-access/deepdarts-dataset) (McNally et al.),
-under CC BY 4.0, which the app credits on its Credits screen with the licence text in
-`app/src/main/assets/licences/` ([ADR-0008](docs/adr/0008-darts-are-found-by-an-on-device-keypoint-model-and-a-homography.md)).
+The models in `app/src/main/assets/model/` are trained on public datasets, which the app credits
+on its Credits screen with the licence texts in `app/src/main/assets/licences/`
+([ADR-0008](docs/adr/0008-darts-are-found-by-an-on-device-keypoint-model-and-a-homography.md)):
+
+- `darts.tflite` on the
+  [DeepDarts dataset](https://ieee-dataport.org/open-access/deepdarts-dataset) (McNally et al.),
+  under CC BY 4.0.
+- `darts-whole.tflite` on the dartscribe dataset by Ercan Akyürek, under CC BY-SA 4.0, and eight
+  Roboflow sets, under CC BY 4.0. This file is itself licensed under CC BY-SA 4.0, the one
+  exception to the reservation in [LICENSE](LICENSE).
 
 ## Build
 
