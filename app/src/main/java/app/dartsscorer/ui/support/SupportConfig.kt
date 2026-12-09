@@ -86,7 +86,7 @@ object SupportConfig {
                 groupId = "Maksymilian Średniawa",
                 artifactId = "darts-whole.tflite",
                 version = "2026-12-08-whole-dart-2",
-                name = "Whole-dart model",
+                name = "Whole-dart model, adapted from dartscribe and the Roboflow sets",
                 spdxLicenses = listOf(CC_BY_SA_4_0),
             ),
         )
