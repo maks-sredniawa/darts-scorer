@@ -184,7 +184,7 @@ class RemoteLink(
                         stayConnected(attempt.session!!)
                     }
                     if (answer != Answer.UNREACHABLE) heardAt = clock()
-                    mutableState.value = mutableState.value.after(answer, clock() - heardAt)
+                    mutableState.value = mutableState.value.after(answer, clock() - heardAt, NOT_FOUND_MILLIS)
                     val seen = advertised.value
                     withTimeoutOrNull(PlayerLink.RETRY_MILLIS) { advertised.first { it != seen && it.isNotEmpty() } }
                 }
@@ -337,6 +337,12 @@ class RemoteLink(
     }
 
     companion object {
+        /**
+         * The state is judged once a round, and a round can end up to [PlayerLink.RETRY_MILLIS] and a
+         * refused connect later, so 6 s of silence says *Hub not found* within 10 s (`phase-H.md` §2).
+         */
+        const val NOT_FOUND_MILLIS = 6_000L
+
         /** R2's failure line: no result within 15 s. */
         const val READ_TIMEOUT_MILLIS = 15_000L
         const val MIN_READ_ALLOWANCE_MILLIS = 5_000L

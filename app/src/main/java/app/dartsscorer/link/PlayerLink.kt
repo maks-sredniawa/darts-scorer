@@ -54,11 +54,12 @@ internal fun answerOf(reply: Frame?): Answer =
 
 /**
  * The state after a round of attempts. Silence turns *Looking* into *Camera not found*, and a stale
- * *Pair again* too, once the camera has said nothing for [PlayerLink.NOT_FOUND_MILLIS].
+ * *Pair again* too, once the camera has said nothing for [notFoundAfter].
  */
 internal fun PlayerLinkState.after(
     answer: Answer,
     silentFor: Long,
+    notFoundAfter: Long = PlayerLink.NOT_FOUND_MILLIS,
 ): PlayerLinkState =
     when (answer) {
         Answer.GREETED -> PlayerLinkState.LOOKING
@@ -66,7 +67,7 @@ internal fun PlayerLinkState.after(
         Answer.OUTDATED -> PlayerLinkState.OUTDATED
         Answer.UNREACHABLE ->
             if ((this == PlayerLinkState.LOOKING || this == PlayerLinkState.PAIR_AGAIN) &&
-                silentFor > PlayerLink.NOT_FOUND_MILLIS
+                silentFor > notFoundAfter
             ) {
                 PlayerLinkState.NOT_FOUND
             } else {
