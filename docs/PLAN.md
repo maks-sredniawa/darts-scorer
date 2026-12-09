@@ -84,7 +84,7 @@ was extracted from and the first app built from it settled on exactly this split
   would see it from the first build; the door moved (owner, 2026-12-09), so its sharing now reaches
   testers mid-test, with its Data safety and privacy-policy change
 - [ ] **Phase 3** — *(safe to hand to a stranger)*. The first-run path. **The door moved (owner,
-  2026-12-09):** 0.5.0 was sent to the closed track for review on 2026-12-09, ahead of this phase,
+  2026-12-09):** 0.5.0 went live on the closed track on 2026-12-09, ahead of this phase,
   so the fourteen days run while the rest is built. 0.5.0 already carries phase 1's pipeline, phase
   G's Mounted camera and phase W's whole-dart model; phases 1, G and W are still open on their
   readings, and phases 2, T, S, 3 and N are still to build. What that costs: the testers' first
