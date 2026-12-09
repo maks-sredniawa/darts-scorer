@@ -44,6 +44,7 @@
     <string name="visit_check_dart">Sprawdź rzutkę %1$d</string>
     <string name="visit_chip_check">Sprawdź</string>
     <string name="visit_chip">%1$d · %2$s · %3$d</string>
+    <string name="visit_marker">%1$d · %2$s</string>
     <string name="visit_chip_description">%1$s, %2$s, %3$s</string>
     <string name="visit_chip_description_unsure">%1$s, %2$s, %3$s, sprawdź</string>
     <string name="visit_no_board_title">Nie znaleziono tarczy</string>

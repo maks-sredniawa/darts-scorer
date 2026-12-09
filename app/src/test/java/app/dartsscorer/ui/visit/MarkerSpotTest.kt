@@ -61,4 +61,36 @@ class MarkerSpotTest {
         val third = MarkerSpot(onFirstBadge + Offset(0f, 30f), Rect(Offset(900f, 900f), badge))
         assertEquals(0, listOf(first, third).hitBy(onFirstBadge, reach))
     }
+
+    @Test
+    fun `a badge that would cover another Dart's ring takes the next corner`() {
+        val at = Offset(500f, 500f)
+        val upRight = badgeBeside(at, badge, ringOuter, canvas)
+        val rect = badgeBeside(at, badge, ringOuter, canvas, BadgeObstacles(listOf(upRight.center), ringOuter))
+        assertTrue("down and to the right", rect.left > at.x && rect.top > at.y)
+    }
+
+    @Test
+    fun `a badge that would cover a badge already placed takes the next corner`() {
+        val at = Offset(500f, 500f)
+        val upRight = badgeBeside(at, badge, ringOuter, canvas)
+        val rect = badgeBeside(at, badge, ringOuter, canvas, BadgeObstacles(badges = listOf(upRight)))
+        assertTrue("down and to the right", rect.left > at.x && rect.top > at.y)
+    }
+
+    @Test
+    fun `with every corner blocked the badge keeps the edge rule`() {
+        val at = Offset(500f, 500f)
+        val blocked = BadgeObstacles(badges = listOf(Rect(0f, 0f, 1000f, 1000f)))
+        assertEquals(badgeBeside(at, badge, ringOuter, canvas), badgeBeside(at, badge, ringOuter, canvas, blocked))
+    }
+
+    @Test
+    fun `a badge alone moves off a Dart's ring by the shortest way`() {
+        val ring = Offset(520f, 500f)
+        val rect = badgeOnClear(Offset(500f, 500f), badge, canvas, listOf(ring), ringOuter)
+        assertEquals(badge, rect.size)
+        assertEquals(ring.x - ringOuter, rect.right, 0.01f)
+        assertEquals(500f, rect.center.y, 0.01f)
+    }
 }
