@@ -60,4 +60,46 @@ class PairingPayloadTest {
 
     @Test
     fun `the token never reaches a log through toString`() = assertFalse(token in payload.toString())
+
+    private val remote = PairingPayload(PairingPayload.VERSION, fingerprint, token, PairingKind.REMOTE)
+
+    @Test
+    fun `a Remote's code reads back, and starts with its own prefix`() {
+        assertEquals("DARTSREMOTE:1:$fingerprint:$token", remote.encode())
+        assertEquals(PairingCode.Valid(remote), PairingPayload.read(remote.encode(), PairingKind.REMOTE))
+    }
+
+    @Test
+    fun `the camera's parser refuses a Remote's code, and names it`() {
+        assertNull(PairingPayload.parse(remote.encode()))
+        assertEquals(
+            PairingCode.OtherKind(PairingKind.REMOTE),
+            PairingPayload.read(remote.encode(), PairingKind.CAMERA),
+        )
+    }
+
+    @Test
+    fun `the Remote's parser refuses a camera's code, and names it`() {
+        assertEquals(
+            PairingCode.OtherKind(PairingKind.CAMERA),
+            PairingPayload.read(payload.encode(), PairingKind.REMOTE),
+        )
+    }
+
+    @Test
+    fun `the shared rules hold for a Remote's code too`() {
+        val code = remote.encode()
+        assertEquals(PairingCode.Valid(remote), PairingPayload.read("  \n${code.lowercase()}\r\n", PairingKind.REMOTE))
+        assertEquals(
+            PairingCode.Valid(remote),
+            PairingPayload.read(code.substring(0, 40) + "\n" + code.substring(40), PairingKind.REMOTE),
+        )
+        listOf(
+            "DARTSREMOTE:2:$fingerprint:$token",
+            "DARTSREMOTE:1:${fingerprint.drop(1)}:$token",
+            "DARTSREMOTE:1:$fingerprint:${token}00",
+            "$code:EXTRA",
+            "",
+        ).forEach { assertEquals(it, PairingCode.Invalid, PairingPayload.read(it, PairingKind.REMOTE)) }
+    }
 }

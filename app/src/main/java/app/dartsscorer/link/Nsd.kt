@@ -22,7 +22,6 @@ import kotlin.coroutines.resume
 import kotlin.random.Random
 
 const val LINK_TAG = "MountedCameraLink"
-private const val SERVICE_TYPE = "_dartsscorer._tcp."
 private const val TXT_VERSION = "v"
 private const val TXT_FINGERPRINT = "fp"
 private const val RESOLVE_TIMEOUT_MILLIS = 5_000L
@@ -65,10 +64,24 @@ class MulticastHold(
     }
 }
 
-/** The Mounted camera's advertisement: a random name, and only the version and a fingerprint prefix. */
-class CameraAdvertiser(
+/**
+ * The two services a phone may advertise, each with a type of its own, so a 0.5.0 Player's phone
+ * browsing for cameras never finds a Hub (ADR-0010, decision 3), and the version its TXT record says.
+ */
+enum class LinkService(
+    val type: String,
+    val namePrefix: String,
+    val version: Int,
+) {
+    CAMERA("_dartsscorer._tcp.", "camera-", CAMERA_LINK_VERSION),
+    HUB("_dartshub._tcp.", "hub-", LINK_VERSION),
+}
+
+/** An advertisement: a random name, and only the version and a fingerprint prefix. */
+class LinkAdvertiser(
     context: Context,
     private val lock: MulticastHold,
+    private val kind: LinkService,
 ) {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
     private var listener: NsdManager.RegistrationListener? = null
@@ -82,10 +95,10 @@ class CameraAdvertiser(
         lock.acquire()
         val info =
             NsdServiceInfo().apply {
-                serviceName = "camera-" + Random.nextBytes(4).toHex().lowercase()
-                serviceType = SERVICE_TYPE
+                serviceName = kind.namePrefix + Random.nextBytes(4).toHex().lowercase()
+                serviceType = kind.type
                 setPort(port)
-                setAttribute(TXT_VERSION, LINK_VERSION.toString())
+                setAttribute(TXT_VERSION, kind.version.toString())
                 setAttribute(TXT_FINGERPRINT, fingerprint.fingerprintPrefix())
             }
         val registration =
@@ -122,8 +135,8 @@ class CameraAdvertiser(
     }
 }
 
-/** A camera NSD resolved: where to connect, through which network, and who it says it is. */
-class FoundCamera(
+/** A peer NSD resolved: where to connect, through which network, and who it says it is. */
+class FoundPeer(
     val name: String,
     val address: InetAddress,
     val port: Int,
@@ -132,23 +145,24 @@ class FoundCamera(
     val fingerprintPrefix: String?,
 )
 
-/** The Player's phone's half of NSD: what is advertised now, and a resolve per attempt. */
-class CameraFinder(
+/** The connecting phone's half of NSD: what is advertised now, and a resolve per attempt. */
+class LinkFinder(
     context: Context,
     private val lock: MulticastHold,
+    val kind: LinkService,
 ) {
     private val appContext = context.applicationContext
     private val nsd = appContext.getSystemService(NsdManager::class.java)
     private val resolving = Mutex()
 
-    /** The cameras advertised right now, by service name. */
+    /** The peers advertised right now, by service name. */
     fun advertised(): Flow<Map<String, NsdServiceInfo>> =
         callbackFlow {
             val seen = linkedMapOf<String, NsdServiceInfo>()
             val discovery =
                 object : NsdManager.DiscoveryListener {
                     override fun onDiscoveryStarted(serviceType: String) {
-                        Log.i(LINK_TAG, "Looking for cameras")
+                        Log.i(LINK_TAG, "Looking for ${kind.type}")
                     }
 
                     override fun onServiceFound(service: NsdServiceInfo) {
@@ -171,7 +185,7 @@ class CameraFinder(
                         serviceType: String,
                         errorCode: Int,
                     ) {
-                        Log.w(LINK_TAG, "Looking for cameras failed: $errorCode")
+                        Log.w(LINK_TAG, "Looking for ${kind.type} failed: $errorCode")
                     }
 
                     override fun onStopDiscoveryFailed(
@@ -181,7 +195,7 @@ class CameraFinder(
                 }
             lock.acquire()
             trySend(emptyMap())
-            nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discovery)
+            nsd.discoverServices(kind.type, NsdManager.PROTOCOL_DNS_SD, discovery)
             awaitClose {
                 runCatching { nsd.stopServiceDiscovery(discovery) }
                 lock.release()
@@ -192,7 +206,7 @@ class CameraFinder(
      * One resolve at a time, as `resolveService` allows before API 34; null when it fails or takes
      * longer than [RESOLVE_TIMEOUT_MILLIS], since a service that left the network may never answer.
      */
-    suspend fun resolve(service: NsdServiceInfo): FoundCamera? =
+    suspend fun resolve(service: NsdServiceInfo): FoundPeer? =
         resolving.withLock {
             var listener: NsdManager.ResolveListener? = null
             val found =
@@ -223,10 +237,10 @@ class CameraFinder(
             found
         }
 
-    private fun NsdServiceInfo.toFound(): FoundCamera? {
+    private fun NsdServiceInfo.toFound(): FoundPeer? {
         @Suppress("DEPRECATION")
         val address = host ?: return null
-        return FoundCamera(
+        return FoundPeer(
             name = serviceName,
             address = address,
             port = port,
@@ -237,7 +251,7 @@ class CameraFinder(
     }
 
     /**
-     * The Wi-Fi network the camera was found on, so the connection leaves by it rather than by the
+     * The Wi-Fi network the peer was found on, so the connection leaves by it rather than by the
      * default route, which may be mobile data or the emulator's `eth0` (phase-G.md §4).
      */
     private fun NsdServiceInfo.wifiNetwork(): Network? {
