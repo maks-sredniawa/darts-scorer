@@ -27,6 +27,9 @@
     <string name="debug_second_pass_whole_darts" translatable="false">Whole Darts</string>
     <string name="debug_second_pass_points" translatable="false">Points (shipped)</string>
     <string name="debug_capture" translatable="false">Capture a Photo (debug, logs it)</string>
+    <string name="debug_exposure" translatable="false">Exposure %1$s EV (debug, R9)</string>
+    <string name="debug_exposure_down" translatable="false">EV −</string>
+    <string name="debug_exposure_up" translatable="false">EV +</string>
     <string name="debug_skip_multicast_lock" translatable="false">Skip the MulticastLock (R2)</string>
     <string name="debug_skip_multicast_lock_hint" translatable="false">Takes effect the next time the camera screen opens</string>
     <string name="debug_link_address" translatable="false">Camera address, host:port (debug, instead of NSD)</string>

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import app.dartsscorer.R
 import app.dartsscorer.theme.Spacing
 
@@ -238,6 +239,8 @@ fun CheckSwitch(
  * on this particular phone — a feature the ROM refuses, a toggle that needs hardware this device
  * lacks — leaves the user unable to tell the app from an app that behaves differently on their phone
  * than on someone else's.
+ *
+ * [horizontalPadding] is zero inside a pane that already pads its content.
  */
 @Composable
 fun SwitchRow(
@@ -247,13 +250,14 @@ fun SwitchRow(
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    horizontalPadding: Dp = Spacing.base,
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-                .padding(horizontal = Spacing.base, vertical = Spacing.snug),
+                .padding(horizontal = horizontalPadding, vertical = Spacing.snug),
         horizontalArrangement = Arrangement.spacedBy(Spacing.base),
         verticalAlignment = Alignment.CenterVertically,
     ) {

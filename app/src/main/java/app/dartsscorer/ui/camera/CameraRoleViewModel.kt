@@ -2,6 +2,7 @@ package app.dartsscorer.ui.camera
 
 import android.os.SystemClock
 import android.util.Log
+import androidx.camera.core.ExposureState
 import androidx.camera.core.Preview
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
@@ -11,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.dartsscorer.MainApplication
+import app.dartsscorer.camera.CameraLight
 import app.dartsscorer.camera.DimSlot
 import app.dartsscorer.camera.DimTimer
 import app.dartsscorer.camera.PairingPayload
@@ -41,6 +43,10 @@ data class CameraRoleUiState(
     val slot: DimSlot = DimSlot.Start,
     val materialYou: Boolean = false,
     val cameraFailed: Boolean = false,
+    val bound: Boolean = false,
+    /** Whether the bound camera has a flash, which is what shows the *Flash for each Photo* switch. */
+    val hasFlash: Boolean = false,
+    val light: CameraLight = CameraLight.OFF,
     val link: CameraLinkState = CameraLinkState.WAITING,
     /** How often [paired] has flipped while this screen was open: each flip is announced and moves focus. */
     val pairingSwaps: Int = 0,
@@ -75,6 +81,12 @@ class CameraRoleViewModel(
     init {
         viewModelScope.launch { pairing.setRole(PhoneRole.MOUNTED_CAMERA) }
         viewModelScope.launch {
+            pairing.cameraLight.collect { light ->
+                rig.setFlash(light == CameraLight.EACH_PHOTO)
+                local.update { it.copy(light = light) }
+            }
+        }
+        viewModelScope.launch {
             pairing.playerPin.collect { pin ->
                 val now = pin != null
                 paired = now
@@ -96,7 +108,8 @@ class CameraRoleViewModel(
             viewModelScope.launch {
                 try {
                     rig.bind(owner, displayRotation)
-                    local.update { it.copy(cameraFailed = false) }
+                    rig.lockOnRing()
+                    local.update { it.copy(cameraFailed = false, bound = true, hasFlash = rig.hasFlash()) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -109,6 +122,7 @@ class CameraRoleViewModel(
     fun unbind() {
         binding?.cancel()
         rig.unbind()
+        local.update { it.copy(bound = false) }
     }
 
     /** The link listens and advertises only while the camera screen is in front (ADR-0009, decision 10). */
@@ -122,7 +136,17 @@ class CameraRoleViewModel(
         listening = null
     }
 
-    fun rotated(displayRotation: Int) = rig.rotate(displayRotation)
+    fun rotated(displayRotation: Int) {
+        if (rig.rotate(displayRotation)) rig.lockOnRing()
+    }
+
+    fun setLight(light: CameraLight) {
+        viewModelScope.launch { pairing.setCameraLight(light) }
+    }
+
+    fun exposure(): ExposureState? = rig.exposure()
+
+    fun setExposureIndex(index: Int) = rig.setExposureIndex(index)
 
     fun showPreviewOn(surface: Preview.SurfaceProvider?) = rig.showPreviewOn(surface)
 
@@ -130,7 +154,12 @@ class CameraRoleViewModel(
 
     /** The one way a Photo leaves the camera: asked for over the link, or by the debug button. */
     suspend fun capture(): EncodedPhoto {
-        val photo = rig.capture()
+        val photo =
+            try {
+                rig.capture()
+            } finally {
+                rig.lockOnRing()
+            }
         timer = timer.captured(paired, clock())
         scheduleDim()
         return photo

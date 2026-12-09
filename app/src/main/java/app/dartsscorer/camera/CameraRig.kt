@@ -11,12 +11,16 @@ import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraInfo
 import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
+import androidx.camera.core.ExposureState
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
@@ -34,6 +38,9 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** The Board ring's diameter as a share of the displayed image's shorter side; the ring is centred on it. */
+const val BOARD_RING_OF_SHORTER_SIDE = 0.8f
+
 /** No back camera this phone has is one a Mounted camera may use. */
 class NoUsableCamera : Exception("No back camera that is not an ultra-wide")
 
@@ -48,7 +55,21 @@ interface Rig {
 
     fun unbind()
 
-    fun rotate(displayRotation: Int)
+    /** True when [displayRotation] differs from the one the camera already follows. */
+    fun rotate(displayRotation: Int): Boolean
+
+    /** Focus and exposure on the Board ring, held until the next call; a camera that cannot is left as it is. */
+    fun lockOnRing()
+
+    /** Whether the bound camera has a flash; false while unbound. */
+    fun hasFlash(): Boolean
+
+    fun setFlash(on: Boolean)
+
+    /** The bound camera's exposure compensation, for the debug build's stepper; null while unbound. */
+    fun exposure(): ExposureState?
+
+    fun setExposureIndex(index: Int)
 
     fun showPreviewOn(surface: Preview.SurfaceProvider?)
 
@@ -73,10 +94,12 @@ class CameraRig(
     private val appContext = context.applicationContext
     private val frames: ExecutorService = Executors.newSingleThreadExecutor()
     private val preview = Preview.Builder().build()
+    private var camera: Camera? = null
     private var capture: ImageCapture? = null
     private var analysis: ImageAnalysis? = null
     private var provider: ProcessCameraProvider? = null
     private var rotation = Surface.ROTATION_0
+    private var flash = false
 
     /** Called on the frame thread with each QR's text while set. */
     @Volatile override var onQrText: ((String) -> Unit)? = null
@@ -94,6 +117,7 @@ class CameraRig(
             ImageCapture
                 .Builder()
                 .setTargetRotation(rotation)
+                .setFlashMode(flashMode(camera))
                 .apply {
                     if (corrects) {
                         Camera2Interop.Extender(this).setCaptureRequestOption(
@@ -111,19 +135,21 @@ class CameraRig(
                 .also { it.setAnalyzer(frames, QrReader { onQrText }) }
         preview.targetRotation = rotation
         provider.unbindAll()
-        provider.bindToLifecycle(owner, camera.cameraSelector, preview, capture, analysis)
+        this.camera = provider.bindToLifecycle(owner, camera.cameraSelector, preview, capture, analysis)
         this.capture = capture
         this.analysis = analysis
         Log.i(
             PairingStore.TAG,
             "Bound camera ${Camera2CameraInfo.from(camera).cameraId}, " +
                 "field of view ${camera.fieldOfView()?.let { "%.0f°".format(it) } ?: "unknown"}, " +
-                "distortion correction ${if (corrects) "high quality" else "not offered"}",
+                "distortion correction ${if (corrects) "high quality" else "not offered"}, " +
+                "flash ${if (camera.hasFlashUnit()) "present" else "none"}",
         )
     }
 
     override fun unbind() {
         provider?.unbindAll()
+        camera = null
         capture = null
         analysis = null
     }
@@ -132,13 +158,60 @@ class CameraRig(
      * Follows the display, which a 180° turn moves without recreating the activity, so a phone
      * mounted the other way up still sends an upright Photo.
      */
-    override fun rotate(displayRotation: Int) {
-        if (displayRotation == rotation) return
+    override fun rotate(displayRotation: Int): Boolean {
+        if (displayRotation == rotation) return false
         rotation = displayRotation
         preview.targetRotation = displayRotation
         capture?.targetRotation = displayRotation
         analysis?.targetRotation = displayRotation
+        return true
     }
+
+    /**
+     * One region the ring's size at the image's centre, where the ring is, for focus and exposure,
+     * with auto-cancel off so it holds between Visits (ADR-0009, the 2026-12-09 amendment). The centre
+     * is the same in every orientation, so the point needs no rotation.
+     */
+    override fun lockOnRing() {
+        val camera = camera ?: return
+        val ring = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f, BOARD_RING_OF_SHORTER_SIDE)
+        val action =
+            FocusMeteringAction
+                .Builder(ring, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+                .disableAutoCancel()
+                .build()
+        val result = camera.cameraControl.startFocusAndMetering(action)
+        result.addListener(
+            {
+                try {
+                    val focused = result.get().isFocusSuccessful
+                    Log.d(PairingStore.TAG, "Locked on the ring, focus ${if (focused) "found" else "not found"}")
+                } catch (e: Exception) {
+                    Log.i(PairingStore.TAG, "Focus and metering on the ring did not take", e)
+                }
+            },
+            ContextCompat.getMainExecutor(appContext),
+        )
+    }
+
+    override fun hasFlash(): Boolean = camera?.cameraInfo?.hasFlashUnit() == true
+
+    /** One flash per Photo, fired by the capture itself; never the torch. */
+    override fun setFlash(on: Boolean) {
+        flash = on
+        camera?.let { capture?.flashMode = flashMode(it.cameraInfo) }
+    }
+
+    override fun exposure(): ExposureState? = camera?.cameraInfo?.exposureState
+
+    override fun setExposureIndex(index: Int) {
+        val camera = camera ?: return
+        val range = camera.cameraInfo.exposureState.exposureCompensationRange
+        camera.cameraControl.setExposureCompensationIndex(index.coerceIn(range.lower, range.upper))
+    }
+
+    private fun flashMode(info: CameraInfo): Int =
+        if (flash && info.hasFlashUnit()) ImageCapture.FLASH_MODE_ON else ImageCapture.FLASH_MODE_OFF
 
     override fun showPreviewOn(surface: Preview.SurfaceProvider?) = preview.setSurfaceProvider(surface)
 

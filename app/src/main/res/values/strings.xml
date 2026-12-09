@@ -208,6 +208,8 @@
     <string name="camera_role_not_a_code">That is not a pairing code</string>
     <string name="camera_role_fit">Fit the whole Board inside the ring</string>
     <string name="camera_role_charger">Keep this phone on a charger.</string>
+    <string name="camera_role_flash">Flash for each Photo</string>
+    <string name="camera_role_flash_hint">Lights the Board while the Photo is taken. Helps with dark Darts in a dim room.</string>
     <string name="camera_role_unpair">Unpair</string>
     <string name="camera_role_unpair_title">Unpair this camera?</string>
     <string name="camera_role_unpair_body">It will stop answering your phone. To use it again, pair again.</string>

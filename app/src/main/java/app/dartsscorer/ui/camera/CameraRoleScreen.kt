@@ -115,6 +115,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.dartsscorer.R
+import app.dartsscorer.camera.BOARD_RING_OF_SHORTER_SIDE
+import app.dartsscorer.camera.CameraLight
 import app.dartsscorer.camera.DimSlot
 import app.dartsscorer.link.CameraLinkState
 import app.dartsscorer.theme.DarkAppTheme
@@ -122,6 +124,7 @@ import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.appViewModelExtras
 import app.dartsscorer.ui.common.NoticeBanner
 import app.dartsscorer.ui.common.OpenAppSettingsButton
+import app.dartsscorer.ui.common.SwitchRow
 import app.dartsscorer.ui.common.hasCameraPermission
 import app.dartsscorer.ui.common.isShortWindow
 import kotlinx.coroutines.delay
@@ -129,7 +132,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val CONTROL_PANE_WIDTH = 320.dp
-private const val RING_OF_SHORTER_SIDE = 0.8f
 private val CROSS = 16.dp
 private val FOCUS_OUTLINE = 2.dp
 private const val DIALOG_SETTLE_MILLIS = 1_500L
@@ -297,7 +299,7 @@ private fun BoardRing(
     val over = MaterialTheme.colorScheme.onSurface
     Canvas(modifier.clearAndSetSemantics {}) {
         val image = fitted(size, aspect)
-        val radius = minOf(image.width, image.height) * RING_OF_SHORTER_SIDE / 2
+        val radius = minOf(image.width, image.height) * BOARD_RING_OF_SHORTER_SIDE / 2
         drawRing(image.center, radius, under, 4.dp.toPx())
         drawRing(image.center, radius, over, 2.dp.toPx())
     }
@@ -371,7 +373,7 @@ private fun ControlPane(
             }
             Spacer(Modifier.height(Spacing.base))
             when (state.paired) {
-                true -> PairedBlock(viewModel::unpair, viewModel::inputActive, headingFocus)
+                true -> PairedBlock(state, viewModel, headingFocus)
                 false -> PairingBlock(state, viewModel, headingFocus)
                 null -> Unit
             }
@@ -380,6 +382,7 @@ private fun ControlPane(
                 Text(stringResource(R.string.camera_role_stop))
             }
             DebugCapture(viewModel::capture)
+            DebugExposure(state.bound, viewModel::exposure, viewModel::setExposureIndex)
             DebugCameraLink()
         }
     }
@@ -513,15 +516,15 @@ private fun PairingBlock(
 
 @Composable
 private fun PairedBlock(
-    onUnpair: () -> Unit,
-    holdAwake: (Boolean) -> Unit,
+    state: CameraRoleUiState,
+    viewModel: CameraRoleViewModel,
     headingFocus: FocusRequester,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     // The dialog is a window of its own, so touches in it never reach the screen's idle timer.
     DisposableEffect(confirming) {
-        if (confirming) holdAwake(true)
-        onDispose { if (confirming) holdAwake(false) }
+        if (confirming) viewModel.inputActive(true)
+        onDispose { if (confirming) viewModel.inputActive(false) }
     }
     Text(
         stringResource(R.string.camera_role_fit),
@@ -533,6 +536,16 @@ private fun PairedBlock(
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.padding(top = Spacing.hair),
     )
+    if (state.hasFlash) {
+        SwitchRow(
+            title = stringResource(R.string.camera_role_flash),
+            subtitle = stringResource(R.string.camera_role_flash_hint),
+            checked = state.light == CameraLight.EACH_PHOTO,
+            onChange = { viewModel.setLight(if (it) CameraLight.EACH_PHOTO else CameraLight.OFF) },
+            modifier = Modifier.padding(top = Spacing.tight),
+            horizontalPadding = 0.dp,
+        )
+    }
     TextButton(
         onClick = { confirming = true },
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -549,7 +562,7 @@ private fun PairedBlock(
                 TextButton(
                     onClick = {
                         confirming = false
-                        onUnpair()
+                        viewModel.unpair()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) {
