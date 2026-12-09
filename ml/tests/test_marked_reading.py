@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import math
 import os
 import unittest
 from collections import Counter
@@ -19,6 +20,10 @@ from darts_ml import locate as locate_module
 from darts_ml.locate import Located
 from darts_ml.marked_reading import NOTE, marked_visits, read_marked, three_darts
 from darts_ml.model import KeypointNet
+from darts_ml import whole_dart_train
+from darts_ml.whole_dart_data import ENTRY_STRIDE, REAR_STRIDE, Photo, frame
+from darts_ml.whole_dart_model import DART_CHANNELS, HEAT, OFFSETS, REAR, DartHeads
+from darts_ml.whole_dart_train import RunConfig, located_darts
 from synthetic import TemporaryData, board_image, camera, dart_mm
 
 SIZE = (480, 640)
@@ -192,6 +197,145 @@ class StepTest(unittest.TestCase):
         (run / "config.json").write_text(json.dumps({"size": 64, "batch": 2}))
         with mock.patch.dict(os.environ, {"DARTS_DATA": str(td.data.root)}), contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(main(["evaluate-marked", "--run", "r", "--device", "cpu"]), 2)
+
+
+class _Placed(torch.nn.Module):
+    """Whole-dart heads with a find at each (x, y, confidence), in input pixels, on every input."""
+
+    def __init__(self, finds=()) -> None:
+        super().__init__()
+        self.finds = list(finds)
+        self.inputs = 0
+
+    def forward(self, images: torch.Tensor) -> DartHeads:
+        n, _, h, w = images.shape
+        self.inputs += n
+        dart = torch.full((n, DART_CHANNELS, h // ENTRY_STRIDE, w // ENTRY_STRIDE), -30.0)
+        dart[:, REAR] = 0.0
+        dart[:, REAR.start + 1] = 1.0
+        for x, y, confidence in self.finds:
+            ix, iy = int(x // ENTRY_STRIDE), int(y // ENTRY_STRIDE)
+            dart[:, HEAT, iy, ix] = math.log(confidence / (1 - confidence))
+            dart[:, OFFSETS.start, iy, ix] = x / ENTRY_STRIDE - ix
+            dart[:, OFFSETS.start + 1, iy, ix] = y / ENTRY_STRIDE - iy
+        return DartHeads(dart, torch.zeros((n, 1, h // REAR_STRIDE, w // REAR_STRIDE)))
+
+
+WHOLE_SIZE = 256
+FAR_MM = (230.0, 230.0)
+
+
+class LocatedDartsTest(unittest.TestCase):
+    def setUp(self):
+        self.td = TemporaryData()
+        self.addCleanup(self.td.cleanup)
+        self.fixture = MarkedFixture(self.td)
+        m = self.fixture.to_image
+        self.fixture.visit("v", [dart("T20", m, read="T20"), dart("S5", m, read="S5"), dart("D16", m, read="D16")])
+        self.visits, _ = marked_visits(self.td.data)
+        self.board = Located(invert(m), entries=(PredictedEntry(1.0, 1.0),))
+        self.config = RunConfig("whole", size=WHOLE_SIZE, batch=2, workers=0)
+
+    def input_points(self, *mm):
+        matrix = frame(Photo("0", self.visits[0].photo, "marked", "test", to_board=self.board.to_board), SIZE,
+                       WHOLE_SIZE)
+        return project(matrix @ self.fixture.to_image, list(mm))
+
+    def test_the_finds_are_mapped_to_photo_pixels_and_kept_by_the_apps_rule(self):
+        tokens = ("T20", "S5", "D16", "S3")
+        points = self.input_points(*(dart_mm(t) for t in tokens), FAR_MM)
+        self.assertTrue(((points >= 0) & (points < WHOLE_SIZE)).all(), "every find is inside the input")
+        self.assertGreater(math.hypot(*FAR_MM), 1.8 * 170.0)
+        confidences = (0.9, 0.8, 0.45, 0.35, 0.95)
+        model = _Placed((x, y, c) for (x, y), c in zip(points, confidences, strict=True))
+        [located] = located_darts(model, "cpu", [self.visits[0].photo], [self.board], self.config)
+        np.testing.assert_array_equal(located.to_board, self.board.to_board)
+        expected = project(self.fixture.to_image, [dart_mm(t) for t in tokens[:3]])
+        np.testing.assert_allclose([(e.x, e.y) for e in located.entries], expected, atol=0.01)
+        self.assertEqual([e.low_confidence for e in located.entries], [False, False, True])
+        np.testing.assert_allclose([e.confidence for e in located.entries], confidences[:3], atol=1e-5)
+        self.assertEqual(read_marked(self.visits, [located]).exact, Share(1, 1))
+
+    def test_a_photo_with_no_board_is_not_framed_and_keeps_no_board(self):
+        model = _Placed()
+        self.assertEqual(located_darts(model, "cpu", [self.visits[0].photo], [Located(None)], self.config),
+                         [Located(None)])
+        self.assertEqual(model.inputs, 0)
+
+
+class WholeDartStepTest(unittest.TestCase):
+    def setUp(self):
+        self.td = TemporaryData()
+        self.addCleanup(self.td.cleanup)
+        self.fixture = MarkedFixture(self.td)
+        m = self.fixture.to_image
+        self.fixture.visit("v", [dart("T20", m, read="T20"), dart("S5", m, read="S5")])
+        self.visits, _ = marked_visits(self.td.data)
+        self.keypoint = self.run_folder("2026-11-21-tiny", {"size": 64, "batch": 2, "bf16": False,
+                                                            "channels_last": False})
+        torch.save({"model": KeypointNet().state_dict(), "epoch": 1}, self.keypoint / "best.pt")
+        self.whole = self.run_folder("2026-12-08-whole", {"name": "whole", "kind": whole_dart_train.KIND,
+                                                          "size": WHOLE_SIZE, "batch": 2, "bf16": False,
+                                                          "channels_last": False})
+        self.first = Located(invert(m))
+        self.both = Located(invert(camera(yaw_deg=8.0, pitch_deg=4.0, distance_mm=1050.0, focal_px=1500.0,
+                                          size=SIZE)),
+                            entries=tuple(PredictedEntry(float(x), float(y))
+                                          for x, y in project(m, [dart_mm("T20"), dart_mm("S1")])))
+
+    def run_folder(self, name, config):
+        folder = self.td.data.runs() / name
+        folder.mkdir(parents=True)
+        (folder / "config.json").write_text(json.dumps(config))
+        return folder
+
+    def evaluate(self, *extra, run=None):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {"DARTS_DATA": str(self.td.data.root)}), contextlib.redirect_stdout(out), \
+             contextlib.redirect_stderr(err), \
+             mock.patch.object(locate_module, "passes", lambda run, photos: ([self.first], [self.both])), \
+             mock.patch.object(whole_dart_train, "load_weights", lambda path, device: _Placed()):
+            code = main(["evaluate-marked", "--run", run or self.keypoint.name, "--device", "cpu", "--workers", "0",
+                         *extra])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_without_whole_dart_the_reading_is_the_shipped_models_alone_as_before(self):
+        code, out, _ = self.evaluate()
+        self.assertEqual(code, 0)
+        captures = self.td.data.phone_captures()
+        header = f"1 marked Visits from {captures}, 0 skipped; run {self.keypoint.name}, best.pt"
+        self.assertEqual(out, "\n".join([header, *read_marked(self.visits, [self.both]).lines(), NOTE]) + "\n")
+
+    def test_three_readings_and_the_last_frames_the_whole_dart_pass_on_the_first_passs_board(self):
+        framed, real = [], whole_dart_train.frame
+
+        def recording(photo, *rest):
+            framed.append(photo.to_board)
+            return real(photo, *rest)
+
+        with mock.patch.object(whole_dart_train, "frame", recording):
+            code, out, _ = self.evaluate("--whole-dart", self.whole.name)
+        self.assertEqual(code, 0)
+        headings = ["Shipped model, both passes:", "Whole-dart model, Board from both shipped passes:",
+                    "Whole-dart model, Board from the shipped first pass only:"]
+        self.assertEqual([line for line in out.splitlines() if line in headings], headings)
+        shipped = out.split(headings[0])[1].split(headings[1])[0]
+        self.assertIn("\n".join(f"  {line}" for line in read_marked(self.visits, [self.both]).lines()), shipped)
+        self.assertEqual(len(framed), 2)
+        np.testing.assert_array_equal(framed[0], self.both.to_board)
+        np.testing.assert_array_equal(framed[1], self.first.to_board)
+        self.assertIn(f"whole-dart run {self.whole.name}, best.pt", out)
+        self.assertTrue(out.rstrip().endswith(NOTE))
+
+    def test_a_whole_dart_run_as_the_board_finder_is_refused(self):
+        code, _, err = self.evaluate(run=self.whole.name)
+        self.assertEqual(code, 2)
+        self.assertIn("is a whole-dart run", err)
+
+    def test_a_keypoint_run_as_the_whole_dart_run_is_refused(self):
+        code, _, err = self.evaluate("--whole-dart", self.keypoint.name)
+        self.assertEqual(code, 2)
+        self.assertIn("is not a whole-dart run", err)
 
 
 if __name__ == "__main__":

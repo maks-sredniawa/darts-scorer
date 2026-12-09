@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import json
 import sys
@@ -16,9 +17,11 @@ from torchvision.ops import generalized_box_iou_loss
 
 from . import DartsMlError
 from .augment import warp
+from .decode import CONFIDENT, EntryRule
+from .evaluate import PredictedEntry
 from .homography import invert, project
 from .images import open_srgb
-from .locate import Speed
+from .locate import Located, Speed, refiltered
 from .paths import DataDir, run_config
 from .train import _focal, _rate, _save_weights, _state, commit, resolve_device, run_folder, use_tuned_kernels
 from .training_data import normalise
@@ -154,6 +157,22 @@ def found_in(model: torch.nn.Module, device: str, photos: list[Photo], config: R
                     index += 1
     finally:
         model.train(was_training)
+
+
+def located_darts(model: torch.nn.Module, device: str, photos: list[Path], boards: list[Located], config: RunConfig,
+                  threshold: float = THRESHOLD) -> list[Located]:
+    """Each found Board with its Entry points from this model, framed on that Board as in training and kept by the
+    app's rule; a Photo with no Board keeps none."""
+    framed = [Photo(str(i), path, "marked", "test", to_board=board.to_board)
+              for i, (path, board) in enumerate(zip(photos, boards, strict=True)) if board.found]
+    located = list(boards)
+    for photo, matrix, found in found_in(model, device, framed, config, threshold):
+        i = int(photo.id)
+        points = project(invert(matrix), [f.entry for f in found]) if found else []
+        entries = tuple(PredictedEntry(float(x), float(y), f.confidence < CONFIDENT, f.confidence)
+                        for f, (x, y) in zip(found, points, strict=True))
+        located[i] = refiltered(dataclasses.replace(boards[i], entries=entries), EntryRule(threshold=threshold))
+    return located
 
 
 def tallies(model: torch.nn.Module, device: str, photos: list[Photo], config: RunConfig) -> dict[str, Tally]:

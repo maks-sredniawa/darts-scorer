@@ -199,8 +199,12 @@ def _parser() -> argparse.ArgumentParser:
     marked = step("evaluate-marked", _evaluate_marked, "a run's reading of the owner's marked Visits under "
                   "$DARTS_DATA/phone-captures/, the real test set: read once a run is chosen, never to choose one",
                   capture_session=False)
-    marked.add_argument("--run", required=True, help="the run folder's name under $DARTS_DATA/runs/")
+    marked.add_argument("--run", required=True, help="the run folder's name under $DARTS_DATA/runs/; a keypoint run, "
+                        "which finds the Board")
     marked.add_argument("--weights", choices=WEIGHTS, default="best")
+    marked.add_argument("--whole-dart", help="a whole-dart run: also read its Darts on --run's Board, found by both "
+                        "passes and by the first pass alone")
+    marked.add_argument("--whole-dart-weights", choices=WEIGHTS, default="best")
     marked.add_argument("--device", choices=("auto", "gpu", "cpu"), default="auto")
     marked.add_argument("--workers", type=_non_negative, default=4)
     renders = steps.add_parser("renders", help="synthetic renders from darts-render, as training records",
@@ -764,12 +768,20 @@ def _pull_marked(args) -> int:
 
 
 def _evaluate_marked(args) -> int:
-    from .locate import Inference, Speed, locate
+    from .locate import Inference, Speed, locate, passes
     from .marked_reading import NOTE, marked_visits, read_marked
     from .train import load_weights, resolve_device, use_tuned_kernels
+    from .whole_dart_train import KIND as WHOLE_DART_KIND
 
     data = DataDir.from_environment()
     folder, config = run_config(data, args.run)
+    if config.get("kind") == WHOLE_DART_KIND:
+        raise DartsMlError(f"{args.run} is a whole-dart run; --run takes the keypoint run that finds the Board, "
+                           f"and --whole-dart the whole-dart run")
+    if args.whole_dart:
+        dart_folder, dart_config = run_config(data, args.whole_dart)
+        if dart_config.get("kind") != WHOLE_DART_KIND:
+            raise DartsMlError(f"{args.whole_dart} is not a whole-dart run")
     captures = data.phone_captures()
     visits, skipped = marked_visits(data)
     for name, reason in skipped:
@@ -782,11 +794,36 @@ def _evaluate_marked(args) -> int:
     speed = Speed(config["bf16"] and device == "cuda", config["channels_last"])
     model = load_weights(folder / f"{args.weights}.pt", device).to(memory_format=speed.memory)
     print(f"{len(visits)} marked Visits through {args.run} {args.weights}.pt ...", file=sys.stderr, flush=True)
-    located = locate(Inference(model, device, config["size"], config["batch"], args.workers, speed),
-                     [v.photo for v in visits])
-    print(f"{len(visits)} marked Visits from {captures}, {len(skipped)} skipped; run {args.run}, {args.weights}.pt")
-    print("\n".join(read_marked(visits, located).lines()))
-    print(NOTE)
+    inference = Inference(model, device, config["size"], config["batch"], args.workers, speed)
+    photos = [v.photo for v in visits]
+    header = f"{len(visits)} marked Visits from {captures}, {len(skipped)} skipped; run {args.run}, {args.weights}.pt"
+    if not args.whole_dart:
+        print(header)
+        print("\n".join(read_marked(visits, locate(inference, photos)).lines()))
+        print(NOTE)
+        return 0
+    from .whole_dart_train import RunConfig, load_weights as whole_dart_weights, located_darts
+
+    first, both = passes(inference, photos)
+    dart_run = RunConfig(dart_config.get("name", args.whole_dart), size=dart_config["size"],
+                         batch=dart_config["batch"], workers=args.workers,
+                         bf16=dart_config.get("bf16", False) and device == "cuda",
+                         channels_last=dart_config.get("channels_last", False))
+    dart_model = whole_dart_weights(dart_folder / f"{args.whole_dart_weights}.pt", device).to(
+        memory_format=dart_run.speed.memory)
+    print(f"{len(visits)} marked Visits through {args.whole_dart} {args.whole_dart_weights}.pt, on each Board ...",
+          file=sys.stderr, flush=True)
+    readings = [
+        ("Shipped model, both passes", both),
+        ("Whole-dart model, Board from both shipped passes", located_darts(dart_model, device, photos, both, dart_run)),
+        ("Whole-dart model, Board from the shipped first pass only",
+         located_darts(dart_model, device, photos, first, dart_run)),
+    ]
+    print(f"{header}; whole-dart run {args.whole_dart}, {args.whole_dart_weights}.pt")
+    for heading, located in readings:
+        print(f"\n{heading}:")
+        print("\n".join(f"  {line}" for line in read_marked(visits, located).lines()))
+    print(f"\n{NOTE}")
     return 0
 
 

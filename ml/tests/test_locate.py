@@ -2,6 +2,7 @@ import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import torch
@@ -11,13 +12,15 @@ from darts_ml.augment import letterbox
 from darts_ml.board import CALIBRATION_POINTS
 from darts_ml.cli import TUNE_THRESHOLDS, tune_floor
 from darts_ml.evaluate import Share
-from darts_ml.homography import project
+from darts_ml.homography import invert, project
 from darts_ml.decode import EntryRule
 from darts_ml.evaluate import PredictedEntry
 from darts_ml.model import BOARD_STRIDE, ENTRY_STRIDE, Heads
 from darts_ml.images import open_srgb, to_display_p3
-from darts_ml.locate import Inference, Located, _Framed, _logits, figures, located_from_targets, refiltered
-from darts_ml.training_data import Sample
+from darts_ml import locate as locate_module
+from darts_ml.locate import (Inference, Located, _Framed, _logit, _logits, figures, located_from_targets, locate,
+                             passes, refiltered)
+from darts_ml.training_data import Sample, framed_targets
 from synthetic import board_image, camera, dart_mm
 
 SIZE = 512
@@ -154,6 +157,36 @@ class ColourProfiledPhotoTest(unittest.TestCase):
             read = _Framed([(p3, matrix), (converted, matrix), (untagged, matrix)], SIZE)
             self.assertTrue(torch.equal(read[0], read[1]))
             self.assertFalse(torch.equal(read[0], read[2]), "the profile was ignored")
+
+
+class PassesTest(unittest.TestCase):
+    def test_the_first_pass_board_is_the_letterboxed_reads_and_the_second_is_what_locate_returns(self):
+        first_camera, second_camera = camera(yaw_deg=25.0, pitch_deg=10.0), camera(yaw_deg=20.0, pitch_deg=7.0)
+        reads = iter([sample_on(first_camera), sample_on(second_camera)] * 2)
+
+        def heads(run, items):
+            sample = next(reads)
+            for _, matrix in items:
+                made = framed_targets(sample, matrix, run.size)
+                yield Heads(np.concatenate([_logit(made.board_heat), made.board_offsets]),
+                            np.concatenate([_logit(made.entry_heat[None]), made.entry_offsets]))
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(locate_module, "_logits", heads):
+            photo = Path(folder, "p.jpg")
+            board_image(first_camera).save(photo)
+            run = Inference(torch.nn.Identity(), "cpu", SIZE, workers=0)
+            [first], [second] = passes(run, [photo])
+            [located] = locate(run, [photo])
+        np.testing.assert_allclose(project(invert(first.to_board), [(0.0, 0.0), (100.0, 0.0)]),
+                                   project(first_camera, [(0.0, 0.0), (100.0, 0.0)]), atol=0.05)
+        np.testing.assert_allclose(project(invert(second.to_board), [(0.0, 0.0), (100.0, 0.0)]),
+                                   project(second_camera, [(0.0, 0.0), (100.0, 0.0)]), atol=0.05)
+        np.testing.assert_array_equal(located.to_board, second.to_board)
+
+
+def sample_on(to_photo) -> Sample:
+    pixels = project(to_photo, [p.mm for p in CALIBRATION_POINTS])
+    return Sample(Path("unread.jpg"), tuple((c, float(x), float(y), 1.0) for c, (x, y) in enumerate(pixels)), ())
 
 
 if __name__ == "__main__":
