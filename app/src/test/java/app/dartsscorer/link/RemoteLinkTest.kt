@@ -43,4 +43,14 @@ class RemoteLinkTest {
         assertTrue(editWins(stored = null, incoming = 1))
         assertFalse(editWins(stored = null, incoming = 0))
     }
+
+    @Test
+    fun `a Remote says Hub not found sooner than a camera's phone says Camera not found`() {
+        val silent = RemoteLink.NOT_FOUND_MILLIS + 1
+        assertEquals(
+            PlayerLinkState.NOT_FOUND,
+            PlayerLinkState.LOOKING.after(Answer.UNREACHABLE, silent, RemoteLink.NOT_FOUND_MILLIS),
+        )
+        assertEquals(PlayerLinkState.LOOKING, PlayerLinkState.LOOKING.after(Answer.UNREACHABLE, silent))
+    }
 }
