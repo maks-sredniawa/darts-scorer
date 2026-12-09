@@ -87,7 +87,8 @@ object Correction {
 
     /**
      * [keypad]'s Score committed: a new Dart takes the lowest free number, or a filled Miss's place when
-     * none is free; a changed one moves to its
+     * none is free, and sits on the tap with its ring while the Score is the bed under the tap; a
+     * changed one, or a new one given another bed, moves to its
      * bed's centre, or stays where it was or was tapped when it is a Miss, and is drawn as a badge
      * alone; the same Score only confirms it. Either way it is no longer unsure. Unchanged when
      * nothing is picked.
@@ -106,7 +107,13 @@ object Correction {
                 existing == null -> {
                     if (!canPlace(darts)) return darts
                     val number = freeNumbers(darts).firstOrNull() ?: darts.last { it.filled }.number
-                    ShownDart(number, placed, score, corrected = true)
+                    val tap = keypad.near?.takeIf { score.ring != Ring.MISS && Board.score(it) == score }
+                    val atTap = toBoard?.let { board -> tap?.let(board.inverse()::project) }
+                    if (atTap != null) {
+                        ShownDart(number, atTap, score, corrected = true, moved = true)
+                    } else {
+                        ShownDart(number, placed, score, corrected = true)
+                    }
                 }
                 existing.score == score -> existing.copy(unsure = false, filled = false)
                 else ->

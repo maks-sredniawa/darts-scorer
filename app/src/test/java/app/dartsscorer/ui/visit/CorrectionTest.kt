@@ -85,6 +85,26 @@ class CorrectionTest {
         assertNull(noTap.single().at)
     }
 
+    @Test
+    fun `a Dart added by a tap on its bed sits on the tap with a ring`() {
+        val tapped = Point(400.0 + 2 * 60.0, 400.0 - 2 * 3.0)
+        val keypad = Correction.openAt(tapped, BOARD)
+        val added = Correction.commit(emptyList(), keypad, BOARD).single()
+        assertNear(tapped, added.at!!)
+        assertEquals(Score(Ring.SINGLE, 6), added.score)
+        assertTrue(added.moved)
+        assertTrue(added.corrected)
+    }
+
+    @Test
+    fun `a Dart added by a tap but given another bed goes to that bed's centre as a badge alone`() {
+        val tapped = Point(400.0 + 2 * 60.0, 400.0 - 2 * 3.0)
+        val added = Correction.commit(emptyList(), Correction.openAt(tapped, BOARD).withNumber(20), BOARD).single()
+        assertEquals(Score(Ring.SINGLE, 20), added.score)
+        assertFalse(added.moved)
+        assertEquals(Score(Ring.SINGLE, 20), Board.score(BOARD.project(added.at!!)))
+    }
+
     private fun assertNear(
         expected: Point,
         actual: Point,

@@ -235,18 +235,19 @@ Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę
 
 ### 0.5.0 — each Dart's Score on the Photo
 
-The marker's badge reads *1 · T20*, and a dragged Dart no longer snaps back to the app's point. 0.4.0
+The marker's badge reads *1 · T20*, a dragged Dart no longer snaps back to the app's point, and a
+Dart added by a tap sits on the tap. 0.4.0
 went no further than the internal track, so its news stays in the note, shortened to fit: the camera
 permission line goes, since only a player who taps *Take a Photo* meets it, and the ask explains itself.
 
-**English** — 379/500:
+**English** — 398/500:
 
 ```
-Darts are found far more reliably: each is found whole, tip to flight. On the photo, each dart now shows its score beside its number, and a dart you drag stays exactly where you drop it. New in Settings: Mounted camera. Pair a spare phone on a stand by the board, then tap Take with the mounted camera after a visit; the photo goes only to your phone, encrypted, over your Wi-Fi.
+Darts are found far more reliably: each is found whole, tip to flight. On the photo, each dart now shows its score beside its number, and a dart you drag, or add with a tap, stays exactly where you put it. New in Settings: Mounted camera. Pair a spare phone on a stand by the board, then tap Take with the mounted camera after a visit; the photo goes only to your phone, encrypted, over your Wi-Fi.
 ```
 
-**Polish** — 423/500:
+**Polish** — 447/500:
 
 ```
-Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę. Na zdjęciu przy numerze rzutki widać teraz jej wynik, a przeciągnięta rzutka zostaje dokładnie tam, gdzie ją puścisz. Nowość w Ustawieniach: Aparat przy tarczy. Sparuj zapasowy telefon na statywie przy tarczy i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy; zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
+Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę. Na zdjęciu przy numerze rzutki widać teraz jej wynik, a rzutka przeciągnięta lub dodana stuknięciem zostaje dokładnie tam, gdzie ją położysz. Nowość w Ustawieniach: Aparat przy tarczy. Sparuj zapasowy telefon na statywie przy tarczy i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy; zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
 ```

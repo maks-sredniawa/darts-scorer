@@ -331,7 +331,10 @@ The design brief behind D3 was taken on 2026-11-20; its wireframes go into the c
   least 48 dp.
 - **Adding a Dart:** *Add a Dart* while fewer than three are shown, or a tap on an empty spot of the
   Photo while fewer than three are shown or a filled Miss remains to take over, which preselects the
-  bed under the finger through the homography.
+  bed under the finger through the homography. Committed with that bed, the Dart sits on the tap as
+  a solid ring with its badge beside it, like a dragged one (2026-12-09, owner: until then it went to
+  the bed's centre as a badge alone, away from where the Dart was); given another bed on the keypad,
+  it goes to that bed's centre as a badge alone, since the tap no longer scores as chosen.
 - **Removing a Dart:** *Remove Dart* in the sheet, with *Undo*. It is not *Miss*: a Miss is a thrown
   Dart that scored 0, a removed one was never there.
 - **Fewer than three found** is made up to three with Misses (2026-11-22; until then it was shown
