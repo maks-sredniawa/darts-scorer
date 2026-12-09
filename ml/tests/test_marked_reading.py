@@ -134,6 +134,25 @@ class ReadMarkedTest(unittest.TestCase):
         self.assertEqual(reading.app_found, Share(2, 3))
         self.assertTrue(any("exactly right 1/3" in line for line in reading.lines()))
 
+    def test_a_dart_the_owner_tapped_in_is_kept_apart_from_one_the_owner_dragged(self):
+        m = self.fixture.to_image
+        self.fixture.visit("4-tapped", [dart("T20", m, read="T19", moved=True, corrected=True),
+                                        dart("S5", m, moved=True, corrected=True)])
+        visits, _ = marked_visits(self.td.data)
+        visit = next(v for v in visits if v.name == "4-tapped")
+        self.assertEqual((len(visit.placed), len(visit.accepted), len(visit.tapped)), (1, 0, 1))
+        x20, y20 = dart_mm("T20")
+        x5, y5 = dart_mm("S5")
+        located = Located(invert(m), entries=tuple(
+            PredictedEntry(float(x), float(y)) for x, y in project(m, [(x20 + 1.0, y20), (x5, y5 + 3.0)])))
+        reading = read_marked([visit], [located])
+        self.assertEqual(reading.placed.count, 1)
+        self.assertAlmostEqual(reading.placed.median_mm, 1.0, places=3)
+        self.assertEqual(reading.tapped.count, 1)
+        self.assertAlmostEqual(reading.tapped.median_mm, 3.0, places=3)
+        self.assertIsNone(reading.accepted)
+        self.assertTrue(any("tapped a Dart the app missed: median 3.00 mm" in line for line in reading.lines()))
+
 
 class ThreeDartsTest(unittest.TestCase):
     def test_a_visit_is_made_up_to_three_with_misses_so_an_explicit_miss_and_an_unfound_dart_agree(self):

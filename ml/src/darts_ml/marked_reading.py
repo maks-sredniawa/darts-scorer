@@ -32,6 +32,7 @@ class MarkedVisit:
     truth: tuple[Score, ...]
     placed: tuple[tuple[float, float], ...]
     accepted: tuple[tuple[float, float], ...]
+    tapped: tuple[tuple[float, float], ...]
     app_found: bool
     app_read: tuple[Score, ...]
 
@@ -62,18 +63,18 @@ def _visit(path: Path) -> MarkedVisit:
     if not photo.is_file():
         raise FileNotFoundError(f"its Photo {name} is missing")
     _check_pixels(photo, (int(record["width"]), int(record["height"])))
-    placed, accepted = [], []
+    placed, accepted, tapped = [], [], []
     for dart in record["darts"]:
         if dart["at"] is None:
             continue
         point = (float(dart["at"]["x"]), float(dart["at"]["y"]))
         if dart["moved"]:
-            placed.append(point)
+            (placed if dart["read"] else tapped).append(point)
         elif not dart["corrected"]:
             accepted.append(point)
     read = [d["read"] for d in record["darts"] if d["read"]] + [r["read"] for r in record["removed"]]
     return MarkedVisit(path.stem, photo, tuple(Score.parse(d["score"]) for d in record["darts"]), tuple(placed),
-                       tuple(accepted), bool(record["boardFound"]), tuple(Score.parse(r["score"]) for r in read))
+                       tuple(accepted), tuple(tapped), bool(record["boardFound"]), tuple(Score.parse(r["score"]) for r in read))
 
 
 class _Unusable(Exception):
@@ -103,6 +104,8 @@ class MarkedReading:
     placed_unmatched: int
     accepted: Spread | None
     accepted_unmatched: int
+    tapped: Spread | None
+    tapped_unmatched: int
     app_found: Share
     app_exact: Share
     app_darts_right: Share
@@ -117,12 +120,15 @@ class MarkedReading:
             f"Visits scored exactly right {self.exact}; Darts right {self.darts_right}",
             f"Entry point from the owner's, where the owner moved the Dart: {spread(self.placed, self.placed_unmatched)}",
             f"Entry point from the owner's, where the owner kept the app's: {spread(self.accepted, self.accepted_unmatched)}",
+            f"Entry point from the owner's, where the owner tapped a Dart the app missed: "
+            f"{spread(self.tapped, self.tapped_unmatched)}",
             f"The app's own reading, as kept on the phone: Board found {self.app_found}; exactly right "
             f"{self.app_exact}; Darts right {self.app_darts_right}",
         ]
 
 
 VISIT_DARTS = 3
+_OWNER_KINDS = ("placed", "accepted", "tapped")
 
 
 def three_darts(scores) -> Counter:
@@ -134,7 +140,7 @@ def three_darts(scores) -> Counter:
 
 def read_marked(visits: list[MarkedVisit], located: list[Located]) -> MarkedReading:
     tally = Counter()
-    placed, accepted = [], []
+    errors_by_kind = {kind: [] for kind in _OWNER_KINDS}
     for visit, guess in zip(visits, located, strict=True):
         truth = three_darts(visit.truth)
         app = three_darts(visit.app_read)
@@ -142,34 +148,35 @@ def read_marked(visits: list[MarkedVisit], located: list[Located]) -> MarkedRead
         tally["app found"] += visit.app_found
         tally["app exact"] += app == truth
         tally["app right"] += sum((app & truth).values())
+        owned = [(kind, point) for kind in _OWNER_KINDS for point in getattr(visit, kind)]
         if not guess.found:
-            tally["placed unmatched"] += len(visit.placed)
-            tally["accepted unmatched"] += len(visit.accepted)
+            for kind, _ in owned:
+                tally[f"{kind} unmatched"] += 1
             continue
         guess_mm = project(guess.to_board, [(e.x, e.y) for e in guess.entries]) if guess.entries else np.empty((0, 2))
         given = three_darts(score(*mm) for mm in guess_mm)
         tally["found"] += 1
         tally["exact"] += given == truth
         tally["right"] += sum((given & truth).values())
-        owner = list(visit.placed) + list(visit.accepted)
-        owner_mm = project(guess.to_board, owner) if owner else np.empty((0, 2))
+        owner_mm = project(guess.to_board, [p for _, p in owned]) if owned else np.empty((0, 2))
         pairs = matched_pairs(owner_mm, guess_mm, within=math.inf)
         errors = {i: distance for i, _, distance in pairs}
-        for i in range(len(owner)):
-            is_placed = i < len(visit.placed)
+        for i, (kind, _) in enumerate(owned):
             if i in errors:
-                (placed if is_placed else accepted).append(errors[i])
+                errors_by_kind[kind].append(errors[i])
             else:
-                tally["placed unmatched" if is_placed else "accepted unmatched"] += 1
+                tally[f"{kind} unmatched"] += 1
     visits_total = len(visits)
     return MarkedReading(
         found=Share(tally["found"], visits_total),
         exact=Share(tally["exact"], visits_total),
         darts_right=Share(tally["right"], tally["darts"]),
-        placed=Spread.of(placed),
+        placed=Spread.of(errors_by_kind["placed"]),
         placed_unmatched=tally["placed unmatched"],
-        accepted=Spread.of(accepted),
+        accepted=Spread.of(errors_by_kind["accepted"]),
         accepted_unmatched=tally["accepted unmatched"],
+        tapped=Spread.of(errors_by_kind["tapped"]),
+        tapped_unmatched=tally["tapped unmatched"],
         app_found=Share(tally["app found"], visits_total),
         app_exact=Share(tally["app exact"], visits_total),
         app_darts_right=Share(tally["app right"], tally["darts"]),
