@@ -132,6 +132,10 @@ carries the Mounted camera to the testers.
       stand's positions, read on the finished app after D (R1, D11). Needs no Darts thrown.
 - [ ] **R8**, the Darts half of the bar from the mount, once the owner can throw again: the phase
       closes on it.
+- [ ] **R9**, the light at capture (2026-12-09): the same Visits shot as today, with ring metering,
+      with metering and the flash, and with metering at EV +2/3 and +1 1/3, at 1 m and 3 m in evening
+      light, black-tipped Darts in black segments. It decides whether ring metering stays, whether
+      *Flash for each Photo* turns on by default, and whether an EV value is baked in.
 
 ## Before the first upload
 

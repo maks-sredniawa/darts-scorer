@@ -216,6 +216,23 @@ rectilinear, and most phones already correct what is left in their still pipelin
 - Nothing is straightened on the Player's phone. Whether that is enough is a reading, not an
   assumption: the Board's fit error on the Mounted camera's Photos against the bar's Board half
   (`phase-G.md`, checkpoint A).
+- *Amended 2026-12-09, the owner approving a design review (`phase-G.md` §3, R9):* **the light at
+  capture.** A camera left to itself meters the whole frame and focuses wherever it likes, and a dark
+  room or a bright wall behind the Board leaves black-tipped Darts in black segments unreadable.
+  - **Focus and exposure are locked on the Board ring**, automatically and with no control: at bind,
+    on a turn of the display and after each capture, one region at the ring's centre and the ring's
+    size, for both AF and AE, with auto-cancel off so it holds between Visits. A camera that cannot
+    (a fixed-focus one) fails the request, which is logged and ignored.
+  - **Flash for each Photo**, a switch on the camera screen, off by default and shown only on a
+    camera with a flash: one flash fired by the capture itself (`ImageCapture`'s flash mode `ON`),
+    never the torch. It fires with the screen dimmed too, since the flash is on the back and the
+    dimming is the screen's.
+  - **Stored on the Mounted camera, in the store of decision 4**, by enum name beside the role, not in
+    the app's preferences: it describes this phone's flash and where it is mounted, and a backup
+    must not carry it to another phone. No new permission or `uses-feature`: the flash is part of
+    `CAMERA`.
+  - Exposure compensation is a debug-build stepper only, for R9; a value is baked in only if R9
+    finds one better than none.
 
 ### 8. When the link drops
 
@@ -386,6 +403,16 @@ Player's phone is the one the player already holds.
 **The lens:** straightening on the Player's phone from a calibration of each camera (a checkerboard,
 or the Board's own rings). Real work, for a distortion the phone's own pipeline mostly removes; it
 waits for a reading that asks for it.
+
+**The light at capture** (2026-12-09):
+
+- **The torch, on while the camera screen is open.** Lights the preview for aiming too, but an LED
+  held on for hours heats a phone that already sits on a charger with its camera bound, and drains
+  one that does not. The flash fires only for the Photo.
+- **The control on the Player's phone**, beside *Take with the mounted camera*. The player would not
+  walk to the stand to change it, but the Player's phone cannot ask the camera for a flash without a
+  new frame in the link's protocol, which is `LINK_VERSION` 2 and an update on both phones. The
+  switch lives on the camera screen, where the stand is set up.
 
 **The role:**
 

@@ -311,6 +311,20 @@ and is always used (the emulator's virtual scene reports 104°). A camera smalle
 never upscaled, so the emulators' virtual scene sends 1280 px on the long edge (960×1280 on
 `urgent-api26` and `pixel-api36`), and `pixel-api36`'s emulated camera 1856 px.
 
+*Amended 2026-12-09, the owner approving a design review (ADR-0009, decision 7's amendment):* **focus
+and exposure are locked on the Board ring**, with no control for them. At bind, on a turn of the
+display, and again after each capture, the camera asks `startFocusAndMetering` for one region at the
+ring's centre, the ring's size (`SurfaceOrientedMeteringPointFactory(1f, 1f)`, AF and AE,
+`disableAutoCancel()`); a camera that cannot focus or meter there, a fixed-focus one included, logs it
+and goes on as before. Once paired, the paired block gains **Flash for each Photo** (*Lights the Board
+while the Photo is taken. Helps with dark Darts in a dim room.*), off by default and shown only when
+the camera has a flash: `ImageCapture`'s flash mode `ON` for each Photo, never the torch. It fires
+with the screen dimmed, since the flash is on the back. The choice is stored by enum name
+(`CameraLight`, `OFF` or `EACH_PHOTO`) in the pairing store beside the role, not in the app's
+preferences, because it belongs to this phone's flash and mount and must not come back on another
+phone from a backup. The debug build adds an exposure compensation stepper (`DebugExposure`, clamped
+to the camera's range) for R9; the release build has none.
+
 **The handheld path (D5).** The first *Take a Photo* on any phone asks for `CAMERA` with a
 line of rationale; granted, `TakePicture` runs as today; denied, a *Camera not allowed* banner says so
 with a way to the system settings, and the Picker stays. Phase 1's *No camera app* banner stays beside
@@ -338,6 +352,12 @@ as replaced by it once B ships.
   *Paste a pairing code* field are each reachable by swiping and read by their labels; a scanned QR
   and a pasted code are each accepted (in B, the payload parsed and the pin stored, read in
   `adb logcat`), and a pasted wrong code is announced as *That is not a pairing code*.
+- *Added 2026-12-09:* on an emulator, whose cameras have no flash, the paired block shows no *Flash
+  for each Photo*; on a phone with a flash it shows, off, and on it a Photo is taken with the flash,
+  dimmed or not. `adb logcat` under the camera's tag shows the bind's *flash present* or *none*, and
+  a ring lock or its refusal at bind and after each capture.
+- *Added 2026-12-09:* `aab-permissions.py` on a `bundleRelease` finds no new permission and no flash
+  `uses-feature`.
 
 ## 4. The link and pairing (C)
 
@@ -605,7 +625,12 @@ ignores a second tap, so TalkBack's focus never sits on a control that has just 
   breaks are trimmed, and a QR and its text give the same payload. Fails toward pairing with garbage.
 - **`PairingStoreTest`**: the pairing store's file is under `noBackupFilesDir`, never under `filesDir`,
   whose `datastore/` both backup rule files include whole. Fails toward a restored phone coming back
-  in the camera role with stale pins. `BackupRulesTest` stays unchanged.
+  in the camera role with stale pins. `BackupRulesTest` stays unchanged. *Added 2026-12-09:* the
+  camera's light is stored by enum name, defaults to off, and reads an unknown name as off.
+- **`CameraRoleViewModelTest`**, *added 2026-12-09*: *Flash for each Photo* shows only once a camera
+  with a flash is bound, the stored choice reaches the camera, and focus and exposure are locked on
+  the ring at bind, after each capture (a failed one too) and on a turn, never on a display change
+  that is not one.
 
 ## Documents this phase amends
 
@@ -659,3 +684,4 @@ only for readings that are not about the battery.
 | R6 | The link through the Player's phone's own hotspot, no router | by hand, a capture scored | |
 | R7 | The tip with `transport-backend-cct` excluded: prices and the purchase sheet, on the internal-track build | by hand on the owner's phone | |
 | R8 | The Darts half of the bar from the mount position, when the owner can throw again | `darts-ml predict` and `evaluate` on Visits taken with the Mounted camera | |
+| R9 | The light at capture (§3, *Amended 2026-12-09*): the same Visits shot five ways, as before this change (a build from before it), with ring metering, with ring metering and *Flash for each Photo*, and with ring metering at EV +2/3 and at +1 1/3 (the debug stepper), at 1 m and at 3 m in evening light, black-tipped Darts in black segments. **Verdicts now:** ring metering ships if it finds no fewer Darts than before it, and is reverted otherwise; the flash turns on by default only if it finds more Darts at 3 m; an EV value is baked in only if it beats +0 | one `darts-ml mounted-session` per distance and way, then `predict` and `evaluate --session` on each | |
