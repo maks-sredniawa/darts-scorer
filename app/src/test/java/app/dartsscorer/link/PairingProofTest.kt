@@ -55,4 +55,31 @@ class PairingProofTest {
         assertTrue(Regex("[0-9A-F]{32}").matches(freshToken()))
         assertFalse(freshNonce().contentEquals(freshNonce()))
     }
+
+    private val hub = "AB".repeat(32)
+    private val remote = "CD".repeat(32)
+    private val remoteProof = remoteProof(token, nonce, hub, remote)
+
+    @Test
+    fun `a Remote's proof over the session's fingerprints and nonce under the token holds`() {
+        assertTrue(remoteProofHolds(remoteProof, token, nonce, hub, remote))
+    }
+
+    @Test
+    fun `a Remote's proof under the wrong token, over swapped or other fingerprints, or replayed is refused`() {
+        val stranger = remoteProof("FEDCBA9876543210FEDCBA9876543210", nonce, hub, remote)
+        assertFalse(remoteProofHolds(stranger, token, nonce, hub, remote))
+        assertFalse(remoteProofHolds(remoteProof(token, nonce, remote, hub), token, nonce, hub, remote))
+        assertFalse(remoteProofHolds(remoteProof, token, nonce, "EF".repeat(32), remote))
+        assertFalse(remoteProofHolds(remoteProof, token, nonce, hub, "EF".repeat(32)))
+        val next = ByteArray(NONCE_BYTES) { (it + 1).toByte() }
+        assertFalse(remoteProofHolds(remoteProof, token, next, hub, remote))
+    }
+
+    @Test
+    fun `a camera's proof is never a Remote's, nor the other way round`() {
+        val cameraProof = pairingProof(token, nonce, hub, remote)
+        assertFalse(remoteProofHolds(cameraProof, token, nonce, hub, remote))
+        assertFalse(proofHolds(remoteProof, token, nonce, hub, remote))
+    }
 }

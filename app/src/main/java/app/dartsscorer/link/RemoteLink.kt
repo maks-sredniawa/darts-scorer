@@ -1,0 +1,344 @@
+package app.dartsscorer.link
+
+import android.os.SystemClock
+import android.util.Log
+import app.dartsscorer.camera.PairingPayload
+import app.dartsscorer.camera.PhoneRole
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * The Hub's first frame to a Remote in connected mode: a `HELLO` at a version both run, or a refusal.
+ * A `HELLO` carrying a nonce means the Hub does not know this Remote and offers pairing, which in
+ * connected mode is the same as [Frame.NotPaired]: *Pair again*.
+ */
+internal fun hubAnswerOf(reply: Frame?): Answer {
+    val version = reply?.helloVersion
+    return when {
+        reply == Frame.NotPaired -> Answer.REFUSED
+        version == null -> Answer.UNREACHABLE
+        linkVersion(LINK_VERSION, version, REMOTE_LINK_FLOOR) !is LinkVersion.Run -> Answer.OUTDATED
+        reply is Frame.Hello && reply.nonce != null -> Answer.REFUSED
+        else -> Answer.GREETED
+    }
+}
+
+/** What one pairing attempt at a Hub came to. */
+enum class RemotePairing {
+    PAIRED,
+    REFUSED,
+    OUTDATED,
+    UNREACHABLE,
+}
+
+/**
+ * The Remote's end of the Remote link (ADR-0010, decisions 3, 5, 6 and 9): pairs with the Hub whose
+ * code it was given, then connects to the pinned Hub while the Visit screen is open, pings it every
+ * 5 s, and asks it to take or read a Photo. The Player's phone's dialing, reused.
+ */
+class RemoteLink(
+    private val identity: suspend () -> LinkIdentity,
+    finder: LinkFinder,
+    private val appVersion: String,
+    debugTarget: StateFlow<InetSocketAddress?>,
+    acceptsLoopback: Boolean,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
+) {
+    private val dialer = LinkDialer(finder, debugTarget, acceptsLoopback)
+    private val turns = Turns()
+    private val mutableState = MutableStateFlow(PlayerLinkState.LOOKING)
+    val state: StateFlow<PlayerLinkState> = mutableState.asStateFlow()
+
+    private val mutableStatus = MutableStateFlow<Frame.Status?>(null)
+
+    /** The Hub's last `STATUS`, null while not connected. */
+    val status: StateFlow<Frame.Status?> = mutableStatus.asStateFlow()
+
+    private val mutableVersion = MutableStateFlow<LinkVersion?>(null)
+
+    /** Which phone to update when the state is *Outdated*. */
+    val version: StateFlow<LinkVersion?> = mutableVersion.asStateFlow()
+
+    @Volatile private var session: LinkSession? = null
+    private val pending = ConcurrentHashMap<Int, CompletableDeferred<Frame>>()
+    private val requestIds = AtomicInteger()
+
+    /** The last Hub that greeted, tried first next time, before NSD has found anything. */
+    @Volatile private var lastGood: LinkTarget? = null
+
+    /** The latest correction not yet acknowledged; sent again when the link comes back. */
+    @Volatile private var unacked: Frame.VisitEdit? = null
+
+    /** Pairing mode: proves [payload]'s token to the Hub it names, until one answers or the caller gives up. */
+    suspend fun pair(payload: PairingPayload): RemotePairing =
+        turns.exclusively {
+            val me = identity()
+            mutableState.value = PlayerLinkState.LOOKING
+            val advertised = dialer.advertised().stateIn(this)
+            Log.i(LINK_TAG, "Pairing as a remote, ${me.fingerprint}, with the hub ${payload.fingerprint}")
+            try {
+                var outcome: RemotePairing? = null
+                while (outcome == null) {
+                    val targets = dialer.targets(advertised.value).filter { it.mayBe(payload.fingerprint) }
+                    val outcomes = race(targets, { pairWith(me, payload, it) }, { it != RemotePairing.UNREACHABLE })
+                    outcome = outcomes.minOrNull()?.takeIf { it != RemotePairing.UNREACHABLE }
+                    if (outcome == null) delay(PlayerLink.RETRY_MILLIS)
+                }
+                outcome
+            } finally {
+                coroutineContext.cancelChildren()
+            }
+        }
+
+    private suspend fun pairWith(
+        me: LinkIdentity,
+        payload: PairingPayload,
+        target: LinkTarget,
+    ): RemotePairing {
+        val tls = linkTlsContext(me, trusts = { it == payload.fingerprint })
+        val opened =
+            try {
+                dialer.open(target, tls, remoteHello(PhoneRole.REMOTE, appVersion))
+            } catch (e: IOException) {
+                Log.i(LINK_TAG, "The hub ${target.label} not reachable for pairing: $e")
+                return RemotePairing.UNREACHABLE
+            }
+        val session = opened.session
+        try {
+            val reply = opened.reply
+            val version = reply.helloVersion
+            if (version != null) {
+                val rule = linkVersion(LINK_VERSION, version, REMOTE_LINK_FLOOR)
+                if (rule !is LinkVersion.Run) {
+                    mutableVersion.value = rule
+                    mutableState.value = PlayerLinkState.OUTDATED
+                    return RemotePairing.OUTDATED
+                }
+            }
+            val nonce = (reply as? Frame.Hello)?.nonce
+            if (reply !is Frame.Hello) {
+                Log.i(LINK_TAG, "The hub ${target.label} has not taken this code: ${reply.describe()}")
+                return RemotePairing.REFUSED
+            }
+            if (nonce == null) return RemotePairing.PAIRED
+            val proof = remoteProof(payload.token, nonce, session.peerFingerprint, me.fingerprint)
+            val answer =
+                withContext(Dispatchers.IO) {
+                    session.within(GREETING_MILLIS) {
+                        session.send(remoteHello(PhoneRole.REMOTE, appVersion, proof = proof))
+                        session.read(MAX_HELLO_BYTES)
+                    }
+                }
+            return if (answer is Frame.Hello) {
+                Log.i(LINK_TAG, "The hub ${target.label} took the proof: paired")
+                RemotePairing.PAIRED
+            } else {
+                Log.w(LINK_TAG, "The hub ${target.label} refused the proof")
+                RemotePairing.REFUSED
+            }
+        } catch (e: IOException) {
+            Log.i(LINK_TAG, "Pairing with the hub ${target.label} dropped: $e")
+            return RemotePairing.UNREACHABLE
+        } finally {
+            session.close()
+        }
+    }
+
+    /** Connected mode: keeps the link to the Hub pinned as [pin] up until cancelled. */
+    suspend fun run(pin: String): Unit =
+        turns.exclusively {
+            val me = identity()
+            val advertised = dialer.advertised().stateIn(this)
+            var heardAt = clock()
+            mutableState.value = PlayerLinkState.LOOKING
+            Log.i(LINK_TAG, "Looking for the hub $pin")
+            try {
+                while (true) {
+                    val found = dialer.targets(advertised.value).filter { it.mayBe(pin) }
+                    val remembered = lastGood?.takeIf { last -> found.none { it.label == last.label } }
+                    val attempts =
+                        race(
+                            listOfNotNull(remembered) + found,
+                            { greet(me, pin, it) },
+                            wins = { it.answer == Answer.GREETED },
+                            discard = { it.session?.close() },
+                        )
+                    val answer = attempts.minOfOrNull { it.answer } ?: Answer.UNREACHABLE
+                    attempts.firstOrNull { it.session != null }?.let { attempt ->
+                        lastGood = attempt.target
+                        stayConnected(attempt.session!!)
+                    }
+                    if (answer != Answer.UNREACHABLE) heardAt = clock()
+                    mutableState.value = mutableState.value.after(answer, clock() - heardAt)
+                    val seen = advertised.value
+                    withTimeoutOrNull(PlayerLink.RETRY_MILLIS) { advertised.first { it != seen && it.isNotEmpty() } }
+                }
+            } finally {
+                mutableState.value = PlayerLinkState.LOOKING
+            }
+        }
+
+    private class Attempt(
+        val answer: Answer,
+        val target: LinkTarget,
+        val session: LinkSession? = null,
+    )
+
+    private fun LinkTarget.mayBe(pin: String): Boolean =
+        fingerprintPrefix == null || fingerprintPrefix == pin.fingerprintPrefix()
+
+    private suspend fun greet(
+        me: LinkIdentity,
+        pin: String,
+        target: LinkTarget,
+    ): Attempt {
+        val opened =
+            try {
+                dialer.open(
+                    target,
+                    linkTlsContext(me, trusts = { it == pin }),
+                    remoteHello(PhoneRole.REMOTE, appVersion),
+                )
+            } catch (e: IOException) {
+                Log.i(LINK_TAG, "The hub ${target.label} unreachable: $e")
+                null
+            }
+        val answer = hubAnswerOf(opened?.reply)
+        if (answer == Answer.GREETED) return Attempt(answer, target, opened?.session)
+        when (answer) {
+            Answer.REFUSED -> Log.w(LINK_TAG, "The paired hub says it is no longer paired with this remote")
+            Answer.OUTDATED -> {
+                val version = opened?.reply?.helloVersion ?: 0
+                mutableVersion.value = linkVersion(LINK_VERSION, version, REMOTE_LINK_FLOOR)
+                Log.w(LINK_TAG, "The hub speaks link version $version, this remote $LINK_VERSION")
+            }
+            else -> Unit
+        }
+        opened?.session?.close()
+        return Attempt(answer, target)
+    }
+
+    private suspend fun stayConnected(session: LinkSession) {
+        Log.i(LINK_TAG, "Connected to the hub at ${session.peerAddress}, ${session.protocol}")
+        mutableVersion.value = null
+        mutableState.value = PlayerLinkState.CONNECTED
+        try {
+            session.useCancellably { hold(it) }
+        } catch (e: IOException) {
+            Log.i(LINK_TAG, "The hub link dropped: $e")
+        } finally {
+            session.close()
+            mutableStatus.value = null
+        }
+    }
+
+    private suspend fun CoroutineScope.hold(session: LinkSession) {
+        this@RemoteLink.session = session
+        var lastPong = clock()
+        unacked?.let { session.send(it) }
+        val pinger =
+            launch {
+                while (true) {
+                    delay(PlayerLink.PING_MILLIS)
+                    if (clock() - lastPong > PlayerLink.PING_MILLIS * PlayerLink.MISSED_PINGS) {
+                        Log.w(LINK_TAG, "${PlayerLink.MISSED_PINGS} pings missed: the hub link is down")
+                        session.close()
+                        break
+                    }
+                    session.send(Frame.Ping)
+                }
+            }
+        try {
+            while (true) {
+                when (val frame = session.read()) {
+                    Frame.Pong -> lastPong = clock()
+                    is Frame.Status -> mutableStatus.value = frame
+                    is Frame.Visit -> pending.remove(frame.requestId)?.complete(frame)
+                    is Frame.Error -> pending.remove(frame.requestId)?.complete(frame)
+                    is Frame.Ack -> acknowledged(frame)
+                    else -> throw FrameException("Unexpected ${frame::class.simpleName} from the hub")
+                }
+            }
+        } finally {
+            pinger.cancel()
+            this@RemoteLink.session = null
+            pending.values.forEach { it.completeExceptionally(CaptureFailed(CaptureFailure.LINK_LOST)) }
+            pending.clear()
+        }
+    }
+
+    private fun acknowledged(ack: Frame.Ack) {
+        val waiting = unacked
+        if (waiting != null && waiting.visitId == ack.visitId && ack.revision >= waiting.revision) unacked = null
+        Log.i(LINK_TAG, "ACK ${ack.visitId} at revision ${ack.revision}")
+    }
+
+    /**
+     * This Visit's Photo through the Hub's camera, read on the Hub: the camera's 10 s, then the time
+     * the Hub's reading takes, which its `STATUS` announces (ADR-0010, decision 3).
+     */
+    suspend fun take(): Frame.Visit {
+        val readAllowance = maxOf(MIN_READ_ALLOWANCE_MILLIS, 3L * (status.value?.readMillis ?: 0))
+        return request(PlayerLink.CAPTURE_TIMEOUT_MILLIS + readAllowance) { Frame.Take(it) }
+    }
+
+    /** A handheld Photo read on the Hub; a failure is the caller's cue to read it on this phone. */
+    suspend fun read(jpeg: ByteArray): Frame.Visit = request(READ_TIMEOUT_MILLIS) { Frame.Read(it, jpeg) }
+
+    private suspend fun request(
+        timeout: Long,
+        frame: (Int) -> Frame,
+    ): Frame.Visit {
+        val current = session ?: throw CaptureFailed(CaptureFailure.NOT_CONNECTED)
+        val id = requestIds.incrementAndGet()
+        val reply = CompletableDeferred<Frame>()
+        pending[id] = reply
+        try {
+            try {
+                withContext(Dispatchers.IO) { current.send(frame(id)) }
+            } catch (e: IOException) {
+                throw CaptureFailed(CaptureFailure.LINK_LOST)
+            }
+            return when (val answer = withTimeoutOrNull(timeout) { reply.await() }) {
+                null -> throw CaptureFailed(CaptureFailure.TIMED_OUT)
+                is Frame.Visit -> answer
+                is Frame.Error -> throw CaptureFailed(CaptureFailure.CAMERA_ERROR, answer.code)
+                else -> throw CaptureFailed(CaptureFailure.LINK_LOST)
+            }
+        } finally {
+            pending.remove(id)
+        }
+    }
+
+    /** A correction, sent now when connected and kept until the Hub acknowledges it or a later one replaces it. */
+    suspend fun edit(edit: Frame.VisitEdit) {
+        unacked = edit
+        val current = session ?: return
+        try {
+            withContext(Dispatchers.IO) { current.send(edit) }
+        } catch (e: IOException) {
+            Log.i(LINK_TAG, "VISIT_EDIT ${edit.visitId} revision ${edit.revision} waits for the hub: $e")
+        }
+    }
+
+    companion object {
+        /** R2's failure line: no result within 15 s. */
+        const val READ_TIMEOUT_MILLIS = 15_000L
+        const val MIN_READ_ALLOWANCE_MILLIS = 5_000L
+    }
+}

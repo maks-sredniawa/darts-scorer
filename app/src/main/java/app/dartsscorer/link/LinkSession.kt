@@ -3,14 +3,19 @@ package app.dartsscorer.link
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -51,6 +56,23 @@ internal class LinkSession(
     override fun close() {
         runCatching { socket.close() }
     }
+}
+
+/** One mode of a link at a time: a second screen that starts it takes it over from the first. */
+internal class Turns {
+    private val mutex = Mutex()
+    private var turn: Job? = null
+
+    /** Runs [work] as the link's only mode, cancelling whichever screen held it before. */
+    suspend fun <T> exclusively(work: suspend CoroutineScope.() -> T): T =
+        coroutineScope {
+            val mine = async(start = CoroutineStart.LAZY) { coroutineScope { work() } }
+            mutex.withLock {
+                turn?.cancelAndJoin()
+                turn = mine
+            }
+            mine.await()
+        }
 }
 
 /**

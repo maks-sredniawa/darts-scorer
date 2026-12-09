@@ -1,6 +1,7 @@
 package app.dartsscorer.link
 
 import app.dartsscorer.camera.PhoneRole
+import app.dartsscorer.scoring.Ring
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,7 +45,7 @@ class FramesTest {
         val input =
             reader(
                 bytesOf(
-                    Frame.Hello(PhoneRole.PLAYER, "0.3.0", nonce = nonce),
+                    cameraHello(PhoneRole.PLAYER, "0.3.0", nonce = nonce),
                     Frame.Ping,
                     Frame.Pong,
                     Frame.Capture(42),
@@ -80,7 +81,7 @@ class FramesTest {
     @Test
     fun `the largest HELLO either phone sends fits the HELLO bound`() {
         val hello =
-            Frame.Hello(
+            cameraHello(
                 PhoneRole.MOUNTED_CAMERA,
                 "999.999.999-debug+long.build.suffix",
                 nonce = ByteArray(NONCE_BYTES),
@@ -134,5 +135,114 @@ class FramesTest {
                     }
                 }.toByteArray()
         assertEquals(Frame.Error(5, CaptureError.UNKNOWN), reader(raw(body.size, 6, body)).readFrame())
+    }
+
+    private fun photo(
+        darts: Int = 1,
+        jpeg: ByteArray? = byteArrayOf(0xFF.toByte(), 0xD8.toByte()),
+    ) = VisitPhoto(
+        camera = "AB".repeat(32),
+        width = 2048,
+        height = 1536,
+        jpeg = jpeg,
+        toBoard = DoubleArray(9) { it.toDouble() },
+        darts = List(darts) { ReadDart(1.0, 2.0, 3.0, 4.0, 0.9, Ring.TREBLE, 20) },
+    )
+
+    private fun visit(vararg photos: VisitPhoto) = Frame.Visit(7, "visit-1", "0.7.0", 1180, 0, photos.toList())
+
+    private val edited =
+        EditedDart(
+            1,
+            10.0,
+            20.0,
+            Ring.DOUBLE,
+            16,
+            false,
+            true,
+            false,
+            false,
+            EditedRead(11.0, 21.0, Ring.SINGLE, 16, true),
+        )
+
+    @Test
+    fun `every Remote-link frame survives a round trip`() {
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 9)
+        val status = Frame.Status(1, 1, true, 0, 1180)
+        val edit =
+            Frame.VisitEdit(
+                "visit-1",
+                2,
+                false,
+                listOf(edited, edited.copy(number = 2, x = null, y = null, read = null)),
+            )
+        val input =
+            reader(
+                bytesOf(
+                    Frame.Take(3),
+                    Frame.Read(4, jpeg),
+                    status,
+                    visit(photo(), VisitPhoto(null, 4000, 3000, null, null, emptyList())),
+                    edit,
+                    Frame.Ack("visit-1", 2),
+                ),
+            )
+        assertEquals(Frame.Take(3), input.readFrame())
+        val read = input.readFrame() as Frame.Read
+        assertEquals(4, read.requestId)
+        assertArrayEquals(jpeg, read.jpeg)
+        assertEquals(status, input.readFrame())
+        val visit = input.readFrame() as Frame.Visit
+        assertEquals("visit-1", visit.visitId)
+        assertEquals(1180, visit.readMillis)
+        assertEquals(2, visit.photos.size)
+        assertArrayEquals(DoubleArray(9) { it.toDouble() }, visit.photos[0].toBoard!!, 0.0)
+        assertEquals(ReadDart(1.0, 2.0, 3.0, 4.0, 0.9, Ring.TREBLE, 20), visit.photos[0].darts.single())
+        assertNull(visit.photos[1].camera)
+        assertNull(visit.photos[1].jpeg)
+        assertNull(visit.photos[1].toBoard)
+        assertEquals(edit, input.readFrame())
+        assertEquals(Frame.Ack("visit-1", 2), input.readFrame())
+    }
+
+    @Test
+    fun `a VISIT over 16 MiB is refused before the body is read`() {
+        assertThrows(FrameException::class.java) { reader(raw(MAX_FRAME_BYTES + 1, 11)).readFrame() }
+    }
+
+    @Test
+    fun `a VISIT of more than three Photos is refused`() {
+        val four = visit(photo(), photo(), photo())
+        val bytes = bytesOf(four)
+        // The count sits after the request id, the two strings and two ints: patch it from 3 to 4.
+        val countAt = 5 + 4 + (2 + "visit-1".length) + (2 + "0.7.0".length) + 4 + 4
+        assertEquals(3, bytes[countAt + 3].toInt())
+        bytes[countAt + 3] = 4
+        assertThrows(FrameException::class.java) { reader(bytes).readFrame() }
+        assertThrows(IllegalArgumentException::class.java) { bytesOf(visit(photo(), photo(), photo(), photo())) }
+    }
+
+    @Test
+    fun `a VISIT with more Darts than any Photo holds is refused`() {
+        val bytes = bytesOf(visit(photo(darts = MAX_VISIT_DARTS + 1)))
+        assertThrows(FrameException::class.java) { reader(bytes).readFrame() }
+    }
+
+    @Test
+    fun `a Photo declared longer than its frame is refused before it is allocated`() {
+        val bytes = bytesOf(visit(photo()))
+        val jpegSizeAt = 5 + 4 + (2 + "visit-1".length) + (2 + "0.7.0".length) + 4 + 4 + 4 + (2 + 64) + 4 + 4
+        assertEquals(2, bytes[jpegSizeAt + 3].toInt())
+        bytes[jpegSizeAt] = 0x7F
+        assertThrows(FrameException::class.java) { reader(bytes).readFrame() }
+    }
+
+    @Test
+    fun `each frame type is held to its own bound before anything is allocated`() {
+        assertThrows(FrameException::class.java) { reader(raw(MAX_FRAME_BYTES, 99)).readFrame() }
+        assertThrows(FrameException::class.java) { reader(raw(1, 2)).readFrame() }
+        assertThrows(FrameException::class.java) { reader(raw(5, 8)).readFrame() }
+        assertThrows(FrameException::class.java) { reader(raw(MAX_EDIT_BYTES + 1, 12)).readFrame() }
+        assertThrows(FrameException::class.java) { reader(raw(MAX_HELLO_BYTES + 1, 1)).readFrame() }
     }
 }

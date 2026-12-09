@@ -1,38 +1,24 @@
 package app.dartsscorer.link
 
-import android.net.Network
-import android.net.nsd.NsdServiceInfo
 import android.os.SystemClock
 import android.util.Log
 import app.dartsscorer.camera.PhoneRole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
-import java.net.ConnectException
-import java.net.InetAddress
 import java.net.InetSocketAddress
-import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
-import javax.net.ssl.SSLContext
-import javax.net.ssl.SSLSocket
 
 /** What the Player's phone says about its camera (ADR-0009, decision 8). */
 enum class PlayerLinkState {
@@ -60,7 +46,7 @@ internal enum class Answer {
  */
 internal fun answerOf(reply: Frame?): Answer =
     when (reply) {
-        is Frame.Hello -> Answer.GREETED
+        is Frame.Hello -> if (cameraLinkAccepts(reply.version)) Answer.GREETED else Answer.OUTDATED
         Frame.NotPaired -> Answer.REFUSED
         is Frame.ForeignHello -> Answer.OUTDATED
         else -> Answer.UNREACHABLE
@@ -88,21 +74,9 @@ internal fun PlayerLinkState.after(
             }
     }
 
-/**
- * Android throws [ConnectException] for every connect errno but a timeout, EHOSTUNREACH and
- * EADDRNOTAVAIL: a refusal, and also ENETUNREACH or EPERM. Those are not retried on another route;
- * a timeout, no route to the host, or a socket that could not be bound to the network is.
- */
-internal fun anotherRouteMayWork(failure: IOException): Boolean = failure !is ConnectException
-
 private class Attempt(
     val answer: Answer,
     val session: LinkSession? = null,
-)
-
-private class Opened(
-    val session: LinkSession,
-    val reply: Frame,
 )
 
 class ReceivedPhoto(
@@ -134,15 +108,6 @@ interface CameraLink {
     suspend fun capture(): ReceivedPhoto
 }
 
-/** Where to connect: what NSD resolved, or the debug build's address field. */
-class LinkTarget(
-    val label: String,
-    val address: InetAddress,
-    val port: Int,
-    val network: Network?,
-    val fingerprintPrefix: String?,
-)
-
 /**
  * The Player's phone's end of the link (ADR-0009, decisions 3, 4 and 8): pairs with a camera that
  * proves it holds the QR's token, then connects to the pinned camera, pings it every 5 s and asks
@@ -151,12 +116,14 @@ class LinkTarget(
  */
 class PlayerLink(
     private val identity: suspend () -> LinkIdentity,
-    private val finder: CameraFinder,
+    finder: LinkFinder,
     private val appVersion: String,
-    private val debugTarget: StateFlow<InetSocketAddress?>,
-    private val acceptsLoopback: Boolean,
+    debugTarget: StateFlow<InetSocketAddress?>,
+    acceptsLoopback: Boolean,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) : CameraLink {
+    private val dialer = LinkDialer(finder, debugTarget, acceptsLoopback)
+
     private val mutableState = MutableStateFlow(PlayerLinkState.LOOKING)
     override val state: StateFlow<PlayerLinkState> = mutableState.asStateFlow()
 
@@ -165,19 +132,9 @@ class PlayerLink(
     private val requestIds = AtomicInteger()
     private val ignored = ConcurrentHashMap.newKeySet<String>()
 
-    private val turns = Mutex()
-    private var turn: Job? = null
+    private val turns = Turns()
 
-    /** Runs [work] as the link's only mode, cancelling whichever screen held it before. */
-    private suspend fun <T> exclusively(work: suspend CoroutineScope.() -> T): T =
-        coroutineScope {
-            val mine = async(start = CoroutineStart.LAZY) { coroutineScope { work() } }
-            turns.withLock {
-                turn?.cancelAndJoin()
-                turn = mine
-            }
-            mine.await()
-        }
+    private suspend fun <T> exclusively(work: suspend CoroutineScope.() -> T): T = turns.exclusively(work)
 
     /**
      * Pairing mode: offers this phone's certificate to every camera found until one answers with a
@@ -187,13 +144,13 @@ class PlayerLink(
         exclusively {
             val me = identity()
             mutableState.value = PlayerLinkState.LOOKING
-            val advertised = finder.advertised().stateIn(this)
+            val advertised = dialer.advertised().stateIn(this)
             Log.i(LINK_TAG, "Pairing as ${me.fingerprint}")
             try {
                 var camera: String? = null
                 while (camera == null) {
                     camera =
-                        race(targets(advertised.value), { pairWith(me, token, it) }, { it != null })
+                        race(dialer.targets(advertised.value), { pairWith(me, token, it) }, { it != null })
                             .firstNotNullOfOrNull { it }
                     if (camera == null) delay(RETRY_MILLIS)
                 }
@@ -212,18 +169,19 @@ class PlayerLink(
         val tls = linkTlsContext(me, trusts = { true })
         val opened =
             try {
-                open(target, tls, Frame.Hello(PhoneRole.PLAYER, appVersion, nonce = nonce))
+                dialer.open(target, tls, cameraHello(PhoneRole.PLAYER, appVersion, nonce = nonce))
             } catch (e: IOException) {
                 Log.i(LINK_TAG, "Camera ${target.label} not reachable for pairing: $e")
                 return null
             }
         val camera = opened.session.peerFingerprint
         opened.session.close()
-        return when (val hello = opened.reply) {
-            is Frame.ForeignHello -> {
-                mutableState.value = PlayerLinkState.OUTDATED
-                null
-            }
+        val hello = opened.reply
+        if (answerOf(hello) == Answer.OUTDATED) {
+            mutableState.value = PlayerLinkState.OUTDATED
+            return null
+        }
+        return when (hello) {
             is Frame.Hello ->
                 if (proofHolds(hello.proof, token, nonce, camera, me.fingerprint)) {
                     Log.i(LINK_TAG, "Camera ${target.label} proved the token: pinned $camera")
@@ -243,12 +201,12 @@ class PlayerLink(
     override suspend fun run(pin: String): Unit =
         exclusively {
             val me = identity()
-            val advertised = finder.advertised().stateIn(this)
+            val advertised = dialer.advertised().stateIn(this)
             var heardAt = clock()
             mutableState.value = PlayerLinkState.LOOKING
             Log.i(LINK_TAG, "Looking for the camera $pin")
             while (true) {
-                val candidates = targets(advertised.value).filter { it.mayBe(pin) }
+                val candidates = dialer.targets(advertised.value).filter { it.mayBe(pin) }
                 val attempts =
                     race(
                         candidates,
@@ -278,7 +236,11 @@ class PlayerLink(
     ): Attempt {
         val opened =
             try {
-                open(target, linkTlsContext(me, trusts = { it == pin }), Frame.Hello(PhoneRole.PLAYER, appVersion))
+                dialer.open(
+                    target,
+                    linkTlsContext(me, trusts = { it == pin }),
+                    cameraHello(PhoneRole.PLAYER, appVersion),
+                )
             } catch (e: IOException) {
                 Log.i(LINK_TAG, "Camera ${target.label} unreachable: $e")
                 null
@@ -288,8 +250,8 @@ class PlayerLink(
         when (val reply = opened?.reply) {
             null -> Unit
             Frame.NotPaired -> Log.w(LINK_TAG, "The paired camera says it is no longer paired with this phone")
-            is Frame.ForeignHello ->
-                Log.w(LINK_TAG, "The camera speaks link version ${reply.version}, this phone $LINK_VERSION")
+            is Frame.ForeignHello, is Frame.Hello ->
+                Log.w(LINK_TAG, "The camera speaks link version ${reply.helloVersion}, this phone $CAMERA_LINK_VERSION")
             else -> Log.w(LINK_TAG, "Camera ${target.label} sent ${reply.describe()} first")
         }
         opened?.session?.close()
@@ -364,100 +326,11 @@ class PlayerLink(
         }
     }
 
-    private suspend fun targets(advertised: Map<String, NsdServiceInfo>): List<LinkTarget> {
-        debugTarget.value?.let { address ->
-            return listOf(
-                LinkTarget("debug ${address.hostString}:${address.port}", address.address, address.port, null, null),
-            )
-        }
-        return advertised.values.mapNotNull { service ->
-            val found = finder.resolve(service) ?: return@mapNotNull null
-            if (found.version != null && found.version != LINK_VERSION) {
-                Log.w(LINK_TAG, "Camera ${found.name} advertises link version ${found.version}")
-            }
-            if (!allowed(found.address)) {
-                Log.w(LINK_TAG, "Camera ${found.name} resolved to ${found.address.hostAddress}: not a local address")
-                return@mapNotNull null
-            }
-            LinkTarget(found.name, found.address, found.port, found.network, found.fingerprintPrefix)
-        }
-    }
-
-    private fun allowed(address: InetAddress) = isLocalPeer(address) || (acceptsLoopback && address.isLoopbackAddress)
-
-    /**
-     * Through the Wi-Fi network the camera was found on, then through the default route when that
-     * fails in a way [anotherRouteMayWork] allows (phase-G.md §4).
-     * The handshake and the camera's first frame share one deadline, and that frame is read under
-     * [MAX_HELLO_BYTES], since nothing about the peer is known yet.
-     */
-    private suspend fun open(
-        target: LinkTarget,
-        tls: SSLContext,
-        hello: Frame.Hello,
-    ): Opened =
-        withContext(Dispatchers.IO) {
-            if (!allowed(target.address)) throw IOException("${target.address.hostAddress} is not a local address")
-            val plain = connected(target)
-            try {
-                plain.within(GREETING_MILLIS) {
-                    val socket =
-                        tls.socketFactory.createSocket(
-                            plain,
-                            target.address.hostAddress,
-                            target.port,
-                            true,
-                        ) as SSLSocket
-                    socket.soTimeout = CameraServer.READ_TIMEOUT_MILLIS
-                    socket.startHandshake()
-                    val session = LinkSession(socket)
-                    session.send(hello)
-                    Opened(session, session.read(MAX_HELLO_BYTES))
-                }
-            } catch (e: Throwable) {
-                plain.close()
-                throw e
-            }
-        }
-
-    /**
-     * Through the network NSD found the camera on, else by whatever route the system picks: an app
-     * under a VPN it cannot bypass may not bind to Wi-Fi at all (`EPERM`), and a phone hosting the
-     * hotspot has no Wi-Fi network of its own to bind to. [allowed] still holds for either.
-     */
-    private fun connected(target: LinkTarget): Socket {
-        val address = InetSocketAddress(target.address, target.port)
-        target.network?.let { network ->
-            var bound: Socket? = null
-            try {
-                bound = network.socketFactory.createSocket()
-                bound.connect(address, CONNECT_TIMEOUT_MILLIS)
-                return bound
-            } catch (e: IOException) {
-                bound?.close()
-                if (!anotherRouteMayWork(e)) throw e
-                Log.i(
-                    LINK_TAG,
-                    "Camera ${target.label} not reachable through network $network, trying the default route: $e",
-                )
-            }
-        }
-        val plain = Socket()
-        try {
-            plain.connect(address, CONNECT_TIMEOUT_MILLIS)
-        } catch (e: IOException) {
-            plain.close()
-            throw e
-        }
-        return plain
-    }
-
     companion object {
         const val PING_MILLIS = 5_000L
         const val MISSED_PINGS = 3
         const val CAPTURE_TIMEOUT_MILLIS = 10_000L
         const val NOT_FOUND_MILLIS = 10_000L
-        private const val RETRY_MILLIS = 2_000L
-        private const val CONNECT_TIMEOUT_MILLIS = 5_000
+        internal const val RETRY_MILLIS = 2_000L
     }
 }

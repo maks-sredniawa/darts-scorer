@@ -11,10 +11,11 @@ import app.dartsscorer.camera.CameraRig
 import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.camera.pairingStoreFile
 import app.dartsscorer.data.AppPreferences
-import app.dartsscorer.link.CameraFinder
 import app.dartsscorer.link.CameraServer
 import app.dartsscorer.link.LinkDebug
+import app.dartsscorer.link.LinkFinder
 import app.dartsscorer.link.LinkIdentity
+import app.dartsscorer.link.LinkService
 import app.dartsscorer.link.MulticastHold
 import app.dartsscorer.link.PlayerLink
 import app.dartsscorer.media.MediaFiles
@@ -88,7 +89,7 @@ class AppContainer(
     val playerLink by lazy {
         PlayerLink(
             ::linkIdentity,
-            CameraFinder(appContext, multicastHold()),
+            LinkFinder(appContext, multicastHold(), LinkService.CAMERA),
             BuildConfig.VERSION_NAME,
             LinkDebug.target,
             LinkDebug.ACCEPTS_LOOPBACK,

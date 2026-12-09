@@ -8,12 +8,18 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
 import java.io.File
 
-/** What this phone is to the Mounted camera feature. Stored by name (ADR-0009, decision 9). */
+/**
+ * What this phone is to the Mounted camera feature and the Hub (ADR-0009, decision 9; ADR-0010,
+ * decision 1). Stored by name. [PLAYER] is the Player's phone, Hub and Remote in one, and the default.
+ */
 enum class PhoneRole {
     PLAYER,
     MOUNTED_CAMERA,
+    HUB,
+    REMOTE,
 }
 
 /** Whether the Mounted camera fires its flash for each Photo (ADR-0009, the 2026-12-09 amendment). Stored by name. */
@@ -43,6 +49,8 @@ class PairingStore(
         val CAMERA_ASKED = booleanPreferencesKey("camera_asked")
         val CAMERA_PINS = stringSetPreferencesKey("camera_pins")
         val CAMERA_LIGHT = stringPreferencesKey("camera_light")
+        val REMOTE_PINS = stringPreferencesKey("remote_pins")
+        val HUB_PIN = stringPreferencesKey("hub_pin")
     }
 
     val role: Flow<PhoneRole> =
@@ -56,6 +64,19 @@ class PairingStore(
 
     /** On the Player's phone, the fingerprints of the Mounted cameras it pairs with; one in phase G. */
     val cameraPins: Flow<Set<String>> = store.data.map { it[Keys.CAMERA_PINS] ?: emptySet() }
+
+    /**
+     * On a Hub, the Remotes it answers: a JSON list of fingerprints, one element while a Hub takes one
+     * Remote, so a second needs no migration (ADR-0010, decision 5).
+     */
+    val remotePins: Flow<List<String>> =
+        store.data.map { prefs ->
+            prefs[Keys.REMOTE_PINS]?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }
+                ?: emptyList()
+        }
+
+    /** On a Remote, the fingerprint of its Hub, or null while unpaired. */
+    val hubPin: Flow<String?> = store.data.map { it[Keys.HUB_PIN] }
 
     /** Whether the handheld *Take a Photo* has asked for `CAMERA` on this phone (`phase-G.md` D5). */
     val cameraAsked: Flow<Boolean> = store.data.map { it[Keys.CAMERA_ASKED] ?: false }
@@ -84,6 +105,23 @@ class PairingStore(
 
     suspend fun unpairCameras() {
         store.edit { it.remove(Keys.CAMERA_PINS) }
+    }
+
+    /** One Remote per Hub: pairing another replaces it. */
+    suspend fun pinRemote(fingerprint: String) {
+        store.edit { it[Keys.REMOTE_PINS] = Json.encodeToString(listOf(fingerprint)) }
+    }
+
+    suspend fun unpairRemotes() {
+        store.edit { it.remove(Keys.REMOTE_PINS) }
+    }
+
+    suspend fun pinHub(fingerprint: String) {
+        store.edit { it[Keys.HUB_PIN] = fingerprint }
+    }
+
+    suspend fun unpairHub() {
+        store.edit { it.remove(Keys.HUB_PIN) }
     }
 
     suspend fun setCameraLight(light: CameraLight) {

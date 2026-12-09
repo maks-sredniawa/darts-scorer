@@ -104,4 +104,35 @@ class PairingStoreTest {
             store.unpairCameras()
             assertEquals(emptySet<String>(), store.cameraPins.first())
         }
+
+    @Test
+    fun `a Hub keeps one Remote as a one-element JSON list, and pairing another replaces it`() =
+        runBlocking {
+            assertEquals(emptyList<String>(), store.remotePins.first())
+            store.pinRemote("AB".repeat(32))
+            store.pinRemote("CD".repeat(32))
+            assertEquals(listOf("CD".repeat(32)), store.remotePins.first())
+            assertEquals("[\"${"CD".repeat(32)}\"]", dataStore.data.first()[PairingStore.Keys.REMOTE_PINS])
+            store.unpairRemotes()
+            assertEquals(emptyList<String>(), store.remotePins.first())
+        }
+
+    @Test
+    fun `a Remote pins its Hub, and unpairing clears it`() =
+        runBlocking {
+            assertNull(store.hubPin.first())
+            store.pinHub("EF".repeat(32))
+            assertEquals("EF".repeat(32), store.hubPin.first())
+            store.unpairHub()
+            assertNull(store.hubPin.first())
+        }
+
+    @Test
+    fun `the Hub and Remote roles are stored by name in the no-backup store`() =
+        runBlocking {
+            store.setRole(PhoneRole.HUB)
+            assertEquals("HUB", dataStore.data.first()[PairingStore.Keys.ROLE])
+            store.setRole(PhoneRole.REMOTE)
+            assertEquals(PhoneRole.REMOTE, store.role.first())
+        }
 }

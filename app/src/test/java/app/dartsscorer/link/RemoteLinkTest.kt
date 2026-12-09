@@ -1,0 +1,46 @@
+package app.dartsscorer.link
+
+import app.dartsscorer.camera.PhoneRole
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The Hub's first frame, and the revision order of corrections. Fails toward a Remote stuck on a Hub
+ * that dropped it, or a late frame undoing a correction.
+ */
+class RemoteLinkTest {
+    @Test
+    fun `a Hub's HELLO at version 2 greets`() {
+        assertEquals(Answer.GREETED, hubAnswerOf(remoteHello(PhoneRole.HUB, "0.7.0")))
+    }
+
+    @Test
+    fun `a Hub that offers pairing to a Remote in connected mode has dropped it`() {
+        val offer = remoteHello(PhoneRole.HUB, "0.7.0", nonce = ByteArray(NONCE_BYTES))
+        assertEquals(Answer.REFUSED, hubAnswerOf(offer))
+        assertEquals(Answer.REFUSED, hubAnswerOf(Frame.NotPaired))
+    }
+
+    @Test
+    fun `no HELLO is unreachable, never refused`() {
+        assertEquals(Answer.UNREACHABLE, hubAnswerOf(null))
+        assertEquals(Answer.UNREACHABLE, hubAnswerOf(Frame.Pong))
+    }
+
+    @Test
+    fun `an edit at or below the stored revision never overwrites it`() {
+        assertFalse(editWins(stored = 3, incoming = 3))
+        assertFalse(editWins(stored = 3, incoming = 2))
+        assertTrue(editWins(stored = 3, incoming = 4))
+    }
+
+    @Test
+    fun `the reading itself is revision 0, so the first correction is 1`() {
+        assertFalse(editWins(stored = 0, incoming = 0))
+        assertTrue(editWins(stored = 0, incoming = 1))
+        assertTrue(editWins(stored = null, incoming = 1))
+        assertFalse(editWins(stored = null, incoming = 0))
+    }
+}

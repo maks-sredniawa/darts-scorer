@@ -22,7 +22,7 @@ class PlayerLinkStateTest {
     @Test
     fun `only the camera's not-paired frame reads as refused`() {
         assertEquals(Answer.REFUSED, answerOf(Frame.NotPaired))
-        assertEquals(Answer.GREETED, answerOf(Frame.Hello(PhoneRole.MOUNTED_CAMERA, "0.3.0")))
+        assertEquals(Answer.GREETED, answerOf(cameraHello(PhoneRole.MOUNTED_CAMERA, "0.3.0")))
         assertEquals(Answer.OUTDATED, answerOf(Frame.ForeignHello(LINK_VERSION + 1)))
     }
 
