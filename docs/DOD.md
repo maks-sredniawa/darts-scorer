@@ -137,16 +137,16 @@ carries the Mounted camera to the testers.
       light, black-tipped Darts in black segments. It decides whether ring metering stays, whether
       *Flash for each Photo* turns on by default, and whether an EV value is baked in.
 
-## Phase H — a Server reads and keeps, a Pilot holds the controls
+## Phase H — a Hub reads and keeps, a Remote holds the controls
 
 [`phase-H.md`](phase-H.md), ADR-0010. Planned 2026-12-09; the testers are live, so nothing reaches a
 release build before A's gate and E's paperwork.
 
-- [ ] **Answer D1 and D2** at the top of `phase-H.md`, the role words and the phones for the
-      readings: checkpoint A waits for these two only.
-- [ ] **Answer D3 to D10** before anything past A: E, B, C and D wait for them. D5, whether a single
-      phone keeps a history too, has no recommendation until the owner answers it.
-- [ ] **The gate (A)**, debug build only: the Pilot link, pairing, reading on the Server for one
+- [x] **Answer D1 and D2** at the top of `phase-H.md`: answered 2026-12-09, *Hub* and *Remote*,
+      and the Xiaomi as the Hub with the Redmi as the Remote for the gate.
+- [x] **Answer D3 to D10**: answered 2026-12-09, each as recommended, and D5 as (b), history only
+      on a Hub. The phones for R8 beyond D2's two are not named yet.
+- [ ] **The gate (A)**, debug build only: the Remote link, pairing, reading on the Hub for one
       camera (on emulators) and for handheld Photos, the fallback; R1 (handheld latency) and R2
       (reliability) read on D2's two phones, with R3 and R4, and the verdict written in
       `phase-H.md` §1. The camera leg on real phones is R8, in D.
@@ -155,7 +155,8 @@ release build before A's gate and E's paperwork.
       standing schema gate above is live again: every schema version that reaches a track carries
       its five points.
 - [ ] **Readings R5 to R10**: three hours on a charger, an hour unplugged, backup and restore, the
-      camera leg and three cameras, the update from 0.5.0, mixed versions.
+      camera leg and three cameras, the update from 0.5.0, mixed versions. R8's one-camera half is
+      needed before D merges; its three-camera half only with phones enough for it.
 
 ## Before the first upload
 
