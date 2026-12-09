@@ -1,7 +1,8 @@
 package app.dartsscorer.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.FilterChip
@@ -56,17 +57,17 @@ fun DebugSettings() {
             stringResource(R.string.debug_read_threads),
             modifier = Modifier.semantics { heading() },
         )
-        Row(modifier = Modifier.selectableGroup()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
+            modifier = Modifier.selectableGroup(),
+        ) {
             for (choice in READ_THREAD_CHOICES) {
                 val description = pluralStringResource(R.plurals.debug_read_threads_choice, choice, choice)
                 FilterChip(
                     selected = threads == choice,
                     onClick = { scope.launch { setReadThreads(context, choice) } },
                     label = { Text("$choice") },
-                    modifier =
-                        Modifier.padding(end = Spacing.tight).semantics {
-                            contentDescription = description
-                        },
+                    modifier = Modifier.semantics { contentDescription = description },
                 )
             }
         }
@@ -74,7 +75,10 @@ fun DebugSettings() {
             stringResource(R.string.debug_second_pass),
             modifier = Modifier.padding(top = Spacing.base).semantics { heading() },
         )
-        Row(modifier = Modifier.selectableGroup()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
+            modifier = Modifier.selectableGroup(),
+        ) {
             for (choice in SecondPass.entries) {
                 FilterChip(
                     selected = pass == choice,
@@ -89,7 +93,6 @@ fun DebugSettings() {
                             ),
                         )
                     },
-                    modifier = Modifier.padding(end = Spacing.tight),
                 )
             }
         }
