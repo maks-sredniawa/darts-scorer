@@ -243,6 +243,8 @@ ANDROID_SERIAL=emulator-5610 uv run --directory ml darts-ml runtime-bench --run 
 uv run --directory ml darts-ml train --probe                         # gate A: time 200 steps (--device cpu for parity)
 uv run --directory ml darts-ml phone-parity --run <run> --photos 200   # phase 1's gate: the app's pipeline against locate()
 uv run --directory ml darts-ml phone-fixtures --run <run>           # phase 1's unit-test fixtures, into app/src/test/resources/
+uv run --directory ml darts-ml phone-parity --run <run> --whole-dart <whole-dart run>   # phase W's gate: the whole-dart pass against Python's
+uv run --directory ml darts-ml phone-fixtures --run <run> --whole-dart <whole-dart run>   # also phase W's whole-*.json fixtures
 ```
 
 - **`train`** writes each run to `$DARTS_DATA/runs/<date>-<name>/` and refuses a folder that exists:
@@ -349,6 +351,20 @@ uv run --directory ml darts-ml phone-fixtures --run <run>           # phase 1's 
   ```
 
   Without the pushed files both test methods are skipped, so CI's instrumented legs stay green.
+
+  `--whole-dart <run>` makes it phase W's gate instead (`docs/phase-W.md` §1, R1). It pushes manifest
+  val Photos, not DeepDarts' val, and Python's reference reads each stored file as the app's new
+  pipeline does: `--run`'s first-pass Board, then the whole-dart run's exported LiteRT file on the
+  crop framed from that Board, its finds kept by the app's Entry point rule. The whole-dart run's
+  exported file (`best.tflite`, or the one `--weights` names) must also be byte for byte the debug
+  build's `app/src/debug/assets/model/darts-whole.tflite`. The phone passes when, beside the Board
+  checks, every Photo has as many Darts on both sides and every matched Entry point lies within
+  0.05 mm on Python's Board. Everything it moves lives under
+  `$DARTS_DATA/phone-parity/<run>+<whole-dart run>/`:
+
+  ```bash
+  uv run --directory ml darts-ml phone-parity --run 2026-11-19-darts-640-s2-ring-ext --whole-dart 2026-12-08-whole-dart-2 --photos 150
+  ```
 - **`pull-marked`** copies the debug build's marked Visits (`docs/phase-1.md` §4) off the phone or
   emulator `--serial` names into `$DARTS_DATA/phone-captures/<date>/`: each Photo
   (`<photo-uuid>.jpg`) and its record (`<photo-uuid>.json`), read from the app's `files/marked/`
@@ -392,7 +408,13 @@ uv run --directory ml darts-ml phone-fixtures --run <run>           # phase 1's 
   profile in a Bitmap it compresses. Run it again after changing `board.py`, `decode.py`,
   `homography.py`, `augment.py` or `images.py`, and commit what changed: `test_phone.py`'s
   `CommittedFixturesTest` regenerates the files and re-decodes the stored heads, and fails while the
-  committed ones are stale.
+  committed ones are stale. `--whole-dart <run>` also writes `whole-*.json` for `DartDecodeTest`,
+  `WarpTest` and `PhotoReaderTest`, and needs `--run`, whose first pass finds each Photo's Board:
+  three manifest val Photos (three Darts kept, a peak the same-Dart rule merges, a find the keep rule
+  drops), each with its first-pass heads, the framing on that Board, the raw `dart` head from the
+  whole-dart run's exported LiteRT file, and Python's finds and kept Entry points. Run it again after
+  changing `whole_dart_decode.py` or `whole_dart_train.with_darts`; `CommittedFixturesTest`
+  re-decodes the stored `dart` heads and fails while those files are stale.
 - **`runtime-bench`** downloads each runtime's Android AAR, pinned by version and SHA-256 in
   `runtime_bench.py` (LiteRT 2.3.2 from Google Maven, `litert` and `litert-api`; ONNX Runtime 1.32.0
   from Maven Central), into `$DARTS_DATA/runtimes/`, and prints the native libraries each would add
