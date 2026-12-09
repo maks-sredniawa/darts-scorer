@@ -232,3 +232,21 @@ Darts are found far more reliably: each is found whole, tip to flight, so wires 
 ```
 Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę, więc druty i logo rzadko udają rzutkę. Zrób zdjęcie przy pierwszym użyciu prosi teraz o dostęp do aparatu; po odmowie nadal możesz wybrać zdjęcie. Nowość w Ustawieniach: Aparat przy tarczy. Postaw zapasowy telefon na statywie przy tarczy, sparuj go raz ze swoim telefonem i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy. Zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
 ```
+
+### 0.5.0 — each Dart's Score on the Photo
+
+The marker's badge reads *1 · T20*, and a dragged Dart no longer snaps back to the app's point. 0.4.0
+went no further than the internal track, so its news stays in the note, shortened to fit: the camera
+permission line goes, since only a player who taps *Take a Photo* meets it, and the ask explains itself.
+
+**English** — 379/500:
+
+```
+Darts are found far more reliably: each is found whole, tip to flight. On the photo, each dart now shows its score beside its number, and a dart you drag stays exactly where you drop it. New in Settings: Mounted camera. Pair a spare phone on a stand by the board, then tap Take with the mounted camera after a visit; the photo goes only to your phone, encrypted, over your Wi-Fi.
+```
+
+**Polish** — 423/500:
+
+```
+Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę. Na zdjęciu przy numerze rzutki widać teraz jej wynik, a przeciągnięta rzutka zostaje dokładnie tam, gdzie ją puścisz. Nowość w Ustawieniach: Aparat przy tarczy. Sparuj zapasowy telefon na statywie przy tarczy i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy; zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
+```
