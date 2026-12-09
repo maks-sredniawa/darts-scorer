@@ -23,8 +23,11 @@ import androidx.compose.ui.semantics.semantics
 import app.dartsscorer.R
 import app.dartsscorer.scoring.LiteRtModel
 import app.dartsscorer.scoring.READ_THREAD_CHOICES
+import app.dartsscorer.scoring.SecondPass
 import app.dartsscorer.scoring.readThreads
+import app.dartsscorer.scoring.secondPass
 import app.dartsscorer.scoring.setReadThreads
+import app.dartsscorer.scoring.setSecondPass
 import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.common.SectionHeader
 import app.dartsscorer.ui.visit.markedVisits
@@ -42,6 +45,8 @@ fun DebugSettings() {
     val scope = rememberCoroutineScope()
     val threadsFlow = remember(context) { readThreads(context) }
     val threads by threadsFlow.collectAsState(initial = LiteRtModel.DEFAULT_THREADS)
+    val passFlow = remember(context) { secondPass(context) }
+    val pass by passFlow.collectAsState(initial = SecondPass.Points)
     val marked by produceState(0, context) { value = withContext(Dispatchers.IO) { markedVisits(context) } }
     SectionHeader(stringResource(R.string.debug_settings))
     Column(
@@ -62,6 +67,29 @@ fun DebugSettings() {
                         Modifier.padding(end = Spacing.tight).semantics {
                             contentDescription = description
                         },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.debug_second_pass),
+            modifier = Modifier.padding(top = Spacing.base).semantics { heading() },
+        )
+        Row(modifier = Modifier.selectableGroup()) {
+            for (choice in SecondPass.entries) {
+                FilterChip(
+                    selected = pass == choice,
+                    onClick = { scope.launch { setSecondPass(context, choice) } },
+                    label = {
+                        Text(
+                            stringResource(
+                                when (choice) {
+                                    SecondPass.WholeDarts -> R.string.debug_second_pass_whole_darts
+                                    SecondPass.Points -> R.string.debug_second_pass_points
+                                },
+                            ),
+                        )
+                    },
+                    modifier = Modifier.padding(end = Spacing.tight),
                 )
             }
         }

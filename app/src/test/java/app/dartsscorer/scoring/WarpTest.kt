@@ -46,4 +46,20 @@ class WarpTest {
         assertEquals(0.0, box[0, 2], 0.0)
         assertEquals(80.0, box[1, 2], 1e-12)
     }
+
+    @Test
+    fun theWholeDartFramingIsPythons() {
+        for (name in Fixtures.WHOLE_DART_CASES) {
+            val case = WholeDartCase(name)
+            val framing = Warp.framing(Homography(case.toBoard).inverse(), 640, Warp.WHOLE_DART_FILL)
+            case.framing.forEachIndexed { i, python ->
+                assertEquals(
+                    "$name: framing[$i]",
+                    python,
+                    framing.values[i],
+                    1e-9 * maxOf(1.0, kotlin.math.abs(python)),
+                )
+            }
+        }
+    }
 }

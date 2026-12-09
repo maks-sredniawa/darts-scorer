@@ -1,0 +1,20 @@
+{
+ "run": "2026-12-08-whole-dart-2",
+ "weights": "best.pt",
+ "weights_sha256": "0b1bab146b45d09f458ac8c5eb1e5a145b2ebd61c6a9fc7f213fde87cffc1250",
+ "size": 640,
+ "bytes": 12813532,
+ "operations": {
+  "ADD": 14,
+  "CONV_2D": 57,
+  "DEPTHWISE_CONV_2D": 15,
+  "HARD_SWISH": 20,
+  "MEAN": 8,
+  "MUL": 16,
+  "PAD": 5,
+  "RESHAPE": 1,
+  "RESIZE_BILINEAR": 1,
+  "RESIZE_NEAREST_NEIGHBOR": 3,
+  "TRANSPOSE": 2
+ }
+}
