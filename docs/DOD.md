@@ -142,17 +142,20 @@ carries the Mounted camera to the testers.
 [`phase-H.md`](phase-H.md), ADR-0010. Planned 2026-12-09; the testers are live, so nothing reaches a
 release build before A's gate and E's paperwork.
 
-- [ ] **Answer the ten decisions** at the top of `phase-H.md` (D1 to D10), the role words (D1) and the
-      phones for the readings (D2) first.
+- [ ] **Answer D1 and D2** at the top of `phase-H.md`, the role words and the phones for the
+      readings: checkpoint A waits for these two only.
+- [ ] **Answer D3 to D10** before anything past A: E, B, C and D wait for them. D5, whether a single
+      phone keeps a history too, has no recommendation until the owner answers it.
 - [ ] **The gate (A)**, debug build only: the Pilot link, pairing, reading on the Server for one
-      camera and for handheld Photos, the fallback; R1 (latency) and R2 (reliability) read on the
-      owner's two phones, with R3 and R4, and the verdict written in `phase-H.md` §1.
+      camera (on emulators) and for handheld Photos, the fallback; R1 (handheld latency) and R2
+      (reliability) read on D2's two phones, with R3 and R4, and the verdict written in
+      `phase-H.md` §1. The camera leg on real phones is R8, in D.
 - [ ] **The paperwork (E)** merged and the policy live, before B merges.
 - [ ] **B, C, D** in that order, each with its acceptance checks read. From C's first release the
       standing schema gate above is live again: every schema version that reaches a track carries
       its five points.
-- [ ] **Readings R5 to R10**: three hours on a charger, an hour unplugged, backup and restore, three
-      cameras, the update from 0.5.0, mixed versions.
+- [ ] **Readings R5 to R10**: three hours on a charger, an hour unplugged, backup and restore, the
+      camera leg and three cameras, the update from 0.5.0, mixed versions.
 
 ## Before the first upload
 

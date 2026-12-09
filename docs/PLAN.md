@@ -55,7 +55,8 @@ was extracted from and the first app built from it settled on exactly this split
   moved (owner, 2026-12-09), and 0.5.0 carries the whole-dart model to the testers
 - [ ] **Phase H** — A stronger phone by the Board does the work ([`phase-H.md`](phase-H.md),
   ADR-0010), an addition the player turns on: by default one phone still reads and holds the controls.
-  The owner asked for it on 2026-12-09. A **Server** phone, on a charger with its screen on, pairs with
+  Whether that one phone also keeps a history, which would change every tester's default at its
+  checkpoint C, is the owner's decision (D5). The owner asked for it on 2026-12-09. A **Server** phone, on a charger with its screen on, pairs with
   one to three Mounted cameras, reads every Photo and keeps every Visit and its Photos; a **Pilot**
   phone in the player's hand takes the Photos, shows and corrects the result and browses the history,
   and reads on its own only when the Server cannot be reached. Server+Pilot is today's Player's phone.
@@ -65,8 +66,9 @@ was extracted from and the first app built from it settled on exactly this split
   in Android's backup), and up to three cameras **before phase 2**, collected and not merged: one
   camera's reading scores, and the player can switch. No new permission. The role words are the
   owner's decision (D1; the design review recommends *Hub* and *Remote*). Its gate, read on the
-  owner's two phones before any tester sees a role: a Server's result no more than 0.5 s behind the
-  same Photo read on the Pilot, and at most one Visit in 60 lost to the link over an hour. The
+  owner's two phones before any tester sees a role: a Server's result for a handheld Photo no more
+  than 0.5 s behind the same Photo read on the Pilot, and at most one Visit in 60 lost to the link
+  over an hour. The
   testers are live, so the privacy policy changes before the first build that shows a role
 - [ ] **Phase 2** — As few photos as it needs: merging several angles in board millimetres, and
   asking for another angle only when a dart is missing, unsure, or on a wire (ADR-0008)
