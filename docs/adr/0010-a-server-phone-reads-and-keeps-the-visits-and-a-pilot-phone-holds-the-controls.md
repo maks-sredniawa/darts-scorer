@@ -42,8 +42,11 @@ Three constraints shape the answer:
   no URL, no DNS lookup) carries over; nothing reaches a server in the privacy policy's sense.
 - **The Server is the app, not a second program.** An Android phone or tablet running this same app
   in a role, so one codebase, one model file and one parity gate serve every role.
-- **A player who never opens the row sees nothing change.** One phone that reads and holds the
-  controls stays the default.
+- **One phone that reads and holds the controls stays the default.** Whether a player who never
+  opens the row sees anything change depends on `phase-H.md` D5, the owner's: under D5 (b), nothing
+  changes for them; under D5 (a), their phone keeps its Visits and, for D3's time, its Photos from
+  checkpoint C, without turning anything on. Until D5 is answered, every claim below about a single
+  phone's history is conditional on it.
 
 ## Decision
 
@@ -54,7 +57,7 @@ Three constraints shape the answer:
 | **Mounted camera** | a stand beside the Board | no | no | one Server (or Player's phone), as today |
 | **Server** | a shelf or a charger, screen on | yes, for every Photo | yes: the app's first database (decision 7) | one Pilot and one to three Mounted cameras |
 | **Pilot** | the player's hand | only when its Server cannot be reached (decision 9) | no, except Visits read while the Server was away, until they reach it | one Server |
-| **Server+Pilot** | the player's hand | yes | yes | one to three Mounted cameras |
+| **Server+Pilot** | the player's hand | yes | under D5 (a) only; under D5 (b), nothing, as today | one to three Mounted cameras |
 
 - **Server+Pilot is today's Player's phone**, and stays the default on every install, fresh or
   updated. In `CONTEXT.md` the **Player's phone** keeps its meaning (the one phone that reads and
@@ -145,9 +148,17 @@ copy (below).
   wrong, since a version-1 `HELLO` carries no such thing. Its scan hint gains one line naming where a
   Server shows its code, and *your phone* stays: the alternative, a pairing payload that names the
   issuing role, would change the camera link for wording, and a 0.5.0 camera could not read it.
-- **Up to three cameras** per Server or Player's phone. The camera list was a list from the start
-  (`PairingStore.cameraPins`), so the third camera needs no migration. Every connected camera is
-  asked at once on `TAKE`; a Visit with at least one Photo is a Visit.
+- **Up to three cameras** per Server or Player's phone. Today's `PairingStore.cameraPins` holds
+  them as a `Set<String>` under a `stringSetPreferencesKey`, which keeps no order, so it cannot say
+  which camera was paired first or which is main. D adds a key beside it, `CAMERA_ORDER`: a JSON
+  list of fingerprints in pairing order, main first, in the same no-backup pairing store. Pairing
+  appends; *Unpair* removes that fingerprint and leaves the rest in order, so the main camera moves
+  only when the main one itself is unpaired, and then to the next in the list; *Main camera* moves
+  the chosen fingerprint to the front. A phone updated to D builds the list from the set at
+  start-up when the key is missing (today's set holds the one camera phase G pairs), so that camera
+  needs no new pairing; the set stays the pins the link checks, and the list only orders them.
+  *Camera 1* to *3* are the list's positions. Every connected camera is asked at once on `TAKE`; a
+  Visit with at least one Photo is a Visit.
 
 ### 5. Pairing a Pilot: the Server shows the QR, the Pilot scans it or pastes it
 
@@ -191,24 +202,36 @@ Play updates each phone on its own schedule, and testers' cameras are on 0.5.0 t
 
 - **`LINK_VERSION` becomes 2.** It is the version the Pilot link speaks; both of its ends exist only
   from version 2, so the Pilot link never meets a version-1 phone.
-- **The camera link stays at version 1** (decision 4): every phone from version 2 writes 1 in the
-  `HELLO` it sends a camera and accepts 1 from either end. So a 0.5.0 Mounted camera keeps working
-  with an updated Player's phone or Server, and an updated camera with a 0.5.0 Player's phone. The
-  camera link moves to a new version only the day its own frames change.
-- **From version 2, `HELLO`'s version is the highest the phone speaks**, and a connection runs at the
-  lower of the two ends' versions, as long as that is at least the link's floor (1 for the camera
-  link, 2 for the Pilot link). Below the floor, the message names the phone to update: *Update
-  Darts Scorer on the Pilot* or *on the Server*, rather than *on both phones*, which stays only
-  for a version-1 peer that cannot say which. Version 1 had no negotiation (it reads its own version
-  only), which is why the camera link is pinned at 1 above rather than negotiated.
+- **The camera link stays at version 1, byte for byte, in both directions** (decision 4). Every
+  phone from version 2 writes 1 in every camera-link `HELLO` it sends, whichever end it is: a Player's
+  phone or Server greeting its camera, and an updated Mounted camera answering its phone, reply
+  included. It accepts 1 from either end. So a 0.5.0 Mounted camera keeps working with an updated
+  Player's phone or Server, and an updated camera with a 0.5.0 Player's phone, whose `readHello`
+  reads only 1 and would answer anything else with *Update Darts Scorer on both phones*. The camera
+  link moves to a new version only the day its own frames change.
+- **On the Pilot link only, `HELLO`'s version is the highest the phone speaks**, and a connection
+  runs at the lower of the two ends' versions, as long as that is at least the Pilot link's floor of
+  2. Below the floor, the message names the phone to update: *Update Darts Scorer on the Pilot* or
+  *on the Server*, rather than *on both phones*, which stays only for a version-1 peer that cannot
+  say which. Version 1 had no negotiation (it reads its own version only), which is why the camera
+  link is pinned at 1 rather than negotiated, and why no camera-link `HELLO` ever carries the
+  highest version.
+- **Checkpoint A proves it on emulators in both roles**: a 0.5.0 build (installed from its tag) as
+  the Mounted camera with an updated build as the Player's phone and as the Server, and an updated
+  build as the Mounted camera with a 0.5.0 build as the Player's phone, a capture each way
+  (`phase-H.md` §2, *Acceptance (A)*).
 - **The rule is a pure function** (`linkVersion(own, peer, floor)`: run at a version, or update this
   phone, or update the other) with its test (`phase-H.md`, *Tests*).
 
 ### 7. The app's first database: Visits on the reading phone, by ADR-0001's rules
 
-- **Whichever phone reads keeps the Visits**: the Server, or a Server+Pilot, so a player with one
-  phone gets history too. A table, not JSON under a key: Visits are many, found by date and written
-  one at a time (`optional-modules.md`, *How to decide*).
+- **The Server keeps the Visits.** Whether a Server+Pilot keeps them too is `phase-H.md` D5, the
+  owner's: under (a), whichever phone reads keeps them, so a player with one phone gets history,
+  and every tester gets the database and kept Photos from C without turning anything on; under (b),
+  only a Server does, a single phone stays as it is today, and its history waits for a phase of its
+  own. Until D5 is answered, read *the reading phone* below as *the Server, and a Server+Pilot under
+  D5 (a)*. A table, not JSON under a key: Visits are many, found by date and written one at a time
+  (`optional-modules.md`, *How to decide*).
 - **Room returns at schema version 1**, from the code at `f280ce5` (`data/`, `ui/wipe/`,
   `app/schemas/`), with ADR-0001's launch gate, `MainApplication.container` behind it, the parked
   schema gate back in CI, and `DOD.md`'s five points live again. **The testers are on release
@@ -314,14 +337,19 @@ cannot be combined honestly, so this phase **collects** them and does not merge 
   (a handheld Photo, a fallback Visit), and from a Server to its Pilot (a display copy, a stored
   Photo opened from the history). Every hop is decision 5's pinned TLS between two phones the owner
   paired; nothing goes to a server on the internet, the developer or anyone else.
-- **Data safety stays *No data collected***, on the same exemption as ADR-0009 decision 13: each
-  Photo is readable only by the two phones holding the keys of its hop. The Visits stored on a phone
-  are *processed locally*, and their backup is Android's to the user's own Drive, point 3 of
-  `play-app-content.md`'s reasoning. The answer does not change, so nothing is re-submitted in the
-  Console; the reasoning in `play-app-content.md` is rewritten for three kinds of hop.
+- **Data safety stays *No data collected***, on the same exemption as ADR-0009 decision 13. The
+  Pilot link carries more than Photos: `VISIT`, `VISIT_EDIT`, `VISIT_PUSH` and `HISTORY_PAGE` send
+  Visit records (Scores, Darts, dates, which camera) between the Server and its Pilot. Each Photo
+  and each Visit record is readable only by the two phones holding the keys of its hop. The Visits
+  stored on a phone are *processed locally*, and their backup is Android's to the user's own Drive,
+  point 3 of `play-app-content.md`'s reasoning. The answer does not change, so nothing is
+  re-submitted in the Console; checkpoint E rewrites the reasoning in `play-app-content.md`: point 1
+  names Photos and Visit records as what the app transmits, over three kinds of hop, under the same
+  end-to-end-encryption exemption, and *Would change* gains *a Visit record sent in the clear or to
+  anything but a paired phone* beside the Photo.
 - **The privacy policy changes before any release build carries a role** (`phase-H.md` D6): what the
-  Server keeps and for how long, that Visits (never Photos) are in Android's backup, the Pilot link,
-  and *Deleting your data* gaining *Delete all Photos* and the history. Its *no server* wording is
+  Server keeps and for how long (and, under D5 (a), what every single phone keeps), that Visits
+  (never Photos) are in Android's backup, the Pilot link and the Visit records it carries, and *Deleting your data* gaining *Delete all Photos* and the history. Its *no server* wording is
   kept true by the role's UI word (`phase-H.md` D1) and a sentence saying that the phone you choose to
   keep your Visits on is one of your own phones, not a server on the internet.
 - **The testers are live**, so the policy is live before the build that first shows the roles to a
@@ -381,8 +409,10 @@ and nearby-devices permissions out as before.
   Server to store all the data.
 - **JSON under a DataStore key.** Fine for a list the user makes, not for thousands of Visits written
   one at a time (`optional-modules.md`).
-- **History only on a Server, not on a Server+Pilot.** The player with one phone would have no
-  history for no reason but the role; the same code serves both.
+- **History on a single phone, or only on a Server.** Not settled here: it is `phase-H.md` D5, the
+  owner's. Only on a Server leaves a player with one phone without history for no reason but the
+  role; on every phone changes the default for every tester, a second cost beside the Server, which
+  `PLAN.md` rule 2 would make a phase of its own.
 - **Photos in the backup.** ADR-0005 refuses it twice: the quota rejects the whole set, and a
   backed-up Photo is a Photo that left the phones.
 - **WAL and ADR-0005's custom agent.** The original answer, kept as the fallback: it is a backup
@@ -408,9 +438,11 @@ and nearby-devices permissions out as before.
 - **The app gets its first database**, and with it ADR-0001's gate, the five points in `DOD.md` on
   every schema change, and a backup that carries records for the first time. A schema version
   reaching testers is permanent.
-- **A Photo is kept for the first time**, on the reading phone, for the time D3 sets. Storage grows
+- **A Photo is kept for the first time**, on the Server (and, under D5 (a), on every single phone),
+  for the time D3 sets. Storage grows
   with use: about 0.5 MB a Photo, so an evening of 100 Visits with three cameras is about 150 MB.
-- **Three hops instead of one** carry Photos, each pinned and each a pair the owner made. The
+- **Three hops instead of one** carry Photos, and the Pilot link carries Visit records too, each
+  hop pinned and each a pair the owner made. The
   local-peer check and the pinned TLS stay what stands where the forbidden `INTERNET` once stood.
 - **Two link versions live side by side.** The camera link at 1 and the Pilot link at 2, and the
   negotiation rule from 2 on; the camera link's frames are frozen until a change earns them a version.
@@ -418,8 +450,11 @@ and nearby-devices permissions out as before.
   scoreable, not every camera reachable.
 - **A Server is a phone with its screen on.** It needs a charger for an evening and cannot be used for
   anything else while serving.
-- **`CONTEXT.md` gains Server and Pilot**, and the Player's phone's entry says it is Server+Pilot in
-  one; the UI words follow D1.
+- **`CONTEXT.md` gains Server and Pilot**, and three entries change: the **Player's phone** says it
+  is Server+Pilot in one; the **Mounted camera** takes a Photo when its Server or Player's phone
+  asks, not only its Player's phone; **Pairing** covers a Mounted camera answering one Server or
+  Player's phone, and a Pilot paired to one Server by the Server's QR or its text. The UI words
+  follow D1.
 - **Documents amended with it**: ADR-0001 (the first table, here), ADR-0005 (the database in the
   include-only rules), ADR-0009 (the promise and the camera link frozen at version 1), ADR-0008's
   2026-11-22 amendment (*the player's own phones* now three kinds of hop), `phase-1.md` D2, the
