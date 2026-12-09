@@ -15,7 +15,7 @@ T, S, 3 and N; *S2* was avoided because phase S is photo sharing.
 **What closing this phase means.** Today one phone, the Player's phone, takes or receives the Photo,
 reads it, shows the Darts and keeps nothing once the next Visit arrives; a Mounted camera answers that
 one phone. After this phase a player may give the work to a second phone: the **Hub** stays by the
-Board on a charger, pairs with one to three Mounted cameras, reads every Photo and keeps every Visit
+Board on a charger, pairs with up to three Mounted cameras, reads every Photo and keeps every Visit
 and its Photos; the **Remote** in the player's hand takes the Photos, shows the result, takes the
 corrections and browses the history, and reads on its own only when the Hub cannot be reached.
 A player who never opens the row keeps today's one phone, which keeps nothing once the next Visit
@@ -484,9 +484,9 @@ asks), more than one remote, history statistics, search, export or editing, and 
 ## 7. Several cameras (D)
 
 - Up to three camera pins per hub or Player's phone; *Add a mounted camera* lists them with *Main
-  camera* and per-row *Unpair*, hidden at three. Their order and the main camera live in
-  `CAMERA_ORDER`, a JSON list beside the unordered `CAMERA_PINS` set, built from the set at start-up
-  when missing (ADR-0010 decision 4).
+  camera* and per-row *Unpair*, hidden at three. Their order lives in `CAMERA_ORDER`, a JSON
+  list beside the unordered `CAMERA_PINS` set, built from the set at start-up when missing, and the
+  main camera in `MAIN_CAMERA` (ADR-0010 decision 4).
 - `TAKE` asks every connected camera at once; the main camera's Photo is read first and sent at once,
   the others follow as updates of the same `VISIT`; a Visit with one Photo is a Visit.
 - The segments, the main camera, *Score with this camera* and the fallback to the next camera, as §5.

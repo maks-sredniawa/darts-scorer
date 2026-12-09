@@ -57,7 +57,7 @@ was extracted from and the first app built from it settled on exactly this split
   ADR-0010), an addition the player turns on: by default one phone still reads and holds the
   controls, and keeps nothing once the next Visit arrives, as today (D5 (b), the owner's answer of
   2026-12-09). The owner asked for it on 2026-12-09. A **Hub** phone, on a charger with its screen
-  on, pairs with one to three Mounted cameras, reads every Photo and keeps every Visit and, for 30
+  on, pairs with up to three Mounted cameras, reads every Photo and keeps every Visit and, for 30
   days, its Photos; a **Remote** phone in the player's hand takes the Photos, shows and corrects the
   result and browses the history, and reads on its own only when the Hub cannot be reached. The
   Player's phone stays both in one. Both pair like a Mounted camera, by a QR shown on the Hub or its
