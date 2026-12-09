@@ -1,0 +1,533 @@
+# Phase H — A stronger phone by the Board reads every Photo and keeps every Visit, while the phone in the player's hand only holds the controls
+
+Sequence lives in [`PLAN.md`](PLAN.md); the live worklist lives in [`DOD.md`](DOD.md). This phase
+rests on [ADR-0010](adr/0010-a-server-phone-reads-and-keeps-the-visits-and-a-pilot-phone-holds-the-controls.md),
+written for it, and builds on ADR-0009's link (`phase-G.md`). It brings back ADR-0001 (the first
+table, Room and its launch gate) and amends ADR-0005 (the database joins the include-only backup),
+ADR-0009 (the promise, the camera link frozen at version 1) and `phase-1.md` D2 (a Photo is kept).
+[`CONTEXT.md`](../CONTEXT.md) gains the two role words D1 settles, and the **Player's phone**'s entry
+says it is both roles in one; that change waits for D1, and lands in checkpoint A.
+
+**H** for the hub the owner's phones gather round. The letters in use are 0, M1, M2, P, 1, G, W, 2,
+T, S, 3 and N; *S2* was avoided because phase S is photo sharing.
+
+**What closing this phase means.** Today one phone, the Player's phone, takes or receives the Photo,
+reads it, shows the Darts and keeps nothing once the next Visit arrives; a Mounted camera answers that
+one phone. After this phase a player may give the work to a second phone: the **Server** stays by the
+Board on a charger, pairs with one to three Mounted cameras, reads every Photo and keeps every Visit
+and its Photos; the **Pilot** in the player's hand takes the Photos, shows the result, takes the
+corrections and browses the history, and reads on its own only when the Server cannot be reached.
+A player who never opens the row keeps today's one phone, which now keeps a history too. The
+difference a device can be asked about: **on the owner's Wi-Fi, a Pilot paired to a Server shows a
+Visit's result no more than 0.5 s later than the same Photo read on the Pilot itself, loses at most
+one Visit in 60 to the link over an hour, and a Server left serving for three hours on a charger
+reads its last Photo as fast as its first (R1, R2, R5).**
+
+**This file opens the phase.** The PR that adds it adds ADR-0010, phase H's paragraph and status line
+in `PLAN.md`, its row in *Asks*, and its boxes in `DOD.md`. It also says here, first, where earlier
+documents are now wrong:
+
+- **`phase-G.md` says a second camera waits for phase 2's merge, and three are not planned.** With a
+  history, a second Photo has somewhere to go: it is kept, viewable, and can be chosen to score the
+  Visit, without a merge (ADR-0010, decision 8). Up to three cameras arrive in checkpoint D, before
+  phase 2, which still owns merging them.
+- **`PLAN.md`'s phase 0 and `phase-1.md` D2 say the app keeps no history.** Checkpoint C brings the
+  first table; that was always to come "with its own ADR", and ADR-0010 is it.
+- **ADR-0009 says "there is no server, and there will be none".** It meant a machine on the
+  internet, and still does: a Server here is one of the owner's own phones on the same Wi-Fi.
+
+---
+
+## Decisions for the owner
+
+Each has a recommendation; nothing is built past checkpoint A until D1 to D10 are answered. The
+design review below (§5) is Fable's, asked on 2026-12-09 with the camera role's screens, Settings,
+ADR-0009's screen decisions and `phase-G.md`'s screen sections as its brief.
+
+| # | Decision | Options | Recommendation |
+| --- | --- | --- | --- |
+| **D1** | **The role words**, in the UI and in `CONTEXT.md` | (a) **Server** and **Pilot**, the owner's words; (b) **Hub** and **Remote**; (c) *Base* and *Controller* | **(b) Hub and Remote**, from the design review. The privacy policy says the app *has no server* and *never connects to a server*, and a Play reviewer reads that beside a screen saying *Use this phone as the server*. *Remote* is *pilot* in Polish, so the owner's word survives in his language. Server+Pilot gets no role word: it stays *your phone*. *Controller* reads as a gamepad; *Base* is vague next to *Board* |
+| **D2** | **The phones for the readings** | the owner's Xiaomi 24115RA8EG (Snapdragon 7s Gen 3), the Redmi Note 8 Pro (Android 11, the Mounted camera since phase G), any other phone or tablet | **The Xiaomi as the Server and the Redmi as the Pilot for the gate (R1, R2)**, with handheld Photos taken on the Pilot, so the gate needs no third phone; the camera leg is phase G's R3 already. D's three-camera readings need two more phones than that, or are read on emulators only: **tell me which phones you have**. An emulator on a laptop cannot be a Server for real phones (ADR-0010, *Alternatives*) |
+| **D3** | **How long a Server keeps a Photo** | until the next Visit (today); 7 days; 30 days; until deleted by hand | **30 days, then the Photo's files go and the Visit stays**, with Settings showing the space Photos take and a *Delete all Photos* row. 100 Visits with three cameras is about 150 MB; 30 days of evenings stays well under a few GB, and the owner's Board Photos are the data the next model needs (`phase-W.md`, *Known gaps*) |
+| **D4** | **A Visit read on the Pilot while the Server was away** | (a) sent to the Server when it is back (`VISIT_PUSH`); (b) shown with *Read on this phone. Not kept in the hub's history.* and gone with the next Visit | **(a)**, in checkpoint C. The owner asked for the Server to store all the data, and a lost Wi-Fi should not punch holes in the history. One frame, an `ACK` by Visit id, and a test. The design review recommended (b) for this phase, to build no sync; it is the smaller choice if (a) looks like too much |
+| **D5** | **History on a single phone too** (Server+Pilot, today's Player's phone) | yes; only on a separate Server | **Yes.** The same code keeps the Visits wherever the reading runs; a player with one phone should not lose history for not owning two |
+| **D6** | **When the paperwork merges** | before B; with B | **E right after A's gate, before B**, as phase G's D6: testers are live and every internal release reaches them, so the privacy policy runs one release ahead of the first build that shows a role. A is debug-only, so it owes no paperwork |
+| **D7** | **Several cameras** | (a) collect: one Photo each, a main camera scores, the player can switch; (b) the Server picks the best reading; (c) merge Angles now | **(a)**. (b) is a merge without its rules, where a camera that takes a wall hole for a Dart wins; (c) is phase 2's work and gate |
+| **D8** | **Keeping the Server alive** | (a) its screen in front, kept on and dimmed, no service; (b) a foreground service with a notification, so it serves with the screen off | **(a)**, as the camera role. (b) needs a permission, a notification against ADR-0003, a Play declaration with a video and `POST_NOTIFICATIONS`; a charger and a dimmed screen cost nothing |
+| **D9** | **Pilots per Server** | one; several | **One**, stored as a list so a second needs no migration. A second Pilot means two editors of one Visit, which is a game with players, not this phase |
+| **D10** | **Visits in Android's backup** | (a) the database backed up, Photos never; (b) nothing new backed up | **(a)**. A new phone gets the history back, with placeholders for the Photos. It stays *No data collected* on `play-app-content.md`'s point 3, and the records are a few hundred bytes a Visit, read in R7 against the 25 MB quota |
+
+---
+
+## 0. What this phase inherits
+
+- **Phase G's link, whole** (`link/`, `camera/`): NSD, the Keystore identity, pinned mutual TLS, the
+  frames at `LINK_VERSION` 1, `NOT_PAIRED`, the pairing proof and payload, the pairing store in
+  `noBackupFilesDir`, the dimming of `camera/DimTimer.kt`. The Server is built from the Player's half
+  of it, and the Pilot link is a second copy of the camera link's shape with the roles turned.
+- **Phase 1 and W's reading** (`scoring/`): `PhotoReader`, two passes, about 1.2 s a Photo on the
+  owner's phone warm (`phase-W.md` R2), held to Python by the parity gate. It runs on whichever phone
+  reads, unchanged.
+- **No database**, and the parked schema gate (`DOD.md`): the gate, the launch gate's code at
+  `f280ce5` and ADR-0005's agent at `e6409d8` are where C starts.
+- **Testers on 0.5.0** since 2026-12-09, on the closed track that every internal release feeds. Any
+  `feat:` reaches them within a release; their Mounted cameras speak version 1 and will for days
+  after their Player's phone updates.
+- **Phase G is still open** on its readings (its gate A, R8). Phase H does not wait for them: it
+  reads none of the model's accuracy, only where the reading runs and what is kept.
+- **The asymmetry that shapes the phase.** The link, the pairing, the frames, the fallback and the
+  database can be read on emulators, which share one virtual Wi-Fi from API 33 up (`phase-G.md` §4's
+  verdict); whether a Server is faster than the phone in the hand, whether the owner's Wi-Fi holds a
+  link for an hour, and what three hours on a shelf do to a phone, only on real phones. So the gate
+  is read on the owner's two phones before any of it reaches a tester.
+
+## What is in, and what is deliberately not
+
+**In:** the Server and Pilot roles; the Pilot link (NSD service, pairing by QR or text, the frames,
+`LINK_VERSION` 2 and the version rule); reading on the Server and the result on the Pilot; the
+fallback to reading on the Pilot; the Server's screen; the role screens from the design review; the
+app's first database with Room, its launch gate and the schema gate, the history on the Pilot and on
+a single phone, Photo retention, the database in the include-only backup; up to three Mounted cameras
+per Server or Player's phone, one Photo each, a main camera and switching; the privacy policy, the
+Data safety reasoning and the listing brought in line.
+
+**Not in, each with a reason:**
+
+- **Merging several Angles.** Phase 2's, with its own gate. This phase collects the Photos it will
+  merge.
+- **More than one Pilot** (D9), players, legs, 501 or any game. A Visit has one editor here; games
+  are a feature of their own.
+- **A Server with its screen off** (D8). A foreground service and its declarations.
+- **A Server program on a laptop or desktop**, or an emulator as a Server for real phones (ADR-0010,
+  *Alternatives*).
+- **History statistics, search, export, or editing an old Visit's Darts.** The detail is read-only
+  but for *Delete Visit*; export brings back ADR-0005's archive and its restore, which a backup of a
+  few hundred bytes a Visit does not need yet.
+- **Renaming cameras.** *Camera 1* to *3* by pairing order is enough for three.
+- **A scoreboard on the Server's screen.** Phase T's Scoreboard is the room-sized view, on a Second
+  screen; the Server shows its own status and the last Score only.
+- **A *Server is hot* warning**, unless R5's verdict asks for it (ADR-0010, decision 11).
+- **Syncing settings between the phones.** Theme and language stay per phone.
+- **Training from the Server's Photos.** The debug build's marked Visits and `darts-ml pull-marked`
+  stay the route into `ml/`; reading them from the database instead is a `chore(ml):` for later.
+
+**The tempting one: let the Pilot reach the cameras itself when the Server is away.** It looks like a
+free upgrade to the fallback: the cameras are right there on the same Wi-Fi. It is left out because a
+camera answers one pinned phone (ADR-0009), so the camera would need a second pin, and then two phones
+could ask it for a Photo at once; and a Visit captured that way would be read on the Pilot, out of the
+Server's history until D4's push carried it there, with the Photos of three cameras to carry. A Pilot
+without its Server is a Player's phone without its cameras: the handheld *Take a Photo* and the Picker
+always work, and that is enough for an evening when the Server's battery died.
+
+---
+
+## Checkpoints
+
+| | Checkpoint | Merges | Depends on |
+| --- | --- | --- | --- |
+| **0** | **The ADR and this plan**: ADR-0010, `PLAN.md`'s paragraph and *Asks* row, `DOD.md`'s boxes | `docs:` | — |
+| **A** | **The gate**: the Pilot link, pairing, reading on the Server for one camera and for handheld Photos, the fallback, all behind the debug seam; R1 to R4 read on the owner's phones | `chore:` (the debug build only, `feat:` withheld); `CONTEXT.md` with D1's words; a `docs:` with the verdict | 0, D1 to D10 |
+| **E** | **The paperwork**: the privacy policy, `play-app-content.md`'s Data safety reasoning, the store listing in every language, for the app as it will be once B to D ship | `docs:` | A's verdict 1 |
+| **B** | **The roles, released**: the role screens of §5 in `main/`, translated; the Server's screen; the Pilot's Visit screen and its fallback; the debug seam removed | `feat:` | E |
+| **C** | **The first database**: Room at schema version 1, the launch gate, the schema gate live, the history on the Pilot and on a single phone, Photo retention (D3), the backup rules (D10), the fallback push (D4) | `feat:` | B |
+| **D** | **Several cameras**: up to three per Server or Player's phone, one Photo each, the main camera, switching which one scores | `feat:` | C |
+
+**Why A is debug-only.** The gate is the only question that can stop the phase: if a Server is
+slower than the phone in the hand, or the owner's Wi-Fi cannot hold the Pilot link for an evening,
+nothing after A is worth building in this shape. Every `feat:` reaches testers within a release, so A
+builds the link in full but behind `app/src/debug/`, with a no-op in `src/release/`, as phase W's A
+did with its model. A failed gate costs no release, and no tester sees a role before the paperwork.
+
+**Why E sits between A and B** (D6). The privacy policy has to be live before a release build that
+can make a phone a Server reaches any track, and this repo merges release PRs on green CI. A is
+debug-only, so it owes nothing; B is the first build that does.
+
+**Why C comes before D.** A second camera's Photo needs somewhere to go other than the screen, and the
+switch between cameras is read off stored Photos. D on top of C is small; C under D would be the whole
+phase at once.
+
+**Why B is not folded into A.** Two costs (`PLAN.md` rule 2): A is protocol and readings on two
+phones; B is screens, copy in two languages and TalkBack checks on four roles' worth of states.
+
+---
+
+## 1. The gate: is a Server worth a second phone on the owner's Wi-Fi?
+
+### The question, in the form that can be measured
+
+On the owner's home Wi-Fi, with the Server and the Pilot of D2, both debug builds of checkpoint A:
+
+1. **Latency.** For 30 handheld Photos of the owner's Board taken on the Pilot, is the median from
+   the Photo's arrival on the Pilot (the system camera returning, or the Picker) to its result drawn
+   on the Pilot, read on the Server, **no more than 0.5 s above** the median for the same 30 Photos
+   read on the Pilot itself, picked again through the Picker with the Server unpaired? And for 20
+   Visits through the Mounted camera, is tap to result no more than 0.5 s above phase G's R3 on the
+   same Pilot as a Player's phone?
+2. **Reliability.** Over one hour with a Visit about every minute, 60 Visits, does **at most one**
+   fail on the link: no result within 15 s, a lost connection, or *Server not found* while both
+   screens are open?
+
+### The apparatus
+
+- The debug timing line (`ReadTiming`, `app/src/debug/`) gains the Pilot's half: arrival, sent,
+  `VISIT` received, drawn, and the Server's reading time from `VISIT`, logged under the link's tag.
+- A debug-only Settings section takes the roles in A: *Debug: this phone is a Server* / *a Pilot* /
+  *as release*, beside the existing debug section, so no string reaches the translation gate before
+  B. The address field and the `MulticastLock` switch from phase G serve the Pilot link too.
+- `adb logcat -s` the link's tag on both phones, counted by a one-off script under the scratchpad,
+  not committed.
+
+### The verdicts, decided now rather than argued about later
+
+1. **Both hold** → E, then B.
+2. **Latency misses by more than 0.5 s, reliability holds** → find where the time goes before B,
+   from the timing line's halves: the Photo's upload, the reading, the `VISIT` (for a camera's Photo,
+   the 0.5 MB display copy sent back). A display copy at 1280 px instead of 2048 is the first lever;
+   the reading itself is phase W's and does not move here. If it still misses, the finding goes to
+   the owner with the figures: the Server may still be worth it for storage and cameras alone, and
+   that is the owner's call, not this file's.
+3. **More than one failure in 60** → the Pilot link's reconnect, ping and timeouts are fixed before
+   B, and R2 is read again. If R3 (the hotspot) passes where the Wi-Fi fails, the router is the cause
+   (client isolation, power saving), the copy names the hotspot as for the camera, and B goes ahead.
+
+### The verdict, taken *(date)*
+
+*(Which one, R1 and R2's figures, and anything neither verdict anticipated.)*
+
+## 2. The Pilot link and the reading on the Server (A)
+
+**Shape.** ADR-0010, decisions 2 to 6 and 9:
+
+- `PhoneRole` gains `SERVER` and `PILOT`; `PLAYER` stays Server+Pilot and the default.
+- The Server registers `_dartsserver._tcp`, listens with the same `SSLServerSocket` setup as the
+  camera (`CameraServer`), and holds the camera links as `PlayerLink` does today: the Player's half,
+  reused, not copied.
+- The Pilot discovers, resolves, connects through the Wi-Fi `Network` with the same unbound retry
+  (`phase-G.md` §4's verdicts), and holds the link while its Visit screen is open, pinging every 5 s.
+- Pairing: the Server's *Add a Pilot* QR and text, `DARTSPILOT:1:<fingerprint>:<token>`; the Pilot
+  scans in the app (CameraX and ZXing, the camera role's scanner) or pastes; the mirrored proof with
+  the label `"pilot"`; `PILOT_PINS` and `SERVER_PIN` in the pairing store.
+- Frames: `TAKE`, `READ`, `STATUS`, `VISIT`, `VISIT_EDIT`, `ACK`, with `HELLO` at version 2 and the
+  version rule (`linkVersion`). `HISTORY`, `PHOTO_GET` and `VISIT_PUSH` wait for C.
+- The camera link at version 1, as ADR-0010 decision 4 says: the Server writes 1 to its camera, and
+  every phone from version 2 reads 1 from a camera or a Player's phone.
+- The Pilot's Visit screen is today's, fed by `VISIT` instead of `PhotoReader`, with corrections sent
+  as `VISIT_EDIT`; with the Server unreachable it reads on itself (decision 9).
+- One camera in A: the Server's existing camera pin.
+
+**Acceptance (A), on emulators** (`pixel-api36` as Server, `pixel-api37` as Pilot, `urgent-api33` as
+the Mounted camera, all on the shared Wi-Fi; `urgent-api26` through the debug address field and
+`adb forward`, as in phase G):
+
+- A Pilot pairs to the Server by the pasted text; the Server is found by NSD on the new service
+  type; a 0.5.0-shaped Player's phone (the debug build forced to version 1 by a debug flag) browsing
+  `_dartsscorer._tcp` does not see the Server.
+- A handheld Photo on the Pilot is read on the Server; a capture through the camera is read on the
+  Server; both show their Darts on the Pilot; a correction on the Pilot shows in the Server's log as
+  a `VISIT_EDIT` at the next revision.
+- A camera on the version-1 build (0.5.0's APK, installed from its tag) answers an updated Server,
+  and an updated camera answers a 0.5.0 Player's phone.
+- An unpaired fourth emulator is answered `NOT_PAIRED` by the Server and cannot `TAKE`.
+- The Server's app stopped: the Pilot says *Server not found* within 10 s, and *Take a Photo* reads
+  on the Pilot.
+- A packet capture of the Server emulator shows TLS records and no `FF D8 FF`.
+
+## 3. The paperwork (E)
+
+Merged after A's verdict 1 and before B (D6), written for the app as it will be once B to D ship.
+
+- **`docs/privacy-policy.md`**, re-dated: a section for the two roles (D1's words), saying that the
+  phone you choose to keep your Visits on is one of your own phones on your own network, not a server
+  on the internet; what it keeps (Visits for good, Photos for D3's time) and how to delete them; the
+  three kinds of hop, each between two phones you paired, encrypted; Visits in Android's backup and
+  Photos never (D10); *Deleting your data* gaining *Delete all Photos* and *Delete Visit*.
+- **`docs/play-app-content.md`**, prose only: Data safety's point 1 rewritten for the three hops;
+  point 2 for Photos kept on the reading phone; point 3 naming the database in the backup; *Would
+  change* gaining *a Photo in the backup* and *a pairing to anything but the owner's phone*. The
+  answer stays *No data collected*, so nothing is re-submitted in the Console.
+- **`docs/store-listing.md`**, every language: a line for the history and the second phone, and the
+  *PERMISSIONS* block unchanged. Translated from English per the translator brief, in the same PR.
+
+**Acceptance (E):** read against ADR-0010 decisions 12 to 14; `translation-gate.py origin/main`
+passes; the policy live at `https://maksforge.com/darts-scorer/privacy-policy` before B merges.
+
+## 4. The roles, released (B)
+
+The debug section's role switch goes; the role screens of §5 arrive in `main/`, translated into
+Polish; `CLAUDE.md`'s layout and stack rows name the roles; `CONTEXT.md`'s entries are already in from
+A. The Server's screen reuses the camera role's shell and `DimTimer`, without a preview.
+
+**Acceptance (B)**, on emulators and then on the owner's two phones:
+
+- Every role screen and state of §5 with TalkBack on: each state announced politely without moving
+  focus, each failure assertively, focus moved to the new block's heading on *Paired* and
+  *Unpaired*, never left on a control that just went.
+- The Pilot's *Scan the code* asks for `CAMERA` at the tap; denied, the paste field stays and pairs.
+- A fresh install, and an update from 0.5.0 with a paired camera, both open as the Player's phone
+  with nothing changed but the Settings section's new row.
+- The Server's screen dims after 30 s, the status line moves each minute, a touch brings it back
+  (`adb shell dumpsys window`).
+- `aab-permissions.py` on a `bundleRelease`: nothing new.
+- R4 on the real phones.
+
+## 5. The screens: the design review
+
+Fable's recommendation, 2026-12-09, taken into this plan as written except where noted. The English
+copy is final for B unless D1 changes the role words; Polish follows the translator brief, which
+gains *Remote* = *pilot* and leaves the Hub's word to the translator (*baza* is the review's
+suggestion).
+
+### The words (D1)
+
+**Hub** and **Remote**, in the UI and in `CONTEXT.md` alike, one concept and one word. *Hub*: the
+phone that stays by the Board, reads the Photos and keeps the Visits. *Remote*: the phone you hold,
+which only controls the hub. Server+Pilot has no role word: it stays the Player's phone, *your
+phone*, and a player who never opens the row never meets a role word. `CONTEXT.md` keeps *server* in
+the Not column, on the Hub's row too, and *remote camera* is already banned for the Mounted camera,
+so *remote* means one thing. The sections below use the review's words.
+
+### Choosing the role
+
+- Settings' section header *Camera* becomes **More phones**. The *Mounted camera* row stays as it
+  is. Below it, a second row: **Hub and remote**, subtitled *Not set up* / *This phone is the hub* /
+  *Remote for a hub*.
+- It opens a screen shaped like today's *Mounted camera* screen, an intro and two choices:
+  - *A stronger phone by the Board can do the reading and keep your Visits. The phone you hold
+    becomes its remote. Both need the same Wi-Fi.*
+  - **Use this phone as the hub**, *It stays by the Board, on a charger*
+  - **Use this phone as the remote**, *This is the phone you hold*
+- A hub opens straight into the hub screen, as a camera does into its own. **Stop being a hub**
+  leaves the role with no confirmation, keeping its pins and its Visits (the camera's precedent).
+- A remote is a remote once paired: the row reads *Paired with a hub* and opens the paired block.
+  **Unpair** is the only way out; there is no separate *stop being a remote*.
+- On a remote, *Add a mounted camera* keeps its row, subtitled *Cameras are added on the hub*, and
+  opening it shows that line as the screen's body instead of a QR. A row is never silently disabled.
+
+### Pairing a remote to a hub
+
+On the **hub**, a block on its screen until a remote is paired, reusing *Add a mounted camera*'s QR,
+*Copy the code*, *Share the code* and caption:
+
+- *1. On the phone you hold, open Settings, Hub and remote, Use this phone as the remote.*
+- *2. Point it at this code.*
+- The QR's description: *Pairing code for your remote. Copy or share it as text if you cannot scan it*
+- *Waiting for the remote*, then *Remote paired*, announced, with focus to the new block's heading.
+- Paired: **Unpair the remote**, confirmed by *Unpair the remote?* / *It will stop controlling this
+  hub. To use it again, pair again.*
+
+On the **remote**, an ordinary screen with the app bar, not full screen:
+
+- Title *Pair with the hub*; hint *On the hub: the code is on its screen.*
+- **Scan the code** (asks for `CAMERA` at this tap; denied, the existing *Camera not allowed* banner,
+  and the field stays). The paste field, *Paste* and *Pair* are there from the start, reusing the
+  camera screen's strings, *That is not a pairing code* included.
+- Paired: header *Paired hub*, the link chip, **Unpair**, confirmed by *Unpair the hub?* / *This
+  phone will read Photos itself again. Visits kept on the hub stay there.*
+
+### The remote's Visit screen
+
+- **The chip**, a polite live region like today's: *Looking for the hub* · *Hub connected, %1$d of
+  %2$d cameras* (a plural) · *Hub connected, no camera* · *Hub not found* · *Pair again* · *Update
+  Darts Scorer on the hub* / *on the remote* (ADR-0010 decision 6; the review's *on both phones*
+  stays only for a version-1 peer). A bare *Connected* no longer says enough once there are two kinds
+  of link.
+- **The main button**: *Take with the mounted camera*, *Take with the mounted cameras* with more than
+  one; *Taking the Photo…* / *Taking the Photos…*; then *Reading the Photo…* as today. Phase G §5's
+  focus rules carry over.
+- **Fallback is decided per Visit, at the tap**, never mid-Visit. The *Hub not found* hint: *Is the
+  hub on the same Wi-Fi, with its screen open? You can still take a Photo with this phone.* The filled
+  main button becomes *Take a Photo*, the Picker stays; when the chip returns to connected, the
+  mounted button is main again, announced by the chip alone.
+- Under the Score of a Visit read in fallback, where *Entered by hand* sits: **Read on this phone. It
+  goes to the hub when it is back.** (D4 as recommended; under D4's (b), the review's *Read on this
+  phone. Not kept in the hub's history.*). It is part of the result's spoken summary, not a live
+  region of its own, so TalkBack says it once, with the Score.
+- *Pair again*'s hint gets a remote's variant: *Pair again in Settings, Hub and remote.*
+
+### Several cameras on the remote (D)
+
+- Cameras are *Camera 1* to *3*, by pairing order.
+- Under the Photo, a single-choice segmented row, one segment per camera, each with its total:
+  *Camera 1 · 81*, *Camera 2 · 60*. The totals are the point: a disagreement shows without opening
+  anything.
+- Choosing a segment **shows** that Photo and its reading. The one that scores has a check and the
+  state description *counts*. Viewing another shows **Score with this camera**; the corrections
+  (drag, keypad) work only on the one that counts, so a Visit has one set of corrections.
+- The main camera is chosen on the hub's camera list (*Main camera*, a radio). *Score with this
+  camera* changes this Visit only.
+- Totals that differ: a polite *The cameras disagree. Check the Photos.*, also in the spoken summary.
+- The main camera sent nothing but another did: assertive *Camera 1 sent no Photo. Scored with
+  Camera 2.* Another camera missing: its segment reads *Camera 2 · no Photo*, with nothing announced
+  beyond the summary.
+- Semantics: a `selectableGroup`, each segment described as *Camera 1, 81 points, counts*.
+
+### The hub's screen
+
+Full screen, the camera role's shell without a preview, on the theme's dark surface:
+
+- Heading *Hub*; a polite status line, *Waiting for your remote* / *Remote connected*.
+- Camera rows, *Camera 1 · Connected* / *Camera 2 · Not found*, each with the *Main camera* radio and
+  its own *Unpair*; **Add a mounted camera** below while fewer than three.
+- *Last Visit: 81, 21:14*: the only proof on that phone that it is working.
+- *Keep this phone on a charger.* (the camera screen's string) and **Stop being a hub**.
+- It dims after 30 s without a touch to the window's lowest brightness, leaving the status line,
+  which shifts each minute; the camera role's code, without its *after the first capture* exception,
+  since there is nothing to aim, and paused while a pairing QR or a dialog is open. On the dimmed
+  screen, a TalkBack action *Show the hub*.
+- Leaving the screen stops serving; the remote then says *Hub not found*.
+
+### The camera's words
+
+The Mounted camera says *your phone* throughout. The review proposed a pairing payload that names the
+role that issued it, so a camera paired to a hub could say *Waiting for the hub*. **Not taken:** it
+changes the camera link's payload for wording, and a 0.5.0 camera could not read it (ADR-0010,
+decision 4). Taken: the scan hint gains *With a hub: the code is on the hub, Add a mounted camera.*
+
+### History (C)
+
+- A **History** destination beside the Visit tab, on a remote and on a single phone alike; a hub has
+  none of its own.
+- The list, grouped by day: the time, the Score, the Darts in short (*T20 · S20 · S1*), and a tag
+  where it applies (*Entered by hand*, *Corrected*, *Read on this phone* while it waits for the hub).
+- The detail: the result view, read-only, with the camera segments; one action, **Delete Visit**
+  (*Delete this Visit?* / *Its Photos are deleted too. This cannot be undone.*). A Photo past D3's
+  time, or missing after a restore, is a placeholder: *Photo no longer kept*.
+- On a remote with no hub: *Your Visits are kept on the hub. Hub not found.*, with §4's hint. Empty:
+  *No Visits yet*.
+- Settings, on the phone that keeps them: *Photos* with the space they take and D3's time, and
+  **Delete all Photos** (*Delete all Photos?* / *Your Visits and their Scores stay.*).
+
+### Left out, from the review
+
+Renaming cameras, a big scoreboard on the hub, scoring by hand on the hub, a heat warning (unless R5
+asks), more than one remote, history statistics, search, export or editing, and merging Angles.
+
+## 6. The first database (C)
+
+- **Room at schema version 1**, from `f280ce5`'s `data/`, `ui/wipe/` and `app/schemas/`: the two
+  tables of ADR-0010 decision 7, `JournalMode.TRUNCATE`, the launch gate with `container` behind it,
+  `schemaBlocksBackgroundWork()` (nothing runs in the background today, so it guards the future),
+  `scripts/schema-gate.py` gating again because `HAS_DATABASE` reads true. `DOD.md`'s five points
+  apply from this checkpoint's first release: version 1 reaching a track is permanent.
+- **Writes**: a Visit row when its reading arrives, the Photo file first and its row second through
+  `MediaFiles` (with a thumbnail), the corrected Darts on each `VISIT_EDIT` or local correction, at
+  the higher revision only.
+- **Retention** (D3): at start-up on the reading phone, Photos past the window have their files
+  deleted and their paths cleared; the rows stay.
+- **The fallback push** (D4): a Visit read on a remote is written to the remote's own database
+  marked waiting; on reconnect, `VISIT_PUSH` with its Photo, deleted on the `ACK` with its id.
+- **History frames**: `HISTORY`/`HISTORY_PAGE` and `PHOTO_GET`/`PHOTO`, at most 50 rows a page.
+- **Backup** (D10): both rule files gain the database and its journal, still include-only;
+  `BackupRulesTest` holds each set to exactly the preferences, the locale record and those two.
+
+**Acceptance (C):**
+
+- `DOD.md`'s schema points 1 to 3 on CI; point 4 as `VisitDaoTest` reading rows back; point 5 when a
+  version 2 ever comes, not here (version 1 has nothing to upgrade from: R9 reads a 0.5.0 install
+  updated to C's build opening with an empty history and its role and pins intact).
+- On emulators: 20 Visits through the hub, the remote's history lists them, a Photo opens; the hub
+  stopped mid-evening, three Visits read on the remote, the hub back, the three arrive once (killing
+  the remote between push and `ACK` included).
+- Retention with the clock moved forward (`adb shell date`, on an emulator): the old Photos' files
+  gone, their rows and placeholders there.
+- R7 on a real phone.
+
+## 7. Several cameras (D)
+
+- Up to three camera pins per hub or Player's phone; *Add a mounted camera* lists them with *Main
+  camera* and per-row *Unpair*, hidden at three.
+- `TAKE` asks every connected camera at once; the main camera's Photo is read first and sent at once,
+  the others follow as updates of the same `VISIT`; a Visit with one Photo is a Visit.
+- The segments, the main camera, *Score with this camera* and the fallback to the next camera, as §5.
+- Every Photo stored with its Visit.
+
+**Acceptance (D):** three camera emulators and a hub and a remote (`urgent-api33`, `pixel-api36`,
+`pixel-api37`, and two more API 33+ images); one camera stopped mid-capture leaves a Visit of two;
+the main camera stopped, the next scores and the assertive line is announced; R8 on real phones if
+D2 gives them.
+
+---
+
+## Tests
+
+`PLAN.md` rule 3: each pure function that bounds a safety value, with the direction it fails in.
+
+- **`linkVersion(own, peer, floor)`**: equal versions run; the lower runs when both are at or above
+  the floor; below the floor names the phone to update; a version-1 camera on the camera link runs at
+  1; a version-1 peer on the Pilot link is *update the other*. Fails toward testers' cameras going
+  dead on an update.
+- **The Pilot's pairing proof**: under the wrong token, over swapped fingerprints, over a fingerprint
+  other than the session's, with a replayed nonce, or with the camera's label `"pair"`, it is refused.
+  Fails toward a stranger's phone controlling a hub or receiving its Photos.
+- **The pairing payloads**: a camera code refused by the remote's parser and a remote code by the
+  camera's, each named; the shared rules of `phase-G.md`'s payload test hold for both. Fails toward
+  pairing the wrong role.
+- **The frame bounds** for the new frames: `VISIT` over 16 MiB, `HISTORY_PAGE` over 256 KiB, more
+  than three Photos in a `VISIT`, an unknown frame: refused before allocating, the connection closed.
+  Fails toward a peer exhausting the hub's memory.
+- **The revision order**: a `VISIT_EDIT` at or below the stored revision never overwrites it. Fails
+  toward a late frame undoing a correction.
+- **The push**: a waiting Visit is deleted only on an `ACK` naming its id; a repeated push is stored
+  once. Fails toward losing a Visit, or counting it twice.
+- **Retention**: a Photo inside the window is never deleted, a `visit` row never is, and the window
+  is read in whole days from the Visit's date, not the file's. Fails toward deleting what the player
+  kept.
+- **`BackupRulesTest`**: exactly the preferences, the locale record, the database and its journal;
+  never `photos/` or `thumbnails/`. Fails toward a Photo leaving the phones.
+- **`PairingStoreTest`**: still under `noBackupFilesDir`, with the new keys. Fails toward a restored
+  phone coming back as a hub or remote with stale pins.
+- **The local-peer check**, unchanged, now guarding both links.
+- **`SchemaGateTest`**, back with the gate, as ADR-0001 asks.
+
+## Documents this phase amends
+
+- **ADR-0001**: an amendment in C, the first table at version 1 and "from 1.0" starting there.
+- **ADR-0005**: an amendment in C, the database in the include-only rules with `TRUNCATE` (or the
+  agent, under R7's other verdict).
+- **ADR-0009**: an amendment in A, the promise widened, the camera link frozen at version 1, up to
+  three cameras from D.
+- **ADR-0008's 2026-11-22 amendment**: *the player's own phones* now three kinds of hop, in A.
+- **`CONTEXT.md`**: D1's two words and the Player's phone's entry, in A.
+- **`phase-1.md` D2**: a dated note in C, the Photo kept for D3's time.
+- **`phase-G.md`**: a dated note in D, the second and third camera arriving before phase 2 without a
+  merge.
+- **The privacy policy, `play-app-content.md` and `store-listing.md`**: E.
+- **`CLAUDE.md`**: the opening paragraph's *paired Player's phone*, the stack table's *No database*,
+  and the layout's `data/` and `ui/` lines, in B and C; **`README.md`**'s privacy line, in B.
+- **`docs/translator-brief.md`**: the two role words in Polish, in B.
+
+## Known gaps, deliberately
+
+- **A hub that is locked or left stops serving.** The remote falls back; D8 chose the screen over a
+  service.
+- **The reading is the hub's model.** A remote updated to a better model still sees the hub's reading
+  until the hub updates too; each Visit records the `versionName` that read it.
+- **No cameras in fallback.** A remote without its hub has the handheld path only (*The tempting one*).
+- **Client-isolated Wi-Fi** breaks the Pilot link as it breaks the camera's; the hotspot answers it.
+- **An emulator on a laptop is not a hub** for real phones: it sits behind the host's NAT.
+- **History is on one phone.** A lost hub loses its Photos; its Visits come back from Android's
+  backup on its next phone (D10).
+- **Target SDK 37** owes `ACCESS_LOCAL_NETWORK`'s ask on every role, at pairing (ADR-0009).
+
+## Readings
+
+`PLAN.md` rule 3: filled in as the phase runs, from the device, with the command that read it.
+
+Device state: the phones of D2 on the home Wi-Fi, charging unless the reading is about the battery,
+battery saver off; the Redmi's `persist.sys.miui_optimization` read `false` before an install
+(`CLAUDE.md`, *Environment notes*); `adb shell svc power stayon usb` only for readings that are not
+about the battery or heat, and back off after. Emulators under emulator 37.2.13, never an AVD on a
+non-standard port, which is another session's.
+
+| # | Reading | Command | Result |
+| --- | --- | --- | --- |
+| R1 | Gate, latency: 30 handheld Photos read on the hub against the same 30 on the remote; 20 Visits through the camera against phase G's R3 | the debug timing line, `adb logcat -s` the link's tag on both phones | |
+| R2 | Gate, reliability: 60 Visits over an hour, failures counted | the same, counted | |
+| R3 | The Pilot link over the remote's own hotspot, no router: 20 Visits | the same | |
+| R4 | Pairing on the real phones: the QR scanned on the remote at arm's length in room light, in how many tries; once by the pasted text with TalkBack on both | by hand, counted | |
+| R5 | A hub serving three hours on a charger, a Visit every two minutes: start and end temperature and battery, `PSS` at start and end, the first and last ten readings' median time, the thermal status. **Verdict now:** under 42 °C, `PSS` growth under 50 MB and the last median within 30% of the first → as designed; a slower last median or `SEVERE` → the *hub is hot* line (ADR-0010, decision 11); `PSS` growth over 50 MB → a leak, fixed before D | `adb shell dumpsys battery`, `dumpsys meminfo <id>`, `dumpsys thermalservice`, the timing line | |
+| R6 | A hub unplugged for one hour, dimmed, idle but for the Pilot's pings. **Verdict now:** under 10% → *Keep this phone on a charger.* stays a recommendation; over → the copy says a charger is needed | `adb shell dumpsys battery` at both ends | |
+| R7 | Backup and restore of a hub with 100 Visits: the database opens with every row, the Photos are placeholders; the bytes per Visit, against the 25 MB quota. **Verdict now:** rows intact and five years of 100 Visits three evenings a week under 20 MB → `TRUNCATE` and the static rules; a restore that does not open or loses rows → ADR-0005's agent from `e6409d8`; over 20 MB → the agent with a budget | `adb shell bmgr backupnow <id>`, uninstall, install, `bmgr restore`; the database file's size | |
+| R8 | Three cameras on one hub (D2's phones): tap to the main camera's result, and to all three | the timing line | |
+| R9 | A 0.5.0 install with a paired camera updated to C's build: role, pins and the camera unchanged, an empty history, the camera still answering | by hand, the 0.5.0 APK from its tag first | |
+| R10 | Mixed versions on real phones: a 0.5.0 camera with an updated hub, and an updated camera with a 0.5.0 Player's phone | by hand, a capture each way | |
