@@ -239,8 +239,8 @@ Console matches. A new permission, foreground service or data type is a Console 
       the world, sent for review with the app's first full submission (listings, App content, store
       settings: 16 changes). The door moved here from phase 3 (`PLAN.md`).
 - [x] **Play approves it**, and the alpha track shows 0.5.0 live: approved 2026-12-09, the track
-      *Active*, 313 (0.5.0) *Available to selected testers*, released 20:19 local time, 178 countries and
-      regions. From then, every version that reaches internal goes to `alpha` too, through
+      *Active*, 313 (0.5.0) *Available to selected testers*, released 20:19 local time, 178 countries and regions (the 177 above
+      plus the rest of the world as one). From then, every version that reaches internal goes to `alpha` too, through
       `publish-play-closed.yml` from its tag ([`RELEASING.md`](RELEASING.md)).
 - [ ] **Fourteen continuous days with at least twelve testers opted in.**
 - [ ] **Upload native debug symbols** with the bundle, a low-value follow-up: Play warns that the
