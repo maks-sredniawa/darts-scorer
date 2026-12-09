@@ -8,6 +8,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +69,8 @@ internal suspend fun <C : Closeable, T> C.useCancellably(work: suspend Coroutine
             }
         try {
             work(this@useCancellably)
+        } catch (e: Exception) {
+            closedByCancellation(e)
         } finally {
             closer.cancel()
         }
@@ -94,11 +97,23 @@ internal suspend fun <C : Closeable, T> C.within(
             }
         try {
             work()
+        } catch (e: Exception) {
+            closedByCancellation(e)
         } finally {
             finished.set(true)
             guard.cancel()
         }
     }
+
+/**
+ * Closing is how a cancellation wakes a blocked socket, and the socket then fails with an
+ * `IOException`. Thrown from a cancelled coroutine, that exception would replace the cancellation as
+ * its failure and crash the app, so it is rethrown as the cancellation it is.
+ */
+private fun CoroutineScope.closedByCancellation(e: Exception): Nothing {
+    ensureActive()
+    throw e
+}
 
 /**
  * Tries every one of [items] at once, so one slow peer cannot hold up the rest. Returns the first
