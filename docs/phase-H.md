@@ -57,7 +57,7 @@ ADR-0009's screen decisions and `phase-G.md`'s screen sections as its brief.
 | **D4** | **A Visit read on the Remote while the Hub was away** | (a) sent to the Hub when it is back (`VISIT_PUSH`); (b) shown with *Read on this phone. Not kept in the hub's history.* and gone with the next Visit | **(a)**, in checkpoint C. The owner asked for the Hub to store all the data, and a lost Wi-Fi should not punch holes in the history. One frame, an `ACK` by Visit id, and a test. The design review recommended (b) for this phase, to build no sync; it is the smaller choice if (a) looks like too much | (a) |
 | **D5** | **History on a single phone too** (today's Player's phone, the default every tester is on) | (a) **History on every phone**: whichever phone reads keeps its Visits, a single phone included. From C's first release every tester gets the database and kept Photos (D3's time) without turning anything on; the privacy policy, Data safety reasoning and listing change for everyone, not only for a player who sets up a Hub, and the single phone's Photo retention default is a decision of its own. (b) **History only on a Hub**: a single phone stays as today, keeping nothing once the next Visit arrives, and a tester who never opens the row sees nothing change; the database, kept Photos and the new paperwork apply only to a phone made a Hub. History reaches a single phone later, in its own phase, with its own retention default and paperwork | **(b)**, recommended in conversation once the owner asked. (a) gives a player with one phone history from the same code; (b) keeps this phase to the Hub and Remote. `PLAN.md` rule 2 (two costs, two phases) argues that History on every phone is a second cost beside the Hub, a default change for every tester with its own paperwork, so under (a) History could be its own phase rather than part of C. | **(b)**, history only on a Hub |
 | **D6** | **When the paperwork merges** | before B; with B | **E right after A's gate, before B**, as phase G's D6: testers are live and every internal release reaches them, so the privacy policy runs one release ahead of the first build that shows a role. A is debug-only, so it owes no paperwork | As recommended |
-| **D7** | **Several cameras** | (a) collect: one Photo each, a main camera scores, the player can switch; (b) the Hub picks the best reading; (c) merge Angles now | **(a)**. (b) is a merge without its rules, where a camera that takes a wall hole for a Dart wins; (c) is phase 2's work and gate | (a): the player chooses the main camera; the app never picks one |
+| **D7** | **Several cameras** | (a) collect: one Photo each, a main camera scores, the player can switch; (b) the Hub picks the best reading; (c) merge Angles now | **(a)**. (b) is a merge without its rules, where a camera that takes a wall hole for a Dart wins; (c) is phase 2's work and gate | (a): the player chooses the main camera; the app never picks the best reading |
 | **D8** | **Keeping the Hub alive** | (a) its screen in front, kept on and dimmed, no service; (b) a foreground service with a notification, so it serves with the screen off | **(a)**, as the camera role. (b) needs a permission, a notification against ADR-0003, a Play declaration with a video and `POST_NOTIFICATIONS`; a charger and a dimmed screen cost nothing | (a) |
 | **D9** | **Remotes per Hub** | one; several | **One**, stored as a list so a second needs no migration. A second Remote means two editors of one Visit, which is a game with players, not this phase | One |
 | **D10** | **Visits in Android's backup** | (a) the database backed up, Photos never; (b) nothing new backed up | **(a)**. A new phone gets the history back, with placeholders for the Photos. It stays *No data collected* on `play-app-content.md`'s point 3, and the records are a few hundred bytes a Visit, read in R7 against the 25 MB quota | (a) |
@@ -368,7 +368,8 @@ On the **remote**, an ordinary screen with the app bar, not full screen:
 
 - Cameras are *Camera 1* to *3*, by pairing order, as the pairing store's `CAMERA_ORDER` list keeps
   it (ADR-0010 decision 4). The main camera is kept apart, in `MAIN_CAMERA`, so choosing it never
-  renumbers a camera; the segments list the cameras in pairing order, the main one with its check.
+  renumbers a camera. The segments list the cameras in pairing order and the check marks only the
+  one that counts for this Visit; the remote does not mark the main camera, chosen on the hub.
 - Under the Photo, a single-choice segmented row, one segment per camera, each with its total:
   *Camera 1 · 81*, *Camera 2 · 60*. The totals are the point: a disagreement shows without opening
   anything.
@@ -529,8 +530,9 @@ with phones enough for it, and otherwise rests on these emulator checks.
   never `photos/` or `thumbnails/`. Fails toward a Photo leaving the phones.
 - **`PairingStoreTest`**: still under `noBackupFilesDir`, with the new keys. Fails toward a restored
   phone coming back as a hub or remote with stale pins. And `CAMERA_ORDER` with `MAIN_CAMERA`:
-  unpairing a camera that is not main leaves the main camera where it was, and choosing a main
-  camera renumbers none. Fails toward the main camera changing silently.
+  unpairing a camera that is not main leaves the main camera where it was, choosing a main camera
+  renumbers none, and unpairing the main camera then pairing the same phone again leaves it last and
+  not main. Fails toward the main camera changing silently.
 - **The local-peer check**, unchanged, now guarding both links.
 - **`SchemaGateTest`**, back with the gate, as ADR-0001 asks.
 
