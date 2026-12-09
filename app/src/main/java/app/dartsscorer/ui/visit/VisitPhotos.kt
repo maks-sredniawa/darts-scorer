@@ -1,6 +1,8 @@
 package app.dartsscorer.ui.visit
 
+import app.dartsscorer.link.CameraLink
 import app.dartsscorer.scoring.Located
+import kotlinx.coroutines.flow.Flow
 import java.io.File
 
 /** What one stored Photo gave: its size in pixels and what [app.dartsscorer.scoring.PhotoReader] found on it. */
@@ -48,4 +50,20 @@ interface VisitPhotos {
 
     /** A Mounted camera's Photo on which no Board was found: the Photos gate A most needs (`phase-G.md` §2). */
     fun keepNoBoard(visit: VisitPhase.NoBoard)
+
+    /** The Visit on [photo] as it now stands, after each correction: a Remote sends it to its Hub. */
+    fun edited(
+        photo: String,
+        visit: VisitPhase.Shown,
+    ) = Unit
+}
+
+/** What the Visit screen reads through and takes with, by the phone's role (`phase-H.md` §2). */
+interface VisitLinks {
+    val link: CameraLink
+
+    /** The pin [link] runs on, null while there is nothing to take with. */
+    val pin: Flow<String?>
+
+    val photos: VisitPhotos
 }

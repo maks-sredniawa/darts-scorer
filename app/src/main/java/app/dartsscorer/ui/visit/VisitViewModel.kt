@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -100,6 +101,7 @@ class VisitViewModel(
     private val saved: SavedStateHandle,
     private val link: CameraLink,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val linkPin: Flow<String?> = pairing.cameraPins.map { it.firstOrNull() },
 ) : ViewModel() {
     private val visit =
         MutableStateFlow(VisitUiState(phase = if (saved.contains(PHOTO)) VisitPhase.Reading else VisitPhase.Empty))
@@ -107,8 +109,8 @@ class VisitViewModel(
     private val capture = MutableStateFlow(Capture())
 
     private val camera =
-        combine(pairing.cameraPins, link.state, capture) { pins, link, capture ->
-            if (pins.isEmpty()) {
+        combine(linkPin, link.state, capture) { pin, link, capture ->
+            if (pin == null) {
                 null
             } else {
                 MountedCameraUi(
@@ -150,6 +152,11 @@ class VisitViewModel(
             if (due) tipJar.refresh()
         }
         saved.get<String>(PHOTO)?.let { photo -> arriving = viewModelScope.launch { show(photo) } }
+        viewModelScope.launch {
+            visit.map { it.phase }.distinctUntilChanged().collect { phase ->
+                if (phase is VisitPhase.Shown) saved.get<String>(PHOTO)?.let { photos.edited(it, phase) }
+            }
+        }
     }
 
     fun answerTipAsk() {
@@ -202,8 +209,7 @@ class VisitViewModel(
         if (linking?.isActive == true) return
         linking =
             viewModelScope.launch {
-                pairing.cameraPins
-                    .map { it.firstOrNull() }
+                linkPin
                     .distinctUntilChanged()
                     .collectLatest { pin -> if (pin != null) link.run(pin) }
             }
@@ -518,9 +524,10 @@ class VisitViewModel(
                         app.container.pairing,
                         app.container.tipJar,
                         app.container.installedAt,
-                        app.container.visitPhotos,
+                        app.container.visitLinks.photos,
                         createSavedStateHandle(),
-                        app.container.playerLink,
+                        app.container.visitLinks.link,
+                        linkPin = app.container.visitLinks.pin,
                     )
                 }
             }

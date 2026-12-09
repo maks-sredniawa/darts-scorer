@@ -70,10 +70,13 @@ class DeviceVisitPhotos(
 
     override fun resolve(photo: String): File = media.resolve(photo)
 
-    override suspend fun read(photo: String): PhotoReading? =
+    override suspend fun read(photo: String): PhotoReading? = readFile(media.resolve(photo))
+
+    /** Any JPEG on this phone, read as a stored Photo is: a Hub reads its Remote's this way. */
+    suspend fun readFile(file: File): PhotoReading? =
         withContext(Dispatchers.Default) {
             reading.withLock {
-                val image = decodePhoto(media.resolve(photo)) ?: return@withLock null
+                val image = decodePhoto(file) ?: return@withLock null
                 val threads = readThreads(appContext).first()
                 val pass = secondPass(appContext).first()
                 val reader = readerAt(threads, pass)
