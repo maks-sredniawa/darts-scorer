@@ -136,8 +136,8 @@ threads), no more than 10% over its 1240 ms median?
 None of the whole-dart half exists yet; A builds it, beside phase 1's tooling, which stays as it is.
 
 - `darts-ml phone-fixtures` will take `--whole-dart <run>` and write the whole-dart decoding fixtures
-  (raw `dart`/`rear` heads from that run's exported LiteRT file, and Python's finds, for a few
-  Photos) that the Kotlin unit tests read, as phase 1's decoding fixtures are read.
+  (the raw `dart` head from that run's exported LiteRT file, and Python's finds, for a few Photos)
+  that the Kotlin unit tests read, as phase 1's decoding fixtures are read.
 - `darts-ml phone-parity` will take `--whole-dart <run>`. With it, it pushes **manifest val** Photos
   (today it pushes DeepDarts' val), runs `PhoneParityTest` on the phone with the new second pass, and
   compares the phone's Darts with a Python reference that runs the **exported** whole-dart LiteRT
@@ -163,15 +163,19 @@ None of the whole-dart half exists yet; A builds it, beside phase 1's tooling, w
 - **`LiteRtModel`** loads a second file, `model/darts-whole.tflite` (from `app/src/debug/assets/` in
   A, from `main/` from B). It has to be generalised first: today it picks its outputs by the keypoint
   model's channel counts (82, `CALIBRATION_CHANNELS + 2`, and 3), so it cannot load the whole-dart
-  file as is. For that file it picks `dart` and `rear` by theirs, 10 and 1.
+  file as is. The interpreter half is shared, and `LiteRtDartModel` beside it picks only the `dart`
+  head, by its 10 channels; the `rear` head is never read, since nothing the app keeps comes from it.
 - **`Warp`** frames the whole-dart crop with fill 0.67 through `framing`'s existing `fill` argument;
   the only new thing is the named constant, `WHOLE_DART_FILL`, beside `CROP_FILL`. The first pass is
   letterboxed (`Warp.letterbox`) and never used `CROP_FILL`; `CROP_FILL` (0.8) frames the shipped
   second pass, which the debug switch keeps.
 - **`DartDecode`** (new, beside `Decode`): sigmoid of the Entry heat; 3×3 peaks at 0.3; per peak the
-  offsets, the vector to the Rear point (×64 px), the box (softplus ×64 px), Rear-visible; the
-  segment suppression (8% of a Dart's length, at least 6 px). Pure Kotlin on arrays, no Android, so
-  its tests run on the JVM against the fixtures.
+  offsets and the vector to the Rear point (×64 px); the segment suppression (8% of a Dart's length,
+  at least 6 px). A find keeps its Entry point, its Rear point and its confidence (the Entry heat),
+  which is all the suppression and the keep rule read. The box (softplus ×64 px), Rear-visible and
+  the Rear heat at the Rear point are not ported: no rule in the app reads them, so they stay in
+  Python's `Found`, for the record. Pure Kotlin on arrays, no Android, so its tests run on the JVM
+  against the fixtures.
 - **`PhotoReader`** runs pass 1 as today and fits the Board from it (`Homography`, RANSAC), frames
   the whole-dart pass from that Board, decodes, maps each Entry point back to Photo pixels and then
   to Board mm through the first pass's homography, and applies the existing keep rule
@@ -207,9 +211,10 @@ without its attribution.
 
 ## Tests
 
-- `DartDecodeTest` (JVM): the fixtures' heads decode to Python's finds exactly (count; Entry and Rear
-  within 1e-4 px); a find under 0.3 is dropped; two finds with both ends within 8% of a length merge,
-  and touching Entry points with flights apart stay two. Fails towards a port that drifts.
+- `DartDecodeTest` (JVM): the fixtures' `dart` heads decode to Python's finds exactly (count; Entry
+  and Rear within 1e-4 px; confidence within 1e-12); a find under 0.3 is dropped; two finds with both
+  ends within 8% of a length merge, and touching Entry points with flights apart stay two. Fails
+  towards a port that drifts.
 - `WarpTest`: the 0.67 framing's matrix equals Python's `framing(..., 0.67)` for the fixtures' Boards.
 - `PhotoReaderTest` (JVM, fakes for `LiteRtModel`): the second keypoint pass is not run; a Photo with
   no first-pass Board yields no Board; at most three Entry points, none beyond 1.8 radii, in Board mm
