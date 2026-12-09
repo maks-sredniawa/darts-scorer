@@ -35,8 +35,8 @@ way to send it: the app leaves out the part of the library that would send the l
   time; if you say no, you can still choose a photo already on your phone. On a phone you set up as a
   mounted camera, to show what it is aimed at, read the pairing code from your own phone, and take
   the photo when you ask for it from your own phone. Nothing the camera sees is stored on that phone.
-- **The local network.** Only to find your mounted
-  camera on your Wi-Fi and receive its photo, never to reach the internet.
+- **The local network.** Only to find your mounted camera on your Wi-Fi and receive its photo,
+  never to reach the internet.
 - **Google Play billing.** Lets the app ask the Google Play app for the price of a tip and open its
   payment sheet. It gives the app nothing about you.
 
