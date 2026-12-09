@@ -18,6 +18,12 @@ Darts Scorer is still being built, and is not on Google Play yet.
 - **Lets you fix what it gets wrong.** A dart it is not sure of is marked *Check*: drag it to where
   it really is, or set it on the keypad. Add a dart it missed, or remove one it should not have
   found. If it finds no board at all, enter the score yourself.
+- **Takes the photo from a mounted camera, if you have a spare phone.** Set up a spare Android
+  phone running this app on a stand beside the board, and pair it with your phone once: it scans a
+  QR code shown on your phone, or you paste that code into it. After a visit, tap on your phone; the
+  mounted camera takes the photo and sends it to your phone, which scores it. The photo goes only
+  between your two phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server.
+  Both phones need to be on the same network.
 
 ## What it does not do
 
