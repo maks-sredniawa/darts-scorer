@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+
+### Features
+
+* lock the Mounted camera's focus and exposure on the Board ring, and add Flash for each Photo ([349d425](https://github.com/maks-sredniawa/darts-scorer/commit/349d4259890517b56680a144ee63fc9a22326c5c))
+
+
+### Bug Fixes
+
+* lock on the ring and set the debug exposure again each time the Mounted camera opens ([ac6e409](https://github.com/maks-sredniawa/darts-scorer/commit/ac6e4099fcc219ca357f48f3dc04706dbb47822f))
+
 ## [0.5.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.4.0...v0.5.0) (2026-12-09)
 
 
