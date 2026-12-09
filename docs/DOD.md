@@ -110,7 +110,9 @@ the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the
 - [x] **The app reads every Photo the new way (B)**: the model file moves from the debug build's
       assets to `main/` together with the Credits, the `LICENSE` paragraph and the CC BY-SA 4.0 text
       (`phase-W.md` §2, §4).
-- [ ] **Readings (C):** real Visits on the owner's Board with the release-shaped build (R3).
+- [x] **Readings (C):** real Visits on the owner's Board with the release-shaped build (R3). Read
+      2026-12-09 on 46 Mounted camera Visits: 11/46 exactly right, 88/138 Darts right; 39 Darts never
+      found (`phase-W.md` R3).
 
 ## Phase G — the Mounted camera
 

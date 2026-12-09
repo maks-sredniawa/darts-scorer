@@ -47,7 +47,7 @@ was extracted from and the first app built from it settled on exactly this split
   2026-12-09), and 0.5.0 carries the Mounted camera to the testers. (Amended 2026-11-22: the owner
   chose the spare phone over a network camera or a GoPro, one camera first and before phase 2; no
   Bluetooth. Phase S, if built after, adds only the sharing's own part)
-- [ ] **Phase W** — The app finds each Dart whole ([`phase-W.md`](phase-W.md), ADR-0008's 2026-12-08
+- [x] **Phase W** — The app finds each Dart whole ([`phase-W.md`](phase-W.md), ADR-0008's 2026-12-08
   amendment): the shipped model's second pass is replaced by the whole-dart model, framed from the first
   pass's Board. Its two gates were read on 2026-12-09: the pass costs the shipped pass's 282 ms on the
   owner's phone, and the owner's 101 marked Visits read 41 exactly right against the shipped model's 22.
