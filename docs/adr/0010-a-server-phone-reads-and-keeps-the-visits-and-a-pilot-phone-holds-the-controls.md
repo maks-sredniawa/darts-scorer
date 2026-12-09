@@ -151,11 +151,12 @@ copy (below).
   a `Set<String>` under a `stringSetPreferencesKey`, which keeps no order, so it cannot say which
   camera was paired first or which is main. D adds two keys beside it, in the same no-backup pairing
   store: `CAMERA_ORDER`, a JSON list of fingerprints in pairing order, and `MAIN_CAMERA`, the main
-  camera's fingerprint. Pairing appends to the list; *Unpair* removes that fingerprint and leaves
-  the rest in order; *Main camera* sets `MAIN_CAMERA` and leaves the list alone, so choosing a main
-  camera never renumbers one. With `MAIN_CAMERA` missing or naming a camera no longer paired, the
-  first in the list is main, so the main camera moves only when the main one itself is unpaired. A
-  phone updated to D builds the list from the set at start-up when the key is missing (today's set
+  camera's fingerprint. Pairing appends to the list; *Unpair* removes that fingerprint, leaves the
+  rest in order and, when it unpairs the main camera, clears `MAIN_CAMERA`, so the same phone paired
+  again comes back at the end of the list and is not main; *Main camera* sets `MAIN_CAMERA` and
+  leaves the list alone, so choosing a main camera never renumbers one. With `MAIN_CAMERA` missing,
+  the first in the list is main, so the main camera moves only when the main one itself is unpaired.
+  A phone updated to D builds the list from the set at start-up when the key is missing (today's set
   holds the one camera phase G pairs), so that camera needs no new pairing; the set stays the pins
   the link checks, and the list only orders them. *Camera 1* to *3* are the list's positions: they
   follow pairing order, and close up when a camera is unpaired. Every connected camera is asked at
