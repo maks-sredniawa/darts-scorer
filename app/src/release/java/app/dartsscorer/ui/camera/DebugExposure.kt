@@ -9,5 +9,6 @@ import androidx.compose.runtime.Composable
 fun DebugExposure(
     bound: Boolean,
     exposure: () -> ExposureState?,
+    index: Int,
     setIndex: (Int) -> Unit,
 ) = Unit

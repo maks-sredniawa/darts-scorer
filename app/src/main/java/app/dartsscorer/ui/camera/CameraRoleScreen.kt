@@ -382,7 +382,7 @@ private fun ControlPane(
                 Text(stringResource(R.string.camera_role_stop))
             }
             DebugCapture(viewModel::capture)
-            DebugExposure(state.bound, viewModel::exposure, viewModel::setExposureIndex)
+            DebugExposure(state.bound, viewModel::exposure, state.exposureIndex, viewModel::setExposureIndex)
             DebugCameraLink()
         }
     }
