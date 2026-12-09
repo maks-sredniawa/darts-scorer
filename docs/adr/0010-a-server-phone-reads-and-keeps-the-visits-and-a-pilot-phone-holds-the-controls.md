@@ -54,9 +54,9 @@ Three constraints shape the answer:
 | Role | Holds | Runs the reading | Stores Visits and Photos | Pairs with |
 | --- | --- | --- | --- | --- |
 | **Mounted camera** | a stand beside the Board | no | no | one Hub (or Player's phone), as today |
-| **Hub** | a shelf or a charger, screen on | yes, for every Photo | yes: the app's first database (decision 7) | one Remote and one to three Mounted cameras |
+| **Hub** | a shelf or a charger, screen on | yes, for every Photo | yes: the app's first database (decision 7) | one Remote and up to three Mounted cameras |
 | **Remote** | the player's hand | only when its Hub cannot be reached (decision 9) | no, except Visits read while the Hub was away, until they reach it | one Hub |
-| **Player's phone** (both in one) | the player's hand | yes | no, as today (D5 (b)) | one to three Mounted cameras |
+| **Player's phone** (both in one) | the player's hand | yes | no, as today (D5 (b)) | up to three Mounted cameras |
 
 - **The Player's phone is both in one, as today**, and stays the default on every install, fresh or
   updated. In `CONTEXT.md` the **Player's phone** keeps its meaning (the one phone that reads and
@@ -244,8 +244,7 @@ Play updates each phone on its own schedule, and testers' cameras are on 0.5.0 t
 - **Photos are stored relative and through `MediaFiles`**, `photos/<uuid>.jpg` and
   `thumbnails/<uuid>.jpg`, file first and row second (ADR-0002). A missing file shows as a
   placeholder, never a crash: a restored phone has the rows and none of the Photos (decision 12).
-- **Photos are kept for a time, Visits for good.** How long is the owner's decision (`phase-H.md`
-  D3); the deletion runs at start-up on the reading phone, removes a Photo's files and then its
+- **Photos are kept for 30 days, Visits for good** (`phase-H.md` D3). The deletion runs at start-up on the reading phone, removes a Photo's files and then its
   path, never a `visit` row, and is a pure function over dates with its test.
 - **`phase-1.md` D2 changes** from *the Photo is deleted when the next Visit's arrives* to *the Photo
   is kept with its Visit for the time D3 sets*, on the reading phone; the Remote's display copy is
