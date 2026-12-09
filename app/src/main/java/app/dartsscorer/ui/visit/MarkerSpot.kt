@@ -20,11 +20,7 @@ internal data class BadgeObstacles(
     fun hit(rect: Rect): Boolean = badges.any { it.overlaps(rect) } || rings.any { rect.touchesCircle(it, ringRadius) }
 }
 
-/**
- * The badge touching the ring at 45°, at the first corner of up-right, down-right, up-left and
- * down-left that lies inside [canvas] and covers none of [obstacles]; with none free, up-right
- * flipped away from the edges, as before badges carried the Score.
- */
+/** Placed as `docs/phase-1.md` §3 describes a badge. */
 internal fun badgeBeside(
     at: Offset,
     badge: Size,

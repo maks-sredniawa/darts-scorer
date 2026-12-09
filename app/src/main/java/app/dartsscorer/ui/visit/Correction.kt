@@ -129,10 +129,7 @@ object Correction {
         return (darts.filter { it.number != committed.number } + committed).sortedBy { it.number }
     }
 
-    /**
-     * Dart [number]'s ring dragged to [at], in Photo pixels: its Score read from there, no longer
-     * unsure. A drop never snaps to the model's point, so a small nudge stays where it is put.
-     */
+    /** Dart [number]'s ring dragged to [at], in Photo pixels (phase-1.md §3, *Moving a Dart's ring*). */
     fun move(
         darts: List<ShownDart>,
         number: Int,
