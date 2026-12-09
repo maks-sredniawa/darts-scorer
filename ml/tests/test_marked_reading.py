@@ -11,6 +11,7 @@ import numpy as np
 import torch
 from PIL import Image
 
+from darts_ml import DartsMlError
 from darts_ml.board import Score
 from darts_ml.cli import main
 from darts_ml.evaluate import PredictedEntry, Share
@@ -19,6 +20,7 @@ from darts_ml.images import open_srgb, to_display_p3
 from darts_ml import locate as locate_module
 from darts_ml.locate import Located
 from darts_ml.marked_reading import NOTE, marked_visits, read_marked, three_darts
+from darts_ml.training_batches import TRAINING
 from darts_ml.model import KeypointNet
 from darts_ml import whole_dart_train
 from darts_ml.whole_dart_data import ENTRY_STRIDE, REAR_STRIDE, Photo, frame
@@ -38,8 +40,8 @@ def dart(token, to_image, read=None, moved=False, corrected=False, at=True):
 
 
 class MarkedFixture:
-    def __init__(self, td: TemporaryData) -> None:
-        self.day = td.data.phone_captures() / "2026-11-20"
+    def __init__(self, td: TemporaryData, day: str = "2026-11-20") -> None:
+        self.day = td.data.phone_captures() / day
         self.day.mkdir(parents=True)
         self.to_image = camera(yaw_deg=5.0, pitch_deg=6.0, distance_mm=1100.0, focal_px=1500.0, size=SIZE)
 
@@ -94,6 +96,47 @@ class MarkedVisitsTest(unittest.TestCase):
         self.assertIn(f"is {SIZE[0]}×{SIZE[1]}, the record says {SIZE[0] * 2}×{SIZE[1] * 2}", reasons["resized.json"])
         self.assertIn("EXIF orientation 6", reasons["rotated.json"])
         self.assertIn("cannot be read", reasons["garbled.json"])
+
+
+class FenceTest(unittest.TestCase):
+    def setUp(self):
+        self.td = TemporaryData()
+        self.addCleanup(self.td.cleanup)
+        self.test = MarkedFixture(self.td, "2026-11-20")
+        self.trained = MarkedFixture(self.td, "2026-11-23")
+        self.td.data.training_batches().parent.mkdir(parents=True, exist_ok=True)
+        self.td.data.training_batches().write_text('phone_captures = ["2026-11-23"]\n', encoding="utf-8")
+
+    def test_a_visit_from_a_listed_day_is_skipped_as_training_data(self):
+        self.test.visit("kept", [])
+        self.trained.visit("trained", [])
+        visits, skipped = marked_visits(self.td.data)
+        self.assertEqual([v.name for v in visits], ["kept"])
+        self.assertEqual(skipped, [("trained.json", f"{TRAINING}its day 2026-11-23 is listed in "
+                                                    "labels/training-batches.toml")])
+
+    def test_a_visit_whose_photo_the_manifest_trains_on_is_skipped_though_its_day_is_not_listed(self):
+        self.test.visit("kept", [])
+        self.test.visit("leaked", [])
+        manifest = {"photos": [{"file": "phone-captures/2026-11-20/leaked.jpg"}, {"file": "deepdarts/kept.jpg"}]}
+        self.td.data.whole_dart_manifest().write_text(json.dumps(manifest), encoding="utf-8")
+        visits, skipped = marked_visits(self.td.data)
+        self.assertEqual([v.name for v in visits], ["kept"])
+        self.assertEqual(skipped, [("leaked.json",
+                                    f"{TRAINING}its Photo leaked.jpg is in labels/training-manifest.json")])
+
+    def test_the_step_counts_the_visits_skipped_as_training_data(self):
+        self.test.visit("kept", [dart("S5", self.test.to_image, read="S5")])
+        self.trained.visit("trained", [])
+        run = self.td.data.runs() / "r"
+        run.mkdir(parents=True)
+        (run / "config.json").write_text(json.dumps({"size": 64, "batch": 2, "bf16": False, "channels_last": False}))
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"DARTS_DATA": str(self.td.data.root)}), \
+             mock.patch("darts_ml.train.load_weights", side_effect=DartsMlError("stop")), \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            main(["evaluate-marked", "--run", "r", "--device", "cpu", "--workers", "0"])
+        self.assertIn("1 marked Visits to read, 1 skipped, 1 of them training data", out.getvalue())
 
 
 class ReadMarkedTest(unittest.TestCase):
@@ -214,7 +257,8 @@ class StepTest(unittest.TestCase):
         run = td.data.runs() / "r"
         run.mkdir(parents=True)
         (run / "config.json").write_text(json.dumps({"size": 64, "batch": 2}))
-        with mock.patch.dict(os.environ, {"DARTS_DATA": str(td.data.root)}), contextlib.redirect_stderr(io.StringIO()):
+        with mock.patch.dict(os.environ, {"DARTS_DATA": str(td.data.root)}), contextlib.redirect_stdout(io.StringIO()), \
+             contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(main(["evaluate-marked", "--run", "r", "--device", "cpu"]), 2)
 
 
@@ -322,8 +366,9 @@ class WholeDartStepTest(unittest.TestCase):
         code, out, _ = self.evaluate()
         self.assertEqual(code, 0)
         captures = self.td.data.phone_captures()
-        header = f"1 marked Visits from {captures}, 0 skipped; run {self.keypoint.name}, best.pt"
-        self.assertEqual(out, "\n".join([header, *read_marked(self.visits, [self.both]).lines(), NOTE]) + "\n")
+        count = "1 marked Visits to read, 0 skipped, 0 of them training data"
+        header = f"1 marked Visits from {captures}, 0 skipped (0 training data); run {self.keypoint.name}, best.pt"
+        self.assertEqual(out, "\n".join([count, header, *read_marked(self.visits, [self.both]).lines(), NOTE]) + "\n")
 
     def test_three_readings_and_the_last_frames_the_whole_dart_pass_on_the_first_passs_board(self):
         framed, real = [], whole_dart_train.frame

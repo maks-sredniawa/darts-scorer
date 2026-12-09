@@ -393,7 +393,11 @@ uv run --directory ml darts-ml phone-fixtures --run <run> --whole-dart <whole-da
   kept on the phone, from the same records. A Visit whose Photo is not the record's width×height, or
   carries an EXIF orientation other than 1, is skipped and named with the reason, and so is one a
   Capture session's sheet names in its `[ingest]` table (`mounted-session` built it into that
-  session). It writes nothing. **Read once:** these Visits choose no
+  session). So is every Visit that is training data, with a reason starting `training data:`: one
+  whose `phone-captures/<day>` is listed in `labels/training-batches.toml` (below, under *The
+  whole-dart model*), and, in case the list falls behind, one whose Photo
+  `labels/training-manifest.json` names. Before reading, it prints how many Visits it will read, how
+  many it skipped and how many of those are training data. It writes nothing. **Read once:** these Visits choose no
   run, threshold or setting, or they stop measuring anything; the step says so as it reads them.
   `--whole-dart <run>` (with `--whole-dart-weights`, `best` by default) adds two readings of a
   whole-dart run's Darts on `--run`'s Board, found once by both passes and once by the first pass
@@ -478,9 +482,22 @@ uv run --directory ml darts-ml whole-dart predict --run <run> --split all       
 
 - **Data.** `labels/training-manifest.json` (Photos, Darts, per-Dart weights, splits; written by
   `labels/build_training_manifest.py`) and `labels/boards-shipped.json` (the shipped run's
-  Photo-to-Board homography for each). Each Photo is cropped so the Board's outer double fills 0.67
-  of a 640 px frame, as the second pass will crop it on the phone; training jitters that crop a
-  little (scale, shift, 10° of roll, a slight tilt), never mirroring. A Photo with no Board found
+  Photo-to-Board homography for each). The owner's marked Visits train only from the
+  `phone-captures/<day>` folders listed in `labels/training-batches.toml`; every other day's are the
+  read-once test set `evaluate-marked` reads. The list is one key:
+
+  ```toml
+  phone_captures = ["2026-11-23", "2026-12-09"]
+  ```
+
+  Every step that reads the manifest (`whole-dart train` and `predict`, and `export`, `phone-parity`
+  and `phone-fixtures` with a whole-dart run) refuses one holding a Photo from a `phone-captures` day
+  not listed there, and names each one; with no list, every such Photo is refused.
+  `labels/build_training_manifest.py` refuses the same before it writes the manifest.
+
+  Each Photo is cropped so the Board's outer double fills 0.67 of a 640 px frame, as the second pass
+  will crop it on the phone; training jitters that crop a little (scale, shift, 10° of roll, a slight
+  tilt), never mirroring. A Photo with no Board found
   trains letterboxed and is left out of the figures.
 - **Model** (`WholeDartNet`). KeypointNet's backbone, FPN and Entry path, loaded by name from the
   run `--init` names (default: the shipped run), with two new output convs. At the Entry point's
