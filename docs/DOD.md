@@ -102,10 +102,11 @@ the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the
 
 - [ ] **Answer the three decisions** at the top of `phase-W.md`.
 - [ ] **The gate (A):** the app's new pipeline gives Python's Darts on manifest val Photos written
-      through `MediaFiles`, within 0.05 mm, and both passes read no slower than phase 1's R2
-      (`phase-W.md` §1, R1, R2).
-- [ ] **The app reads every Photo the new way (B)**, with the Credits, the `LICENSE` paragraph and
-      the CC BY-SA 4.0 text (`phase-W.md` §2, §4).
+      through `MediaFiles`, within 0.05 mm, and both passes read within the warm-phone spread of
+      phase 1's R2, no more than 10% over its 1240 ms median (`phase-W.md` §1, R1, R2).
+- [ ] **The app reads every Photo the new way (B)**: the model file moves from the debug build's
+      assets to `main/` together with the Credits, the `LICENSE` paragraph and the CC BY-SA 4.0 text
+      (`phase-W.md` §2, §4).
 - [ ] **Readings (C):** real Visits on the owner's Board with the release-shaped build (R3).
 
 ## Phase G — the Mounted camera

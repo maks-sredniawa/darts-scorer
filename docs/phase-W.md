@@ -16,11 +16,11 @@ the first pass's Board; the Board and its scoring are otherwise unchanged. In Py
 reads the same Visits 41 exactly right and 62.0% of Darts right, and its pass costs what the shipped
 second pass costs on the owner's phone. The difference a device can be asked about: **on the owner's
 phone, `darts-ml phone-parity` shows the app's new pipeline giving the same Darts as Python's on
-manifest val Photos written through `MediaFiles` (§1), and the debug timing line reads both passes no
-slower than phase 1's R2 (§1, R2).**
+manifest val Photos written through `MediaFiles` (§1), and the debug timing line reads both passes
+within the warm-phone spread of phase 1's R2, no more than 10% over its 1240 ms median (§1, R2).**
 
-**`PLAN.md` has no paragraph for this phase yet; this file adds it.** The whole-dart model was
-planned and trained under phase M2's ADR amendment, not as a phase of its own, because until both of
+**This file opens the phase:** the PR that adds it also adds phase W's paragraph to `PLAN.md` and its
+items to `DOD.md`. The whole-dart model was planned and trained under phase M2's ADR amendment, not as a phase of its own, because until both of
 its gates were read the app did not change. They were read on 2026-12-09 (below), so the app's part
 is a phase now.
 
@@ -47,7 +47,7 @@ is a phase now.
 ## 0. What this phase inherits
 
 - **Phase 1's pipeline** (`scoring/`): `PhotoReader` runs both passes through `LiteRtModel`, `Warp`
-  frames the crop (`CROP_FILL` 0.8), `Decode` turns heads into Calibration points and Entry points,
+  letterboxes the first pass's input and frames the second pass's crop (`CROP_FILL` 0.8), `Decode` turns heads into Calibration points and Entry points,
   `Homography` fits the Board, and `Decode`'s keep rule keeps at most three Entry points, none beyond
   1.8 Board radii. Its Kotlin is held to Python's `locate()` by phase 1's parity gate
   (`PhoneParityTest`, `darts-ml phone-parity`), and its unit tests read fixtures `darts-ml
@@ -67,14 +67,17 @@ is a phase now.
     Darts got no find; that is the next model's work, not this phase's.
 - **The export and its parity**: `darts-ml export --format litert` writes the whole-dart model with
   outputs `dart` (1×10×320×320) and `rear` (1×1×160×160), and `export-parity` holds the file to
-  PyTorch: 170/170 finds on 153 val Photos, Entry points within 0.00001 px.
+  PyTorch: 170/170 finds on 153 val Photos, the largest Entry distance 0.00001 px for LiteRT and
+  0.00000 px for ONNX (the description of [PR #96](https://github.com/maks-sredniawa/darts-scorer/pull/96),
+  and QA's 30-Photo re-run there).
 - **The asymmetry that shapes the phase:** the model and its decoding in Python are proven on the
   owner's real Visits; the Kotlin port is proven only by parity against Python. So parity is the
   gate, and a parity pass is what lets the Python reading stand for the app's.
 
 ## What is in, and what is deliberately not
 
-**In:** the whole-dart model in `assets/model/`; its decoding ported to Kotlin; `PhotoReader`'s
+**In:** the whole-dart model, in `app/src/debug/assets/model/` for A and `app/src/main/assets/model/`
+from B; its decoding ported to Kotlin; `PhotoReader`'s
 second pass replaced by it, framed at 0.67 from the first pass's Board, which the scoring then uses;
 the parity gate extended to it; the debug build's switch back and its timing line; the Credits, the
 `LICENSE` paragraph and the licence text the ADR amendment lists.
@@ -85,7 +88,8 @@ the parity gate extended to it; the debug build's switch back and its timing lin
   clutter on an 8 dp bed and a second thing to correct. The Rear point is the model's evidence that
   a find is a Dart, not something the player needs.
 - *The 704 or 800 px model.* They fail the latency gate (350 and 478 ms against 282 ms), for a
-  close-pair gain 148 val Photos cannot show is real.
+  close-pair gain 148 val Photos cannot show is real: at matched precision, 16, 20 and 21 of the 45
+  close pairs found at 640, 704 and 800 px (`DARTS_DATA/runs/overnight-2026-12-08/report.txt`).
 - *Retraining for the owner's Board.* The 54 unfound Darts call for more of the owner's Mounted
   camera Visits; that is data, and the next candidate is read on the marked Visits as this one was.
   Shipping run 2 now does not wait for it.
@@ -103,14 +107,15 @@ with no Dart found is a Visit of three Misses the player corrects, as today.
 
 | | Checkpoint | Merges | Depends on |
 | --- | --- | --- | --- |
-| **A** | **The gate** — the port, in the debug build only, matches Python on the phone (§1) | `chore(ml):` fixtures and parity tooling; the Kotlin behind a debug switch, `feat:` withheld | — |
-| **B** | The app reads every Photo the new way; the Credits, `LICENSE` and licence text ship with it (§2, §4) | `feat:` | A |
+| **A** | **The gate** — the port, in the debug build only, matches Python on the phone (§1) | `chore(ml):` fixtures and parity tooling; the Kotlin behind a debug switch, the model file in `app/src/debug/assets/model/` only, `feat:` withheld | — |
+| **B** | The app reads every Photo the new way; the model file moves to `app/src/main/assets/model/` in the same change as the Credits, `LICENSE` paragraph and licence text (§2, §4) | `feat:` | A |
 | **C** | The owner's readings on real Visits (R3) | no commit: readings | B |
 
 A comes first because it is the only question that can veto the phase: if the Kotlin cannot be made
 to match Python, the Python reading on the marked Visits says nothing about the app. A builds the
-port in full, but the release build keeps reading the shipped way until A's verdict, so a failed
-gate costs no release. B is small once A holds: the switch, the assets, the credits.
+port in full, but the release build keeps reading the shipped way until A's verdict and carries no
+whole-dart file, so a failed gate costs no release and no release build ever holds the CC BY-SA file
+without its attribution. B is small once A holds: the switch, the file's move, the credits.
 
 ---
 
@@ -120,45 +125,58 @@ gate costs no release. B is small once A holds: the switch, the assets, the cred
 
 On the owner's phone, for manifest val Photos written through `MediaFiles` and read by the app's
 debug build with the new second pass: does every Photo give the same number of Darts as Python's
-`evaluate-marked`-style reading of the stored file (first-pass Board, whole-dart pass at 640, keep
-rule), with every matched Entry point within 0.05 mm on the Board? And do both passes, end to end,
-read no slower than phase 1's R2 (1261, 1240, 1236 ms at 2 threads)?
+`evaluate-marked`-style reading of the stored file (first-pass Board, the exported whole-dart LiteRT
+file at 640, keep rule), with every matched Entry point within 0.05 mm on the Board? And do both
+passes, end to end, read within the warm-phone spread of phase 1's R2 (1261, 1240, 1236 ms at 2
+threads), no more than 10% over its 1240 ms median?
 
 ### The apparatus
 
-- `darts-ml phone-fixtures --run <keypoint run> --whole-dart <run>` adds the whole-dart decoding
-  fixtures (raw `dart`/`rear` heads and Python's finds for a few Photos) that the Kotlin unit tests
-  read, as phase 1's decoding fixtures do.
-- `darts-ml phone-parity --run <keypoint run> --whole-dart <run>` pushes manifest val Photos, runs
-  `PhoneParityTest` on the phone with the new second pass, and compares its Darts with Python's on
-  the same stored files. It refuses a phone whose `assets/model/` files are not byte-identical to the
-  runs' exported `best.tflite`, as today.
+None of the whole-dart half exists yet; A builds it, beside phase 1's tooling, which stays as it is.
+
+- `darts-ml phone-fixtures` will take `--whole-dart <run>` and write the whole-dart decoding fixtures
+  (raw `dart`/`rear` heads from that run's exported LiteRT file, and Python's finds, for a few
+  Photos) that the Kotlin unit tests read, as phase 1's decoding fixtures are read.
+- `darts-ml phone-parity` will take `--whole-dart <run>`. With it, it pushes **manifest val** Photos
+  (today it pushes DeepDarts' val), runs `PhoneParityTest` on the phone with the new second pass, and
+  compares the phone's Darts with a Python reference that runs the **exported** whole-dart LiteRT
+  file, not the PyTorch weights, on the first-pass Board of the same stored files. Its model check
+  (`same_model`, today the keypoint run against `darts.tflite` alone) will hold both asset files to
+  their runs' exported `best.tflite`: `darts.tflite` to the keypoint run, `darts-whole.tflite` to the
+  whole-dart run.
+- R1's command is the one these options make runnable.
 - The debug timing line (`ReadTiming`, `app/src/debug/`) already reads both passes; it reads the new
   pipeline when the debug switch (§3) selects it.
 
 ### The verdicts, decided now
 
-1. **Same Darts on every Photo and within 0.05 mm, and both passes no slower than R2** → B.
-2. **Same Darts, but slower than R2 by more than the warm-phone spread (about 10%)** → find where
-   the time goes (the 0.67 framing's warp, the decoding's peak search) before B; the model's own
+1. **Same Darts on every Photo and within 0.05 mm, and both passes within the warm-phone spread of
+   R2 (no more than 10% over its 1240 ms median, so 1364 ms at most)** → B.
+2. **Same Darts, but both passes more than 10% over R2's median** → find where the time goes (the 0.67 framing's warp, the decoding's peak search) before B; the model's own
    pass is already measured equal, so the cause is in Kotlin.
 3. **A Photo with different Darts** → it is a port bug until shown otherwise: a fixture reproduces
    it in a unit test, and B waits. Loosening 0.05 mm is not a verdict.
 
 ## 2. The second pass, ported (`scoring/`)
 
-- **`LiteRtModel`** loads a second file, `model/darts-whole.tflite`, and picks its two outputs by
-  shape, as it picks the keypoint model's.
-- **`Warp`** frames the whole-dart crop with fill 0.67 (`FILL`, its own constant beside `CROP_FILL`,
-  which the first pass no longer needs for the scored Board but the debug switch still uses).
+- **`LiteRtModel`** loads a second file, `model/darts-whole.tflite` (from `app/src/debug/assets/` in
+  A, from `main/` from B). It has to be generalised first: today it picks its outputs by the keypoint
+  model's channel counts (82, `CALIBRATION_CHANNELS + 2`, and 3), so it cannot load the whole-dart
+  file as is. For that file it picks `dart` and `rear` by theirs, 10 and 1.
+- **`Warp`** frames the whole-dart crop with fill 0.67 through `framing`'s existing `fill` argument;
+  the only new thing is the named constant, `WHOLE_DART_FILL`, beside `CROP_FILL`. The first pass is
+  letterboxed (`Warp.letterbox`) and never used `CROP_FILL`; `CROP_FILL` (0.8) frames the shipped
+  second pass, which the debug switch keeps.
 - **`DartDecode`** (new, beside `Decode`): sigmoid of the Entry heat; 3×3 peaks at 0.3; per peak the
   offsets, the vector to the Rear point (×64 px), the box (softplus ×64 px), Rear-visible; the
   segment suppression (8% of a Dart's length, at least 6 px). Pure Kotlin on arrays, no Android, so
   its tests run on the JVM against the fixtures.
 - **`PhotoReader`** runs pass 1 as today and fits the Board from it (`Homography`, RANSAC), frames
   the whole-dart pass from that Board, decodes, maps each Entry point back to Photo pixels and then
-  to Board mm through the first pass's homography, and applies the existing keep rule (`Decode`'s
-  most three, none beyond 1.8 radii) at the whole-dart threshold. A Photo whose first pass finds no
+  to Board mm through the first pass's homography, and applies the existing keep rule
+  (`Decoding.keptEntries`: at most three, none beyond 1.8 radii) at the whole-dart threshold.
+  `keptEntries`' own threshold (`ENTRY_THRESHOLD`, 0.25) sits below the whole-dart cut (0.3), so it
+  takes the threshold as an argument and the whole-dart path passes 0.3 explicitly. A Photo whose first pass finds no
   Board shows no Board, as today. The second keypoint pass is not run.
 - The Visit screen, the correction keypad and the Score are untouched: they receive Entry points
   in Board mm as before.
@@ -166,17 +184,21 @@ read no slower than phase 1's R2 (1261, 1240, 1236 ms at 2 threads)?
 ## 3. The debug switch
 
 `app/src/debug/` gets a Settings row, *Second pass: whole Darts / points (shipped)*, defaulting to
-whole Darts after B. The release build has no such row (the seam's release half is a constant), so
+whole Darts after B. In A it is the only way the whole-dart pass runs. The release build has no such row (the seam's release half is a constant), so
 no string reaches the translation gate. It exists for the owner to read the same Photo both ways
 while the new model is young.
 
 ## 4. What the build that ships it owes (ADR-0008, 2026-12-08)
 
+All of it lands in B's change that moves `darts-whole.tflite` and `darts-whole.json` from
+`app/src/debug/assets/model/` to `app/src/main/assets/model/`, so no release build carries the file
+without its attribution.
+
 - **Credits** (`ui/support/SupportConfig.kt`, `BUNDLED_CREDITS`): dartscribe ("Ercan Akyürek",
   CC BY-SA 4.0), each Roboflow workspace the amendment's table names (CC BY 4.0), beside DeepDarts,
   and the whole-dart model file's own line: CC BY-SA 4.0. `SupportConfig.kt` is the app's own file
   under the shared-support sync, so this does not touch android-starter.
-- **`LICENSE`**: a paragraph excepting `assets/model/darts-whole.tflite` as CC BY-SA 4.0, the first
+- **`LICENSE`**: a paragraph excepting `app/src/main/assets/model/darts-whole.tflite` as CC BY-SA 4.0, the first
   data exception in it.
 - **`assets/licences/`**: the CC BY-SA 4.0 text, beside the CC BY 4.0 text DeepDarts' credit already uses.
 - **The model file's record** (`darts-whole.json`, beside it, as `darts.json` is): run, weights
@@ -195,10 +217,11 @@ while the new model is young.
 
 ## Documents this phase amends
 
-- **ADR-0008**: under the 2026-12-08 amendment, the two gates as read (latency 2026-12-09, marked
+- **ADR-0008** (with B): under the 2026-12-08 amendment, the two gates as read (latency 2026-12-09, marked
   Visits 41/101), and the shipped app's second pass replaced.
-- **`PLAN.md`**: phase W's paragraph and its line in Status.
-- **`DOD.md`**: phase W's open boxes (A's readings, B's credits and licence, C's readings).
+- **`PLAN.md`**: phase W's paragraph and its line in Status. Done in the PR that adds this file.
+- **`DOD.md`**: phase W's open boxes (A's readings, B's credits and licence, C's readings). Done in
+  the PR that adds this file.
 - **`LICENSE`**, **`assets/licences/`**, **`SupportConfig.kt`**: §4.
 - **`docs/store-listing.md`**: the release notes of the version that ships B (player-visible: Darts
   are found more reliably on a real Board).
@@ -211,7 +234,8 @@ while the new model is young.
   ships the better model, not a finished one; the next candidate needs more of the owner's Mounted
   camera Visits.
 - **The Board comes from the first pass alone**, which is coarser than today's second pass (a median
-  0.15 mm between the two on DeepDarts val). On the marked Visits it cost nothing (41 either way); a
+  0.14 mm at the bull and 0.15 mm at the outer double between the two, on 25 DeepDarts val Photos
+  ([PR #97](https://github.com/maks-sredniawa/darts-scorer/pull/97)'s QA)). On the marked Visits it cost nothing (41 either way); a
   Dart on a wire may still read differently by that much.
 - **The download grows by about 12.8 MB** (decision 1).
 
