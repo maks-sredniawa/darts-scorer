@@ -100,7 +100,8 @@ only on a model that met this phase's bar.
 the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the marked Visits read
 41/101 exactly right against 22/101.
 
-- [ ] **Answer the three decisions** at the top of `phase-W.md`.
+- [x] **Answer the three decisions** at the top of `phase-W.md`. All three taken as recommended on
+      2026-12-09.
 - [ ] **The gate (A):** the app's new pipeline gives Python's Darts on manifest val Photos written
       through `MediaFiles`, within 0.05 mm, and both passes read within the warm-phone spread of
       phase 1's R2, no more than 10% over its 1240 ms median (`phase-W.md` §1, R1, R2).

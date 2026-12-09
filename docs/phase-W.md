@@ -33,14 +33,15 @@ is a phase now.
    download grows by roughly that much: LiteRT files compress poorly. A single model that finds both
    Board and Darts would avoid it, but it is a new model with its own gates, not this phase.
    *Recommendation: accept the size for 1.0; revisit only if the listing's download size becomes a
-   complaint.*
+   complaint.* **Taken as recommended (owner, 2026-12-09).**
 2. **The switch is all at once, not behind a setting.** A setting would ask the player to judge two
    detectors; the marked Visits already judged them. The debug build keeps a switch back to the
    shipped second pass (§3) so the owner can compare on the same Photo.
-   *Recommendation: as written.*
+   *Recommendation: as written.* **Taken as recommended (owner, 2026-12-09).**
 3. **The model file is CC BY-SA 4.0** (ADR-0008, 2026-12-08, accepted by the owner on 2026-11-20).
    This phase adds the `LICENSE` paragraph excepting it, the licence text, and the Credits lines.
-   Nothing is decided here; it is listed so it is not a surprise in review.
+   Nothing is decided here; it is listed so it is not a surprise in review. **Confirmed (owner,
+   2026-12-09).**
 
 ---
 
