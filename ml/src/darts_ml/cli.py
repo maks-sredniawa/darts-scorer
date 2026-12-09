@@ -180,6 +180,8 @@ def _parser() -> argparse.ArgumentParser:
     fixtures.add_argument("--run", help="also the decoding fixtures, from that run's exported LiteRT model on "
                           "DeepDarts' val Photos; without it, the scoring table, RANSAC's draws and the warp only")
     fixtures.add_argument("--weights", choices=WEIGHTS, default="best")
+    fixtures.add_argument("--whole-dart", help="also the whole-dart decoding fixtures, from that run's exported LiteRT "
+                          "model on manifest val Photos, each on the Board --run's first pass finds (phase-W.md Tests)")
     phone = step("phone-parity", _phone_parity, "phase 1's gate: the app's pipeline on the attached phone or "
                  "emulator against Python's locate(), on DeepDarts' val Photos written through MediaFiles "
                  "(phase-1.md §1)", capture_session=False)
@@ -190,6 +192,8 @@ def _parser() -> argparse.ArgumentParser:
                        help="how many of those also go as a Display P3 copy, as a Xiaomi tags its Photos, to check "
                        "the app stores them as sRGB and reads them as Python reads the stored files; default 20")
     phone.add_argument("--workers", type=_non_negative, default=4)
+    phone.add_argument("--whole-dart", help="phase W's gate instead: the second pass is this whole-dart run's "
+                       "best.tflite, on manifest val Photos, each on --run's first-pass Board (phase-W.md §1)")
     puller = step("pull-marked", _pull_marked, "copy the debug build's marked Visits off a phone into "
                   "$DARTS_DATA/phone-captures/<date>/, and again each one kept again since", capture_session=False)
     puller.add_argument("--serial", required=True, help="the adb serial of the phone or emulator to pull from")
@@ -705,7 +709,9 @@ def _runtime_bench(args) -> int:
 def _phone_fixtures(args) -> int:
     from .phone import DISPLAY_P3_SOURCE, FIXTURES, chosen_heads, write_display_p3_source, write_fixtures
 
-    heads = None
+    heads = run = None
+    if args.whole_dart and not args.run:
+        raise DartsMlError("--whole-dart reads each Photo's Board through --run's first pass, so it needs --run")
     if args.run:
         from .export import runtime
         from .locate import Inference
@@ -717,13 +723,40 @@ def _phone_fixtures(args) -> int:
         check_record(path, folder / f"{args.weights}.pt")
         run = Inference(runtime(Format.LITERT, path), "cpu", config["size"], 1, 0)
         heads = chosen_heads(deepdarts_samples(data, "val"), run, data.root / "phone-parity" / "fixtures")
-    for path in [*write_fixtures(FIXTURES, heads), write_display_p3_source(DISPLAY_P3_SOURCE)]:
+    written = [*write_fixtures(FIXTURES, heads), write_display_p3_source(DISPLAY_P3_SOURCE)]
+    if args.whole_dart:
+        written += _whole_dart_fixtures(args, run)
+    for path in written:
         print(f"{path}: {path.stat().st_size} bytes")
     return 0
 
 
+def _whole_dart_fixtures(args, first_run) -> list[Path]:
+    from .export import WHOLE_DART, runtime
+    from .phone import FIXTURES, whole_dart_cases, write_whole_dart_fixtures
+    from .whole_dart_data import photos
+
+    data = DataDir.from_environment()
+    folder, config = _whole_dart_run(data, args.whole_dart)
+    path = exported_path(folder, args.weights, Format.LITERT)
+    check_record(path, folder / f"{args.weights}.pt")
+    dart_run = runtime(Format.LITERT, path, kind=WHOLE_DART)
+    return write_whole_dart_fixtures(FIXTURES, whole_dart_cases(photos(data, "val"), first_run, dart_run,
+                                                                config["size"]))
+
+
+def _whole_dart_run(data: DataDir, run: str) -> tuple[Path, dict]:
+    from .whole_dart_train import KIND as WHOLE_DART_KIND
+
+    folder, config = run_config(data, run)
+    if config.get("kind") != WHOLE_DART_KIND:
+        raise DartsMlError(f"{run} is not a whole-dart run")
+    return folder, config
+
+
 def _phone_parity(args) -> int:
     import shutil
+    from functools import partial
 
     from .export import runtime
     from .locate import Inference, locate
@@ -742,15 +775,41 @@ def _phone_parity(args) -> int:
     serial = choose_device(attached_devices(run_tool(["adb", "devices"])))
     if serial is None:
         raise DartsMlError("no device attached (adb devices); start an emulator and install both APKs first")
-    samples = picked(deepdarts_samples(data, "val"), args.photos)
     run = Inference(runtime(Format.LITERT, path), "cpu", config["size"], 1, args.workers)
-    sources = [(device_name(s), s.photo) for s in samples]
-    parity = data.root / "phone-parity" / args.run
+    if args.whole_dart:
+        sources, locate_written = _whole_dart_parity_inputs(args, data, run)
+        parity = data.root / "phone-parity" / f"{args.run}+{args.whole_dart}"
+    else:
+        sources = [(device_name(s), s.photo) for s in picked(deepdarts_samples(data, "val"), args.photos)]
+        parity = data.root / "phone-parity" / args.run
+        locate_written = partial(locate, run)
     sources += display_p3_copies(sources, parity / "display-p3", args.display_p3) if args.display_p3 else []
-    report = run_parity(Device(serial), sources, parity, args.run, lambda photos: locate(run, photos),
-                        lambda line: print(line, file=sys.stderr, flush=True))
+    report = run_parity(Device(serial), sources, parity, args.run, locate_written,
+                        lambda line: print(line, file=sys.stderr, flush=True), args.whole_dart)
     print(report)
     return 0 if report.startswith("PASS") else 1
+
+
+def _whole_dart_parity_inputs(args, data: DataDir, first_run):
+    """Manifest val Photos, and Python's reading of the stored files: the first pass's Board, then the exported
+    whole-dart file on the crop framed from it, kept by the app's rule."""
+    from .export import WHOLE_DART, runtime
+    from .locate import passes
+    from .phone import APP_WHOLE_DART_MODEL, manifest_name, picked, same_model
+    from .whole_dart_data import photos
+    from .whole_dart_train import RunConfig, located_darts
+
+    folder, config = _whole_dart_run(data, args.whole_dart)
+    path = exported_path(folder, args.weights, Format.LITERT)
+    check_record(path, folder / f"{args.weights}.pt")
+    same_model(path, APP_WHOLE_DART_MODEL)
+    dart_run = runtime(Format.LITERT, path, kind=WHOLE_DART)
+    framing = RunConfig(config["name"], device="cpu", size=config["size"], batch=1, workers=args.workers)
+
+    def locate_written(written: list[Path]):
+        return located_darts(dart_run, "cpu", written, passes(first_run, written)[0], framing)
+
+    return [(manifest_name(p), p.path) for p in picked(photos(data, "val"), args.photos)], locate_written
 
 
 def _pull_marked(args) -> int:

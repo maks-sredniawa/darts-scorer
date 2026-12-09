@@ -26,6 +26,7 @@ from .training_data import Sample
 REPO = Path(__file__).resolve().parents[3]
 SCORING_CASES = REPO / "ml" / "tests" / "scoring-cases.toml"
 APP_MODEL = REPO / "app" / "src" / "main" / "assets" / "model" / "darts.tflite"
+APP_WHOLE_DART_MODEL = REPO / "app" / "src" / "debug" / "assets" / "model" / "darts-whole.tflite"
 FIXTURES = REPO / "app" / "src" / "test" / "resources" / "scoring"
 DISPLAY_P3_SOURCE = REPO / "app" / "src" / "androidTest" / "assets" / "display-p3-red.jpg"
 APP_PACKAGE = "com.maksforge.dartsscorer.debug"
@@ -127,16 +128,18 @@ def heads_case(name: str, matrix: np.ndarray, heads: Heads) -> dict:
             "located": located_record(located)}
 
 
+def from_sparse(record: dict) -> np.ndarray:
+    """A head `sparse` wrote, rebuilt."""
+    values = np.zeros(record["shape"], dtype=np.float32)
+    values[slice(*record["heat"])] = record["fill"]
+    for index, value in record["cells"]:
+        values.flat[index] = value
+    return values
+
+
 def heads_from_record(case: dict) -> tuple[np.ndarray, Heads]:
     """A committed `heads-*.json`'s matrix and sparse heads, rebuilt as `heads_case` reduced them."""
-    def head(record: dict) -> np.ndarray:
-        values = np.zeros(record["shape"], dtype=np.float32)
-        values[slice(*record["heat"])] = record["fill"]
-        for index, value in record["cells"]:
-            values.flat[index] = value
-        return values
-
-    return np.array(case["matrix"]).reshape(3, 3), Heads(head(case["board"]), head(case["entry"]))
+    return np.array(case["matrix"]).reshape(3, 3), Heads(from_sparse(case["board"]), from_sparse(case["entry"]))
 
 
 def write_fixtures(target: Path, heads: list[dict] | None = None) -> list[Path]:
@@ -241,7 +244,8 @@ def same_model(run_model: Path, app_model: Path = APP_MODEL) -> None:
 
 
 def run_parity(device, sources: list[tuple[str, Path]], folder: Path, run: str,
-               locate_written: Callable[[list[Path]], list[Located]], say: Callable[[str], None]) -> str:
+               locate_written: Callable[[list[Path]], list[Located]], say: Callable[[str], None],
+               whole_dart: str | None = None) -> str:
     """Push the Photos, have the phone write each through MediaFiles, locate the written files here, push that
     back, and have the phone compare its own pipeline against it; returns the phone's report."""
     for sub in ("source", "written"):
@@ -262,7 +266,8 @@ def run_parity(device, sources: list[tuple[str, Path]], folder: Path, run: str,
         raise DartsMlError(f"the phone wrote {len(written)} of {len(sources)} Photos; see `adb logcat`")
     say(f"locating the {len(written)} written Photos in Python ...")
     located = locate_written(written)
-    expected = {"run": run, "photos": [expected_record(p.name, found) for p, found in zip(written, located, strict=True)]}
+    expected = {"run": run, **({"whole_dart": whole_dart} if whole_dart else {}),
+                "photos": [expected_record(p.name, found) for p, found in zip(written, located, strict=True)]}
     (folder / EXPECTED).write_text(json.dumps(expected, indent=1), encoding="utf-8")
     device.push(folder / EXPECTED, f"{DEVICE_DIR}/{EXPECTED}")
     say("the phone runs its own pipeline on them and compares ...")
@@ -330,3 +335,80 @@ def chosen_heads(samples: list, run, folder: Path) -> list[dict]:
     if wanted:
         raise DartsMlError(f"no Photo found for {', '.join(wanted)}")
     return cases
+
+
+def manifest_name(photo) -> str:
+    return f"{photo.id.replace('/', '__')}.jpg"
+
+
+WHOLE_DART_CASES = ("whole-three-darts", "whole-merged", "whole-cut")
+
+
+def whole_dart_cases(photos: list, first_run, dart_run, size: int) -> list[dict]:
+    """The whole-dart decoding fixtures, each a manifest Photo read as the app reads it: the first pass's heads at the
+    letterbox, the whole-dart `dart` head at the 0.67 framing on that Board, and what Python finds and keeps. One
+    keeps three Darts, one has a peak the same-Dart rule merges, one has a find the keep rule drops."""
+    from .decode import _neighbourhood_max, sigmoid
+    from .locate import _logits
+    from .training_data import normalise
+    from .whole_dart_data import frame
+    from .whole_dart_decode import THRESHOLD, decode as decode_darts
+    from .whole_dart_model import DART_CHANNELS, HEAT, DartHeads
+    from .whole_dart_train import with_darts
+
+    def raw_peaks(dart: np.ndarray) -> int:
+        heat = sigmoid(dart[HEAT].astype(np.float64))
+        return int(np.count_nonzero((heat >= THRESHOLD) & (heat >= _neighbourhood_max(heat))))
+
+    wanted = dict(zip(WHOLE_DART_CASES, (lambda raw, found, kept: kept == 3,
+                                         lambda raw, found, kept: raw > found,
+                                         lambda raw, found, kept: found > kept), strict=True))
+    cases = []
+    for photo in photos:
+        if not wanted:
+            break
+        with Image.open(photo.path) as image:
+            stored = image.size
+        image = open_srgb(photo.path)
+        if image.size != stored:
+            continue
+        first_matrix = letterbox(stored, first_run.size)
+        first = next(iter(_logits(first_run, [(photo.path, first_matrix)])))
+        board = _board(first_matrix, first)
+        if not board.found:
+            continue
+        matrix = frame(replace(photo, to_board=board.to_board), stored, size)
+        dart, rear = dart_run.run(normalise(warp(image, matrix, size))[None].numpy())
+        heads = DartHeads(dart[0], rear[0])
+        found = decode_darts(heads)
+        located = with_darts(board, matrix, found)
+        counts = (raw_peaks(heads.dart), len(found), len(located.entries))
+        kind = next((k for k, fits in wanted.items() if fits(*counts)), None)
+        if kind is None:
+            continue
+        del wanted[kind]
+        reduced_dart, dart_record = sparse(heads.dart, slice(HEAT, HEAT + 1), slice(HEAT + 1, DART_CHANNELS))
+        if decode_darts(DartHeads(reduced_dart, heads.rear)) != found:
+            raise DartsMlError(f"{photo.id}: the sparse dart head decodes differently from the full one")
+        first_board, board_record = sparse(first.board, slice(0, CALIBRATION_CHANNELS), BOARD_OFFSETS)
+        first_entry, entry_record = sparse(first.entry, slice(ENTRY_HEAT, ENTRY_HEAT + 1), ENTRY_OFFSETS)
+        if located_record(_board(first_matrix, Heads(first_board, first_entry))) != located_record(board):
+            raise DartsMlError(f"{photo.id}: the sparse first-pass heads locate differently from the full ones")
+        cases.append({"name": kind, "photo": photo.id, "width": stored[0], "height": stored[1],
+                      "first": {"board": board_record, "entry": entry_record},
+                      "framing": [float(v) for v in matrix.ravel()], "dart": dart_record,
+                      "finds": [[*f.entry, *f.rear, f.confidence] for f in found],
+                      "located": located_record(located)})
+    if wanted:
+        raise DartsMlError(f"no manifest Photo found for {', '.join(wanted)}")
+    return cases
+
+
+def write_whole_dart_fixtures(target: Path, cases: list[dict]) -> list[Path]:
+    target.mkdir(parents=True, exist_ok=True)
+    written = []
+    for case in cases:
+        path = target / f"{case['name']}.json"
+        path.write_text(json.dumps(case, separators=(",", ":")), encoding="utf-8")
+        written.append(path)
+    return written
