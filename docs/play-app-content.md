@@ -258,18 +258,18 @@ captures no audio, so say so in the declaration if the service's job is a sound.
   2026-11-22 on the store listing's *Review* step. The mark, and with it the icon and the feature
   graphic, was chosen from designs an AI model drew and is rendered by code an AI wrote; the
   screenshots are captures of the app. Would change: listing art made by hand.
-- **Privacy policy:** `https://maksforge.com/darts-scorer/privacy-policy`, set 2026-11-22, served from `docs/` by
-  maksforge.com. It updates within about 15 minutes of a merge to `main`, with no release, which is why it has to be right before the
-  app it describes ships rather than after. Read against these answers 2026-11-22 and re-dated that day,
-  when its opening line dropped "one or more photos" for the single photo the app reads today.
-  Re-dated 2026-11-23 for phase G's checkpoint E (`phase-G.md` §1), one release ahead of the Mounted
-  camera: it drops *no permission to use the internet*, says the camera and the local network arrive
-  with the Mounted camera, and describes the Mounted camera as coming. The words *coming* and *today's
-  version* go in the release that ships it, with the store listing's.
-  Re-dated 2026-12-10, after 0.5.0 shipped the Mounted camera: *coming* and *the version you have
-  installed does not do this yet* are gone, and the local network is no longer *from the version
-  that adds the mounted camera*. The store listing's *COMING* section became a *HOW IT WORKS* bullet
-  in the same change.
+- **Privacy policy:** `https://maksforge.com/darts-scorer/privacy-policy`, set 2026-11-22, served
+  from `docs/` by maksforge.com. It updates within about 15 minutes of a merge to `main`, with no
+  release, which is why it has to be right before the app it describes ships rather than after. Read
+  against these answers 2026-11-22 and re-dated that day, when its opening line dropped "one or more
+  photos" for the single photo the app reads today. Re-dated 2026-11-23 for phase G's checkpoint E
+  (`phase-G.md` §1), one release ahead of the Mounted camera: it drops *no permission to use the
+  internet*, says the camera and the local network arrive with the Mounted camera, and describes the
+  Mounted camera as coming. The words *coming* and *today's version* go in the release that ships
+  it, with the store listing's. Re-dated 2026-12-10, after 0.5.0 took the Mounted camera (in the app
+  since 0.3.0) to the closed track: *coming* and *the version you have installed does not do this
+  yet* are gone, and the local network is no longer *from the version that adds the mounted camera*.
+  The store listing's *COMING* section became a *HOW IT WORKS* bullet in the same change.
 
 ## Production access — the application, and the answers it was given
 
