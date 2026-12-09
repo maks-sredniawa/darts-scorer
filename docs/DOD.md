@@ -107,7 +107,7 @@ the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the
       phase 1's R2, no more than 10% over its 1240 ms median (`phase-W.md` §1, R1, R2). Read
       2026-12-09 on the owner's phone: the same Darts on all 165 Photos with a Board, worst 0.00039
       mm; both passes a median 1209 ms warm, the shipped ones 1290 ms on the same Photo.
-- [ ] **The app reads every Photo the new way (B)**: the model file moves from the debug build's
+- [x] **The app reads every Photo the new way (B)**: the model file moves from the debug build's
       assets to `main/` together with the Credits, the `LICENSE` paragraph and the CC BY-SA 4.0 text
       (`phase-W.md` §2, §4).
 - [ ] **Readings (C):** real Visits on the owner's Board with the release-shaped build (R3).

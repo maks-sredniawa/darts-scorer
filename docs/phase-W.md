@@ -189,7 +189,7 @@ None of the whole-dart half exists yet; A builds it, beside phase 1's tooling, w
 ## 3. The debug switch
 
 `app/src/debug/` gets a Settings row, *Second pass: whole Darts / points (shipped)*, defaulting to
-whole Darts after B. In A it is the only way the whole-dart pass runs. The release build has no such row (the seam's release half is a constant), so
+points (shipped) in A, where it is the only way the whole-dart pass runs, and to whole Darts from B. The release build has no such row (the seam's release half is a constant), so
 no string reaches the translation gate. It exists for the owner to read the same Photo both ways
 while the new model is young.
 
@@ -244,6 +244,10 @@ without its attribution.
   ([PR #97](https://github.com/maks-sredniawa/darts-scorer/pull/97)'s QA)). On the marked Visits it cost nothing (41 either way); a
   Dart on a wire may still read differently by that much.
 - **The download grows by about 12.8 MB** (decision 1).
+- **The first pass still computes the shipped model's Entry heads**, which the app no longer reads
+  once B ships. The same weights exported without them would find the same Board with less work in
+  the first pass and a slightly smaller file, at the cost of an export and a parity check, not a
+  training run. Not done here: both passes already read under phase 1's time (R2).
 
 ## Readings
 

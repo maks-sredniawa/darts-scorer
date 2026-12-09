@@ -380,3 +380,11 @@ as a whole object instead. The plan behind this amendment is in
   model started from the shipped backbone owes it too. That build also owes a paragraph in `LICENSE`
   excepting the model file as CC BY-SA 4.0, and the CC BY-SA 4.0 text in `assets/licences/`.
   `LICENSE` is not changed before then: no such model ships yet.
+
+### Read, and shipped — 2026-12-09
+
+Both gates were read on run `2026-12-08-whole-dart-2` at 640 px: its pass 282 ms on the owner's
+phone, the same as the shipped pass, and the owner's marked Visits 41/101 exactly right against the
+shipped model's 22/101. The app's Kotlin port then matched Python on that phone (`phase-W.md` R1, R2),
+and from 0.4.0 the whole-dart model is the app's second pass: the shipped model finds the Board
+alone, and the Credits, the `LICENSE` paragraph and the CC BY-SA 4.0 text above ship with it.
