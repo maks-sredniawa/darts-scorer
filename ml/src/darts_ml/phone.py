@@ -26,7 +26,7 @@ from .training_data import Sample
 REPO = Path(__file__).resolve().parents[3]
 SCORING_CASES = REPO / "ml" / "tests" / "scoring-cases.toml"
 APP_MODEL = REPO / "app" / "src" / "main" / "assets" / "model" / "darts.tflite"
-APP_WHOLE_DART_MODEL = REPO / "app" / "src" / "debug" / "assets" / "model" / "darts-whole.tflite"
+APP_WHOLE_DART_MODEL = REPO / "app" / "src" / "main" / "assets" / "model" / "darts-whole.tflite"
 FIXTURES = REPO / "app" / "src" / "test" / "resources" / "scoring"
 DISPLAY_P3_SOURCE = REPO / "app" / "src" / "androidTest" / "assets" / "display-p3-red.jpg"
 APP_PACKAGE = "com.maksforge.dartsscorer.debug"

@@ -32,7 +32,8 @@ object SupportConfig {
      */
     val BUNDLED_CREDITS: List<LicensedArtifact> =
         // LiteRT's own artifact is in Licensee's list; these are compiled into its native library, or
-        // trained into the model, where the dependency list cannot see them (ADR-0008, 2026-11-19).
+        // trained into the models, where the dependency list cannot see them (ADR-0008, 2026-11-19 and
+        // 2026-12-08).
         listOf(
             inLiteRt("libeigen", "eigen", "https://gitlab.com/libeigen/eigen", MPL_2_0),
             inLiteRt("google", "xnnpack", "https://github.com/google/XNNPACK", BSD_3_CLAUSE),
@@ -65,6 +66,29 @@ object SupportConfig {
                 source = "https://ieee-dataport.org/open-access/deepdarts-dataset",
                 spdxLicenses = listOf(CC_BY_4_0),
             ),
+            LicensedArtifact(
+                groupId = "Ercan Akyürek",
+                artifactId = "dartscribe",
+                version = "2026-11-24",
+                name = "dartscribe",
+                source = "https://huggingface.co/datasets/geforcefan/dartscribe",
+                spdxLicenses = listOf(CC_BY_SA_4_0),
+            ),
+            roboflow("cosc428-fl0r5", "dartdetection-043ip"),
+            roboflow("aidartboard-dataset", "darts-again-enx2d"),
+            roboflow("darts-yolo", "dart_einschlagpunkt-gghqm"),
+            roboflow("score-lpfmv", "darts-qfrvf"),
+            roboflow("mariealexandra", "darts-scoring-4uhqz"),
+            roboflow("lucass-workspace-i2upe", "dart-detection-cropped"),
+            roboflow("quentinfonk", "darts-vis"),
+            roboflow("mitrevs-workspace", "dart-counter-auuqi"),
+            LicensedArtifact(
+                groupId = "Maksymilian Średniawa",
+                artifactId = "darts-whole.tflite",
+                version = "2026-12-08-whole-dart-2",
+                name = "Whole-dart model",
+                spdxLicenses = listOf(CC_BY_SA_4_0),
+            ),
         )
 
     /** People who helped with this app, shown on Credits under the creator; none hides the section. */
@@ -92,6 +116,25 @@ private val CC_BY_4_0 =
         "Creative Commons Attribution 4.0 International",
         "https://creativecommons.org/licenses/by/4.0/",
     )
+
+private val CC_BY_SA_4_0 =
+    SpdxLicence(
+        "CC-BY-SA-4.0",
+        "Creative Commons Attribution Share Alike 4.0 International",
+        "https://creativecommons.org/licenses/by-sa/4.0/",
+    )
+
+/** A Roboflow Universe set the whole-dart model trained on, exported 2026-11-24 (ADR-0008, 2026-12-08). */
+private fun roboflow(
+    workspace: String,
+    project: String,
+) = LicensedArtifact(
+    groupId = workspace,
+    artifactId = project,
+    version = "2026-11-24",
+    source = "https://universe.roboflow.com/$workspace/$project",
+    spdxLicenses = listOf(CC_BY_4_0),
+)
 
 private fun inLiteRt(
     owner: String,

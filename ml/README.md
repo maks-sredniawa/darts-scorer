@@ -357,7 +357,7 @@ uv run --directory ml darts-ml phone-fixtures --run <run> --whole-dart <whole-da
   pipeline does: `--run`'s first-pass Board, then the whole-dart run's exported LiteRT file on the
   crop framed from that Board, its finds kept by the app's Entry point rule. The whole-dart run's
   exported file (`best.tflite`, or the one `--weights` names) must also be byte for byte the debug
-  build's `app/src/debug/assets/model/darts-whole.tflite`. The phone passes when, beside the Board
+  app's `app/src/main/assets/model/darts-whole.tflite`. The phone passes when, beside the Board
   checks, every Photo has as many Darts on both sides and every matched Entry point lies within
   0.05 mm on Python's Board. Everything it moves lives under
   `$DARTS_DATA/phone-parity/<run>+<whole-dart run>/`:

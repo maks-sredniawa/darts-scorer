@@ -23,7 +23,9 @@ suspend fun setReadThreads(
 
 fun secondPass(context: Context): Flow<SecondPass> =
     context.applicationContext.debugStore.data
-        .map { stored -> SecondPass.entries.firstOrNull { it.name == stored[SECOND_PASS_KEY] } ?: SecondPass.Points }
+        .map { stored ->
+            SecondPass.entries.firstOrNull { it.name == stored[SECOND_PASS_KEY] } ?: SecondPass.WholeDarts
+        }
 
 suspend fun setSecondPass(
     context: Context,

@@ -13,3 +13,10 @@ Service, is not a grant of any of the rights above.
 Third-party components bundled in the built application remain under their own
 licences, reproduced in the app's licences screen and in
 app/src/main/assets/licences/. Those obligations travel with every build.
+
+The whole-dart model, app/src/main/assets/model/darts-whole.tflite, is the one
+exception to the reservation above: it is licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0), whose text is
+in app/src/main/assets/licences/CC-BY-SA-4.0.txt, because it was trained on the
+dartscribe dataset by Ercan Akyürek, which is CC BY-SA 4.0. Its other training
+data and its credits are listed on the app's Credits screen.

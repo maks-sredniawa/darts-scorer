@@ -214,3 +214,21 @@ Take a Photo now asks for the camera permission the first time; say no and you c
 ```
 Zrób zdjęcie przy pierwszym użyciu prosi teraz o dostęp do aparatu; po odmowie nadal możesz wybrać zdjęcie. Nowość w Ustawieniach: Aparat przy tarczy. Postaw zapasowy telefon na statywie przy tarczy, sparuj go raz ze swoim telefonem i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy. Zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
 ```
+
+### 0.4.0 — Darts found whole
+
+Phase W: the app's second pass is the whole-dart model, which finds each Dart from its tip to its
+flight, so the number ring's clips, logos and wires no longer read as Darts. 0.3.x went no further
+than the internal track, so 0.3.2's note stays, after the new line.
+
+**English** — 443/500:
+
+```
+Darts are found far more reliably: each is found whole, tip to flight, so wires and logos no longer pass for one. Take a Photo now asks for the camera permission the first time; say no and you can still choose a photo. New in Settings: Mounted camera. Set up a spare phone on a stand by the board, pair it with your phone once, then tap Take with the mounted camera after a visit. The photo goes only to your phone, encrypted, over your Wi-Fi.
+```
+
+**Polish** — 487/500:
+
+```
+Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę, więc druty i logo nie udają już rzutki. Zrób zdjęcie przy pierwszym użyciu prosi teraz o dostęp do aparatu; po odmowie nadal możesz wybrać zdjęcie. Nowość w Ustawieniach: Aparat przy tarczy. Postaw zapasowy telefon na statywie przy tarczy, sparuj go raz ze swoim telefonem i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy. Zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
+```

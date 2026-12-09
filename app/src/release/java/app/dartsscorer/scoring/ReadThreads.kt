@@ -8,4 +8,4 @@ import kotlinx.coroutines.flow.flowOf
 fun readThreads(context: Context): Flow<Int> = flowOf(LiteRtModel.DEFAULT_THREADS)
 
 @Suppress("UNUSED_PARAMETER")
-fun secondPass(context: Context): Flow<SecondPass> = flowOf(SecondPass.Points)
+fun secondPass(context: Context): Flow<SecondPass> = flowOf(SecondPass.WholeDarts)
