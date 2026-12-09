@@ -52,7 +52,7 @@ The line that appears under the name in search results, and the most-read text i
 Take a photo of the board after a visit, and it finds your darts and scores them
 ```
 
-### Full description — 2577/4000
+### Full description — 2411/4000
 
 **No health or safety claims**, here or on any page the listing links to — Play's enforcement reads a
 linked page as part of the listing. Say what the app cannot do instead.
@@ -66,11 +66,8 @@ renders no markup. The block below is what `play-metadata.py` uploads, so the ou
    No claim about the internet permission: from phase G it is declared for the Mounted camera's local
    link (ADR-0009), so the true claim is about servers, not permissions.
 4. `WHAT IT CANNOT DO` — the honest limits, and what a phone or the platform can stop.
-5. `COMING: A MOUNTED CAMERA` — while phase G is announced but not shipped (`phase-G.md` §1): what it
-   will do and need, said as coming. The release that ships it turns this into a `HOW IT WORKS`
-   bullet and drops *today* from `PERMISSIONS`, with the privacy policy's *coming*.
-6. `PERMISSIONS` — one line each, in the user's words.
-7. A last line pointing at the source: `github.com/maks-sredniawa/darts-scorer`.
+5. `PERMISSIONS` — one line each, in the user's words.
+6. A last line pointing at the source: `github.com/maks-sredniawa/darts-scorer`.
 
 ```
 Darts Scorer reads the score of a visit from a photo of the board. Take a photo after your throws, and the app finds each dart, marks it on the board and adds up the visit, offline, on your phone.
@@ -81,6 +78,7 @@ HOW IT WORKS
 • A dart it is not sure of is marked Check. Drag it to where it really is, or set it on the keypad.
 • Add a dart it missed, or remove one it should not have found. If it finds no board at all, enter the score yourself.
 • Next Visit opens the camera for your next three darts. Close the camera without a photo, and the last result stays.
+• With a mounted camera: set up a spare Android phone running this app on a stand beside the board, and pair it with your phone once by scanning a QR code or pasting its code. After a visit, tap on your phone; the mounted camera takes the photo and sends it to your phone, which scores it. The photo goes only between your two phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server. Both phones need to be on the same network.
 
 FREE, AND YOUR PHOTOS STAY ON YOUR OWN PHONES
 No ads, no account, no server. Your photos are read on your phone and never uploaded to a server or sent to anyone. The app keeps no history of your visits, only its settings, such as the theme and the language.
@@ -90,9 +88,6 @@ WHAT IT CANNOT DO
 • It reads a regulation steel-tip board, not a soft-tip or electronic one.
 • It scores one visit at a time. It does not keep a game score, such as 501.
 • It reads one photo at a time. Combining photos taken from several sides comes later.
-
-COMING: A MOUNTED CAMERA
-A later version will let a spare Android phone, mounted beside the board and running this app, take the photo for you. Tap on your phone after a visit; the mounted camera takes the photo and sends it to your phone, which scores it. The photo goes only between your two phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server. You pair the phones once by scanning a QR code or pasting its code. It will need both phones on the same network, the camera permission on the spare phone, and access to your local network. The version you install today does not do this yet.
 
 PERMISSIONS
 • The camera, asked the first time you tap Take a Photo, since Android requires it before the app can open your camera app; say no and you can still choose a photo already on your phone.
@@ -116,7 +111,7 @@ Darts Scorer
 Zrób zdjęcie tarczy po podejściu, a aplikacja znajdzie rzutki i policzy wynik
 ```
 
-### Full description — 2848/4000
+### Full description — 2639/4000
 
 ```
 Darts Scorer odczytuje wynik podejścia ze zdjęcia tarczy. Po rzutach zrób zdjęcie, a aplikacja znajdzie każdą rzutkę, zaznaczy ją na tarczy i zsumuje podejście, offline, na Twoim telefonie.
@@ -127,6 +122,7 @@ JAK TO DZIAŁA
 • Rzutka, której aplikacja nie jest pewna, ma oznaczenie Sprawdź. Przeciągnij ją tam, gdzie naprawdę jest, albo ustaw ją na klawiaturze.
 • Dodaj rzutkę, której aplikacja nie znalazła, albo usuń taką, której nie powinna była znaleźć. Jeśli nie znajdzie tarczy, wpisz wynik samodzielnie.
 • Przycisk Następne podejście otwiera aparat dla kolejnych trzech rzutek. Gdy zamkniesz aparat bez zdjęcia, poprzedni wynik zostaje.
+• Z aparatem przy tarczy: ustaw zapasowy telefon z Androidem i tą aplikacją na statywie przy tarczy i sparuj go raz ze swoim telefonem, skanując kod QR albo wklejając jego kod. Po podejściu dotknij przycisku na swoim telefonie; aparat przy tarczy zrobi zdjęcie i wyśle je na Twój telefon, który policzy wynik. Zdjęcie jest przesyłane tylko między Twoimi dwoma telefonami, zaszyfrowane, przez Twoje Wi-Fi albo hotspot Twojego telefonu, nigdy na serwer. Oba telefony muszą być w tej samej sieci.
 
 ZA DARMO, A ZDJĘCIA ZOSTAJĄ NA TWOICH TELEFONACH
 Bez reklam, bez konta, bez serwera. Zdjęcia są odczytywane na Twoim telefonie i nigdy nie trafiają na serwer ani do nikogo innego. Aplikacja nie zapisuje historii podejść, tylko swoje ustawienia, takie jak motyw i język.
@@ -136,9 +132,6 @@ CZEGO NIE POTRAFI
 • Odczytuje regulaminową tarczę sizalową do rzutek ze stalowymi grotami, nie tarczę elektroniczną ani do rzutek z miękkimi końcówkami.
 • Liczy jedno podejście naraz. Nie prowadzi wyniku gry, na przykład 501.
 • Odczytuje jedno zdjęcie naraz. Łączenie zdjęć zrobionych z kilku stron pojawi się później.
-
-W PRZYGOTOWANIU: APARAT PRZY TARCZY
-W jednej z kolejnych wersji zapasowy telefon z Androidem, zamocowany przy tarczy i z tą aplikacją, zrobi zdjęcie za Ciebie. Po podejściu dotknij przycisku na swoim telefonie; aparat przy tarczy zrobi zdjęcie i wyśle je na Twój telefon, który policzy wynik. Zdjęcie jest przesyłane tylko między Twoimi dwoma telefonami, zaszyfrowane, przez Twoje Wi-Fi albo hotspot Twojego telefonu, nigdy na serwer. Telefony parujesz raz, skanując kod QR albo wklejając jego kod. Oba telefony będą musiały być w tej samej sieci, zapasowy telefon będzie potrzebował uprawnienia do aparatu, a aplikacja dostępu do sieci lokalnej. Wersja, którą instalujesz dziś, jeszcze tego nie robi.
 
 UPRAWNIENIA
 • Aparat, o który aplikacja zapyta przy pierwszym dotknięciu Zrób zdjęcie, bo Android wymaga go, zanim aplikacja otworzy aplikację aparatu; po odmowie nadal możesz wybrać zdjęcie zapisane już w telefonie.

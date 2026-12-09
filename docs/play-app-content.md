@@ -266,6 +266,10 @@ captures no audio, so say so in the declaration if the service's job is a sound.
   camera: it drops *no permission to use the internet*, says the camera and the local network arrive
   with the Mounted camera, and describes the Mounted camera as coming. The words *coming* and *today's
   version* go in the release that ships it, with the store listing's.
+  Re-dated 2026-12-10, after 0.5.0 shipped the Mounted camera: *coming* and *the version you have
+  installed does not do this yet* are gone, and the local network is no longer *from the version
+  that adds the mounted camera*. The store listing's *COMING* section became a *HOW IT WORKS* bullet
+  in the same change.
 
 ## Production access — the application, and the answers it was given
 
