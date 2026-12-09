@@ -218,7 +218,7 @@ Zrób zdjęcie przy pierwszym użyciu prosi teraz o dostęp do aparatu; po odmow
 ### 0.4.0 — Darts found whole
 
 Phase W: the app's second pass is the whole-dart model, which finds each Dart from its tip to its
-flight, so the number ring's clips, logos and wires no longer read as Darts. 0.3.x went no further
+flight, so the number ring's clips, logos and wires rarely read as Darts. 0.3.x went no further
 than the internal track, so 0.3.2's note stays, after the new line.
 
 **English** — 440/500:
