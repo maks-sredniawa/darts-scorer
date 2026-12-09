@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.3.2...v0.4.0) (2026-12-09)
+
+
+### Features
+
+* find each Dart whole, tip to flight, with the whole-dart model as the second pass ([53b2543](https://github.com/maks-sredniawa/darts-scorer/commit/53b2543a76909a100b456bc8b2157fddba2600a1))
+
+
+### Bug Fixes
+
+* name the whole-dart model as adapted on the Credits screen ([19c349c](https://github.com/maks-sredniawa/darts-scorer/commit/19c349ced179cd3cd7f50aca84168450c9ff8b72))
+* stop the app crashing when the Mounted camera stops ([5fb408a](https://github.com/maks-sredniawa/darts-scorer/commit/5fb408a2775ec9be2e76467aefed40fa81cffe34))
+
 ## [0.3.2](https://github.com/maks-sredniawa/darts-scorer/compare/v0.3.1...v0.3.2) (2026-12-08)
 
 
