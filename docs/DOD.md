@@ -94,6 +94,20 @@ only on a model that met this phase's bar.
       Visits on the owner's Board.
 - [ ] **The model that met the bar (E)**, after M2's G; R3 read again.
 
+## Phase W — each Dart found whole, in the app
+
+[`phase-W.md`](phase-W.md). ADR-0008's two gates for the whole-dart model were read on 2026-12-09:
+the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the marked Visits read
+41/101 exactly right against 22/101.
+
+- [ ] **Answer the three decisions** at the top of `phase-W.md`.
+- [ ] **The gate (A):** the app's new pipeline gives Python's Darts on manifest val Photos written
+      through `MediaFiles`, within 0.05 mm, and both passes read no slower than phase 1's R2
+      (`phase-W.md` §1, R1, R2).
+- [ ] **The app reads every Photo the new way (B)**, with the Credits, the `LICENSE` paragraph and
+      the CC BY-SA 4.0 text (`phase-W.md` §2, §4).
+- [ ] **Readings (C):** real Visits on the owner's Board with the release-shaped build (R3).
+
 ## Phase G — the Mounted camera
 
 [`phase-G.md`](phase-G.md), ADR-0009. Before phase 2 and before the door.
