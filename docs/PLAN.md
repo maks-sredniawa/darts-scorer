@@ -43,14 +43,16 @@ was extracted from and the first app built from it settled on exactly this split
   privacy policy live before any build carries it, the Data safety answers); the Mounted camera holds
   `CAMERA`, which also makes the handheld *Take a Photo* ask for it (`phase-G.md` D5). Its gate
   reads the Board half of M1's bar on Photos from at least three positions of the owner's stand;
-  the Darts half closes it. It ships in 1.0.0. **Before the door**. (Amended 2026-11-22: the owner
+  the Darts half closes it. It ships in 1.0.0. Planned **before the door**; the door moved (owner,
+  2026-12-09), and 0.5.0 carries the Mounted camera to the testers. (Amended 2026-11-22: the owner
   chose the spare phone over a network camera or a GoPro, one camera first and before phase 2; no
   Bluetooth. Phase S, if built after, adds only the sharing's own part)
 - [ ] **Phase W** — The app finds each Dart whole ([`phase-W.md`](phase-W.md), ADR-0008's 2026-12-08
   amendment): the shipped model's second pass is replaced by the whole-dart model, framed from the first
   pass's Board. Its two gates were read on 2026-12-09: the pass costs the shipped pass's 282 ms on the
   owner's phone, and the owner's 101 marked Visits read 41 exactly right against the shipped model's 22.
-  The app's port is held to Python by phase 1's parity gate. **Before the door**
+  The app's port is held to Python by phase 1's parity gate. Planned **before the door**; the door
+  moved (owner, 2026-12-09), and 0.5.0 carries the whole-dart model to the testers
 - [ ] **Phase 2** — As few photos as it needs: merging several angles in board millimetres, and
   asking for another angle only when a dart is missing, unsure, or on a wire (ADR-0008)
 - [ ] **Phase T** — The Scoreboard on a Second screen, an addition the player turns on: with a
@@ -78,13 +80,16 @@ was extracted from and the first app built from it settled on exactly this split
   `scripts/aab-permissions.py`'s `INTERNET` rule, the privacy policy and `docs/play-app-content.md`'s
   Data safety answers, and adds CONTEXT.md terms for a shared photo and the consent. If phase G is
   built first, its ADR has already brought `INTERNET` back with those amendments, and phase S adds
-  only the sharing's own part. **Before the door**, so testers and Play's Data safety answers see it
-  from the first build
-- [ ] **Phase 3** — *(safe to hand to a stranger)*. The first-run path, the DeepDarts attribution
-  on the licences screen. **The door moved (owner, 2026-12-09):** closed testing opened with 0.5.0,
-  before phases 2, T, S and 3, so the fourteen days run while they are built. What that costs: the
-  testers' first build has no first-run path, and phase S's photo sharing reaches them mid-test with
-  its Data safety and privacy-policy change, rather than from their first install
+  only the sharing's own part. Planned **before the door**, so testers and Play's Data safety answers
+  would see it from the first build; the door moved (owner, 2026-12-09), so its sharing now reaches
+  testers mid-test, with its Data safety and privacy-policy change
+- [ ] **Phase 3** — *(safe to hand to a stranger)*. The first-run path. **The door moved (owner,
+  2026-12-09):** 0.5.0 was sent to the closed track for review on 2026-12-09, ahead of this phase,
+  so the fourteen days run while the rest is built. 0.5.0 already carries phase 1's pipeline, phase
+  G's Mounted camera and phase W's whole-dart model; phases 1, G and W are still open on their
+  readings, and phases 2, T, S, 3 and N are still to build. What that costs: the testers' first
+  build has no first-run path, and phase S's photo sharing reaches them mid-test with its Data
+  safety and privacy-policy change, rather than from their first install
 - [ ] **Phase N** — Ship shape: listing, screenshots, the App content answers
 
 ---
