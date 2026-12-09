@@ -133,6 +133,23 @@ carries the Mounted camera to the testers.
 - [ ] **R8**, the Darts half of the bar from the mount, once the owner can throw again: the phase
       closes on it.
 
+## Phase H — a Server reads and keeps, a Pilot holds the controls
+
+[`phase-H.md`](phase-H.md), ADR-0010. Planned 2026-12-09; the testers are live, so nothing reaches a
+release build before A's gate and E's paperwork.
+
+- [ ] **Answer the ten decisions** at the top of `phase-H.md` (D1 to D10), the role words (D1) and the
+      phones for the readings (D2) first.
+- [ ] **The gate (A)**, debug build only: the Pilot link, pairing, reading on the Server for one
+      camera and for handheld Photos, the fallback; R1 (latency) and R2 (reliability) read on the
+      owner's two phones, with R3 and R4, and the verdict written in `phase-H.md` §1.
+- [ ] **The paperwork (E)** merged and the policy live, before B merges.
+- [ ] **B, C, D** in that order, each with its acceptance checks read. From C's first release the
+      standing schema gate above is live again: every schema version that reaches a track carries
+      its five points.
+- [ ] **Readings R5 to R10**: three hours on a charger, an hour unplugged, backup and restore, three
+      cameras, the update from 0.5.0, mixed versions.
+
 ## Before the first upload
 
 - [x] **Delete what the app does not need.** Phase 0: reminders, the custom backup and sharing, the

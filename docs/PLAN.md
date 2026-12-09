@@ -53,6 +53,21 @@ was extracted from and the first app built from it settled on exactly this split
   owner's phone, and the owner's 101 marked Visits read 41 exactly right against the shipped model's 22.
   The app's port is held to Python by phase 1's parity gate. Planned **before the door**; the door
   moved (owner, 2026-12-09), and 0.5.0 carries the whole-dart model to the testers
+- [ ] **Phase H** — A stronger phone by the Board does the work ([`phase-H.md`](phase-H.md),
+  ADR-0010), an addition the player turns on: by default one phone still reads and holds the controls.
+  The owner asked for it on 2026-12-09. A **Server** phone, on a charger with its screen on, pairs with
+  one to three Mounted cameras, reads every Photo and keeps every Visit and its Photos; a **Pilot**
+  phone in the player's hand takes the Photos, shows and corrects the result and browses the history,
+  and reads on its own only when the Server cannot be reached. Server+Pilot is today's Player's phone.
+  Both pair like a Mounted camera, by a QR shown on the Server or its text, over the same pinned TLS;
+  the Pilot link is `LINK_VERSION` 2, and the camera link stays at 1 so testers' 0.5.0 cameras keep
+  working. It brings the app's first database (Room and ADR-0001's gate return; Visits, never Photos,
+  in Android's backup), and up to three cameras **before phase 2**, collected and not merged: one
+  camera's reading scores, and the player can switch. No new permission. The role words are the
+  owner's decision (D1; the design review recommends *Hub* and *Remote*). Its gate, read on the
+  owner's two phones before any tester sees a role: a Server's result no more than 0.5 s behind the
+  same Photo read on the Pilot, and at most one Visit in 60 lost to the link over an hour. The
+  testers are live, so the privacy policy changes before the first build that shows a role
 - [ ] **Phase 2** — As few photos as it needs: merging several angles in board millimetres, and
   asking for another angle only when a dart is missing, unsure, or on a wire (ADR-0008)
 - [ ] **Phase T** — The Scoreboard on a Second screen, an addition the player turns on: with a
@@ -87,7 +102,7 @@ was extracted from and the first app built from it settled on exactly this split
   2026-12-09):** 0.5.0 went live on the closed track on 2026-12-09, ahead of this phase,
   so the fourteen days run while the rest is built. 0.5.0 already carries phase 1's pipeline, phase
   G's Mounted camera and phase W's whole-dart model; phases 1 and G are still open on their
-  readings, and phases 2, T, S, 3 and N are still to build. What that costs: the testers' first
+  readings, and phases H, 2, T, S, 3 and N are still to build. What that costs: the testers' first
   build has no first-run path, and phase S's photo sharing reaches them mid-test with its Data
   safety and privacy-policy change, rather than from their first install
 - [ ] **Phase N** — Ship shape: listing, screenshots, the App content answers
@@ -215,7 +230,8 @@ under `com.maksforge.dartsscorer`, secrets, and a green internal upload of the s
 | Sending a photo to train the model (off by default) | when the player first chooses to send one, then for each photo | phase S |
 | Camera, for the Mounted camera's own captures (`CAMERA`) | the first tap on *Use this phone as the mounted camera* | phase G |
 | Camera, for the handheld *Take a Photo*, once `CAMERA` is declared (`phase-G.md` D5); denied, the Photo Picker stays | the first tap on *Take a Photo* | phase G |
-| Local network (`ACCESS_LOCAL_NETWORK`), only once the target SDK reaches 37 | pairing, on both phones | the target-SDK bump (ADR-0009) |
+| Camera, for the Pilot's scanner of the Server's QR (`CAMERA`, declared since phase G); denied, the paste field stays | the first tap on *Scan the code* on the Pilot | phase H |
+| Local network (`ACCESS_LOCAL_NETWORK`), only once the target SDK reaches 37 | pairing, on every role (phase H adds the Server and the Pilot) | the target-SDK bump (ADR-0009) |
 
 ## Not in this plan
 
