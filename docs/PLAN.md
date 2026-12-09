@@ -80,8 +80,11 @@ was extracted from and the first app built from it settled on exactly this split
   built first, its ADR has already brought `INTERNET` back with those amendments, and phase S adds
   only the sharing's own part. **Before the door**, so testers and Play's Data safety answers see it
   from the first build
-- [ ] **Phase 3** — *(safe to hand to a stranger)* ← **the door: closed testing opens here**. The
-  first-run path, the DeepDarts attribution on the licences screen
+- [ ] **Phase 3** — *(safe to hand to a stranger)*. The first-run path, the DeepDarts attribution
+  on the licences screen. **The door moved (owner, 2026-12-09):** closed testing opened with 0.5.0,
+  before phases 2, T, S and 3, so the fourteen days run while they are built. What that costs: the
+  testers' first build has no first-run path, and phase S's photo sharing reaches them mid-test with
+  its Data safety and privacy-policy change, rather than from their first install
 - [ ] **Phase N** — Ship shape: listing, screenshots, the App content answers
 
 ---

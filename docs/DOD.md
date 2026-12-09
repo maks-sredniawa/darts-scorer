@@ -230,6 +230,21 @@ Re-declarations a change owes Play, written down the day the change merges and t
 Console matches. A new permission, foreground service or data type is a Console change that waits in
 *Publishing overview* for *Send for review* with the upload that needs it. Empty most of the time.
 
+## The closed test
+
+- [x] **The first closed release, made in the Console** (2026-12-09): 0.5.0 (313) on *Closed testing –
+      Alpha*, testers `testers-community@googlegroups.com` and `maks-forge-testers@googlegroups.com`,
+      feedback to `darts-scorer.support@maksforge.com`, all 177 countries and regions plus the rest of
+      the world, sent for review with the app's first full submission (listings, App content, store
+      settings: 16 changes). The door moved here from phase 3 (`PLAN.md`).
+- [ ] **Play approves it**, and the alpha track shows 0.5.0 live. From then, every version that
+      reaches internal goes to `alpha` too, through `publish-play-closed.yml` from its tag
+      ([`RELEASING.md`](RELEASING.md)).
+- [ ] **Fourteen continuous days with at least twelve testers opted in**, counted by Play from the
+      approval.
+- [ ] **Upload native debug symbols** with the bundle: Play warns that the bundle's native code (LiteRT)
+      has none, which leaves its crashes and ANRs unsymbolised.
+
 ## After the closed test
 
 - [ ] **The production-access application is in, with its answers recorded verbatim** in
