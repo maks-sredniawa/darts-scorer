@@ -15,9 +15,10 @@ from darts_ml.homography import project
 from darts_ml.images import as_srgb, display_p3, to_display_p3
 from darts_ml.locate import Located
 from darts_ml.model import ENTRY_POINT, Heads
-from darts_ml.phone import (DEVICE_DIR, DISPLAY_P3_SOURCE, EXPECTED, FIXTURES, PHOTOS_LONG_EDGE, REPORT, as_stored,
-                            as_stored_samples, device_name, display_p3_copies, expected_record, heads_case,
-                            heads_from_record, picked, rng_choices, run_parity, same_model, scoring_table, warp_cases,
+from darts_ml.phone import (DEVICE_DIR, DISPLAY_P3_SOURCE, EXPECTED, FIXTURES, PHOTOS_LONG_EDGE, REPORT,
+                            WHOLE_DART_CASES, as_stored, as_stored_samples, device_name, display_p3_copies,
+                            expected_record, from_sparse, heads_case, heads_from_record, located_record,
+                            manifest_name, picked, rng_choices, run_parity, same_model, scoring_table, warp_cases,
                             write_display_p3_source, write_fixtures)
 from darts_ml.training_data import Sample, targets
 from synthetic import board_image, camera
@@ -112,6 +113,29 @@ class CommittedFixturesTest(unittest.TestCase):
                 matrix, heads = heads_from_record(stored)
                 again = json.loads(json.dumps(heads_case(stored["name"], matrix, heads)))
                 self.assert_same_record(again, stored)
+
+    def test_each_whole_dart_fixture_still_decodes_and_keeps_as_recorded(self):
+        from darts_ml.augment import letterbox
+        from darts_ml.locate import _board
+        from darts_ml.whole_dart_decode import decode as decode_darts
+        from darts_ml.whole_dart_model import DartHeads
+        from darts_ml.whole_dart_train import with_darts
+
+        committed = sorted(FIXTURES.glob("whole-*.json"))
+        self.assertEqual([p.stem for p in committed], sorted(WHOLE_DART_CASES))
+        for path in committed:
+            with self.subTest(path.name):
+                stored = json.loads(path.read_text(encoding="utf-8"))
+                first = Heads(from_sparse(stored["first"]["board"]), from_sparse(stored["first"]["entry"]))
+                board = _board(letterbox((stored["width"], stored["height"]), 640), first)
+                dart = from_sparse(stored["dart"])
+                cells = dart.shape[1] // 2
+                found = decode_darts(DartHeads(dart, np.full((1, cells, cells), -30.0, dtype=np.float32)))
+                self.assert_same_record(json.loads(json.dumps([[*f.entry, *f.rear, f.confidence] for f in found])),
+                                        stored["finds"], "finds")
+                matrix = np.array(stored["framing"]).reshape(3, 3)
+                again = json.loads(json.dumps(located_record(with_darts(board, matrix, found))))
+                self.assert_same_record(again, stored["located"], "located")
 
     def assert_same_record(self, actual, expected, where="record"):
         # OpenBLAS picks its kernels by CPU, so a refit's small perspective terms move by up to ~1e-11 between
@@ -238,6 +262,21 @@ class ParityTest(unittest.TestCase):
             expected = json.loads((root / "out" / EXPECTED).read_text(encoding="utf-8"))
             self.assertEqual([p["name"] for p in expected["photos"]], ["a.jpg", "b.jpg"])
             self.assertEqual(device.methods, ["writesEachPhotoThroughMediaFiles", "matchesPythonOnEachPhoto"])
+
+    def test_run_parity_names_the_whole_dart_run_for_the_phone(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            (root / "in.jpg").write_bytes(b"jpeg")
+            run_parity(FakePhone(), [("a.jpg", root / "in.jpg")], root / "out", "run",
+                       lambda paths: [Located(None) for _ in paths], lambda _: None, "whole")
+            expected = json.loads((root / "out" / EXPECTED).read_text(encoding="utf-8"))
+            self.assertEqual(expected["whole_dart"], "whole")
+            run_parity(FakePhone(), [("a.jpg", root / "in.jpg")], root / "out", "run",
+                       lambda paths: [Located(None) for _ in paths], lambda _: None)
+            self.assertNotIn("whole_dart", json.loads((root / "out" / EXPECTED).read_text(encoding="utf-8")))
+
+    def test_manifest_name_is_a_flat_jpg_name(self):
+        self.assertEqual(manifest_name(SimpleNamespace(id="mount/chunk-001/12")), "mount__chunk-001__12.jpg")
 
     def test_display_p3_copies_hold_the_same_scene_tagged_display_p3(self):
         with tempfile.TemporaryDirectory() as root:

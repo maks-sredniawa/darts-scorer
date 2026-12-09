@@ -168,11 +168,16 @@ def located_darts(model: torch.nn.Module, device: str, photos: list[Path], board
     located = list(boards)
     for photo, matrix, found in found_in(model, device, framed, config, threshold):
         i = int(photo.id)
-        points = project(invert(matrix), [f.entry for f in found]) if found else []
-        entries = tuple(PredictedEntry(float(x), float(y), f.confidence < CONFIDENT, f.confidence)
-                        for f, (x, y) in zip(found, points, strict=True))
-        located[i] = refiltered(dataclasses.replace(boards[i], entries=entries), EntryRule(threshold=threshold))
+        located[i] = with_darts(boards[i], matrix, found, threshold)
     return located
+
+
+def with_darts(board: Located, matrix: np.ndarray, found, threshold: float = THRESHOLD) -> Located:
+    """board with its Entry points replaced by found's, read through matrix (Photo to input), kept by the app's rule."""
+    points = project(invert(matrix), [f.entry for f in found]) if found else []
+    entries = tuple(PredictedEntry(float(x), float(y), f.confidence < CONFIDENT, f.confidence)
+                    for f, (x, y) in zip(found, points, strict=True))
+    return refiltered(dataclasses.replace(board, entries=entries), EntryRule(threshold=threshold))
 
 
 def tallies(model: torch.nn.Module, device: str, photos: list[Photo], config: RunConfig) -> dict[str, Tally]:
