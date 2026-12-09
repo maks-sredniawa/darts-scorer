@@ -114,7 +114,8 @@ the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the
 
 ## Phase G — the Mounted camera
 
-[`phase-G.md`](phase-G.md), ADR-0009. Before phase 2 and before the door.
+[`phase-G.md`](phase-G.md), ADR-0009. Before phase 2. Planned before the door; the door moved (owner, 2026-12-09), and 0.5.0
+carries the Mounted camera to the testers.
 
 - [x] **The owner's questions answered** 2026-11-22, recorded as `phase-G.md` D5 to D9: the handheld
       `CAMERA` ask, the paperwork first, Data safety unchanged, all three mount positions, the Redmi
@@ -240,10 +241,11 @@ Console matches. A new permission, foreground service or data type is a Console 
 - [ ] **Play approves it**, and the alpha track shows 0.5.0 live. From then, every version that
       reaches internal goes to `alpha` too, through `publish-play-closed.yml` from its tag
       ([`RELEASING.md`](RELEASING.md)).
-- [ ] **Fourteen continuous days with at least twelve testers opted in**, counted by Play from the
-      approval.
-- [ ] **Upload native debug symbols** with the bundle: Play warns that the bundle's native code (LiteRT)
-      has none, which leaves its crashes and ANRs unsymbolised.
+- [ ] **Fourteen continuous days with at least twelve testers opted in.**
+- [ ] **Upload native debug symbols** with the bundle, a low-value follow-up: Play warns that the
+      bundle's native code (LiteRT) has none. LiteRT 1.4.2's `libtensorflowlite_jni.so` ships
+      stripped, so `debugSymbolLevel` would mostly silence the warning rather than symbolise its
+      crashes and ANRs.
 
 ## After the closed test
 
