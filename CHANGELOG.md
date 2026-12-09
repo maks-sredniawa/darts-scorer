@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.4.0...v0.5.0) (2026-12-09)
+
+
+### Features
+
+* let a dragged Dart stay where it is dropped, even beside the app's point ([44dce68](https://github.com/maks-sredniawa/darts-scorer/commit/44dce686b4a926310e231eed5968b8c802144769))
+* put a Dart added by a tap on the tap, with its ring ([4238ac9](https://github.com/maks-sredniawa/darts-scorer/commit/4238ac97d35cab7d5ed95d746805be9e947d819f))
+* show each Dart's Score beside its number on the Photo ([b862133](https://github.com/maks-sredniawa/darts-scorer/commit/b8621330828cb259e9bf4e16d5ebf307c8883236))
+
 ## [0.4.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.3.2...v0.4.0) (2026-12-09)
 
 
