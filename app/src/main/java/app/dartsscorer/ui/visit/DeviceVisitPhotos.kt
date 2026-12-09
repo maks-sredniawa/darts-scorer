@@ -5,11 +5,14 @@ import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import app.dartsscorer.media.MediaFiles
 import app.dartsscorer.media.MediaKind
+import app.dartsscorer.scoring.LiteRtDartModel
 import app.dartsscorer.scoring.LiteRtModel
 import app.dartsscorer.scoring.PhotoReader
+import app.dartsscorer.scoring.SecondPass
 import app.dartsscorer.scoring.decodePhoto
 import app.dartsscorer.scoring.logReadTime
 import app.dartsscorer.scoring.readThreads
+import app.dartsscorer.scoring.secondPass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -72,10 +75,11 @@ class DeviceVisitPhotos(
             reading.withLock {
                 val image = decodePhoto(media.resolve(photo)) ?: return@withLock null
                 val threads = readThreads(appContext).first()
-                val reader = readerAt(threads)
+                val pass = secondPass(appContext).first()
+                val reader = readerAt(threads, pass)
                 val started = System.nanoTime()
                 val located = reader.read(image)
-                logReadTime((System.nanoTime() - started) / 1_000_000, threads)
+                logReadTime((System.nanoTime() - started) / 1_000_000, threads, pass)
                 PhotoReading(image.width, image.height, located)
             }
         }
@@ -87,18 +91,40 @@ class DeviceVisitPhotos(
 
     override fun keepNoBoard(visit: VisitPhase.NoBoard) = keepMarkedNoBoard(appContext, visit)
 
-    /** A new interpreter only when the count changed, which only the debug build's Settings can do. */
-    private fun readerAt(threads: Int): PhotoReader {
-        loaded?.takeIf { it.model.threads == threads }?.let { return it.reader }
-        loaded?.model?.close()
+    /** New interpreters only when the count or the pass changed, which only the debug build's Settings can do. */
+    private fun readerAt(
+        threads: Int,
+        pass: SecondPass,
+    ): PhotoReader {
+        loaded?.takeIf { it.threads == threads && it.pass == pass }?.let { return it.reader }
+        loaded?.close()
         loaded = null
-        return Loaded(LiteRtModel(appContext, threads)).also { loaded = it }.reader
+        return Loaded(appContext, threads, pass).also { loaded = it }.reader
     }
 
     private class Loaded(
-        val model: LiteRtModel,
+        context: Context,
+        val threads: Int,
+        val pass: SecondPass,
     ) {
-        val reader = PhotoReader(model)
+        private val model = LiteRtModel(context, threads)
+        private val darts =
+            if (pass == SecondPass.WholeDarts) {
+                try {
+                    LiteRtDartModel(context, threads)
+                } catch (e: Throwable) {
+                    model.close()
+                    throw e
+                }
+            } else {
+                null
+            }
+        val reader = PhotoReader(model, darts)
+
+        fun close() {
+            model.close()
+            darts?.close()
+        }
     }
 
     private fun uriOf(file: File): String = FileProvider.getUriForFile(appContext, authority, file).toString()

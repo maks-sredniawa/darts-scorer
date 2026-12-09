@@ -24,6 +24,7 @@ class RgbImage(
  */
 object Warp {
     const val CROP_FILL = 0.8
+    const val WHOLE_DART_FILL = 0.67
     private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
     private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
     private val RING = Board.CALIBRATION_POINTS.filter { it.wire == Board.OUTER_DOUBLE }.map { it.mm }

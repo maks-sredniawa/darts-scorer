@@ -7,6 +7,13 @@ interface KeypointModel {
     fun run(input: FloatArray): Heads
 }
 
+/** The whole-dart model's pass: a size×size normalised input in, its `dart` head out. */
+interface DartModel {
+    val inputSize: Int
+
+    fun run(input: FloatArray): Tensor3
+}
+
 /** A Dart's Entry point in Photo pixels, and the Score it lands on through the Board found. */
 data class FoundDart(
     val x: Double,
@@ -31,18 +38,25 @@ data class Located(
 
 /**
  * `ml/`'s `locate` for one Photo: letterboxed and read once to find the Board, re-framed on it and
- * read again for the Darts (phase-1.md §0). The class the Visit screen calls, and the one the parity
- * test holds to Python.
+ * read again for the Darts (phase-1.md §0). With [darts], that second read is the whole-dart model's,
+ * framed at [Warp.WHOLE_DART_FILL], and the Board stays the first read's (phase-W.md §2). The class the
+ * Visit screen calls, and the one the parity test holds to Python.
  */
 class PhotoReader(
     private val model: KeypointModel,
+    private val darts: DartModel? = null,
 ) {
     fun read(photo: RgbImage): Located {
         val size = model.inputSize
         val first = Warp.letterbox(photo.width, photo.height, size)
-        val board = located(first, model.run(Warp.input(photo, first, size))).toBoard ?: return Located(null)
-        val second = Warp.framing(board.inverse(), size)
-        return located(second, model.run(Warp.input(photo, second, size)))
+        val board = located(first, model.run(Warp.input(photo, first, size)))
+        val toBoard = board.toBoard ?: return Located(null)
+        if (darts == null) {
+            val second = Warp.framing(toBoard.inverse(), size)
+            return located(second, model.run(Warp.input(photo, second, size)))
+        }
+        val framed = Warp.framing(toBoard.inverse(), darts.inputSize, Warp.WHOLE_DART_FILL)
+        return withDarts(board, framed, darts.run(Warp.input(photo, framed, darts.inputSize)))
     }
 
     companion object {
@@ -65,6 +79,30 @@ class PhotoReader(
                     val at = entries[i]
                     FoundDart(at.x, at.y, decoded.entries[i].confidence, Board.score(boardMm[i]))
                 },
+            )
+        }
+
+        /**
+         * Python's `with_darts`: [board]'s Darts replaced by those [dart] holds, read through [matrix]
+         * (Photo → input pixels), kept by [Decoding.keptEntries] at the whole-dart [threshold].
+         */
+        fun withDarts(
+            board: Located,
+            matrix: Homography,
+            dart: Tensor3,
+            threshold: Double = DartDecode.THRESHOLD,
+        ): Located {
+            val toBoard = checkNotNull(board.toBoard) { "no Board to read the Darts on" }
+            val finds = DartDecode.decode(dart, threshold)
+            val back = matrix.inverse()
+            val entries = finds.map { back.project(it.entry) }
+            val boardMm = entries.map(toBoard::project)
+            val keep = Decoding.keptEntries(boardMm, finds.map { it.confidence }, threshold)
+            return board.copy(
+                darts =
+                    keep.map { i ->
+                        FoundDart(entries[i].x, entries[i].y, finds[i].confidence, Board.score(boardMm[i]))
+                    },
             )
         }
     }

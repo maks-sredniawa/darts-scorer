@@ -4,4 +4,5 @@ package app.dartsscorer.scoring
 fun logReadTime(
     millis: Long,
     threads: Int,
+    pass: SecondPass,
 ) = Unit

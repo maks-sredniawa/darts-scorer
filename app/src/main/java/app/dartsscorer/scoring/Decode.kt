@@ -84,12 +84,18 @@ object Decoding {
     private fun entries(
         heads: Heads,
         floor: Double,
-    ): List<Peak> {
-        val entry = heads.entry
-        val rows = entry.height
-        val columns = entry.width
-        val heat = DoubleArray(rows * columns) { sigmoid(entry.data[it]) }
-        val found = mutableListOf<Peak>()
+    ): List<Peak> =
+        heatPeaks(heads.entry, floor).map { (x, y, heat) -> peak(x, y, heat, heads.entry, 1, heads.entryStride) }
+
+    /** The cells of [head]'s first channel whose sigmoid is at least [floor] and highest in their 3×3, row by row. */
+    internal fun heatPeaks(
+        head: Tensor3,
+        floor: Double,
+    ): List<HeatPeak> {
+        val rows = head.height
+        val columns = head.width
+        val heat = DoubleArray(rows * columns) { sigmoid(head.data[it]) }
+        val found = mutableListOf<HeatPeak>()
         for (y in 0 until rows) {
             for (x in 0 until columns) {
                 val value = heat[y * columns + x]
@@ -107,11 +113,17 @@ object Decoding {
                         }
                     }
                 }
-                if (highest) found += peak(x, y, value, entry, 1, heads.entryStride)
+                if (highest) found += HeatPeak(x, y, value)
             }
         }
         return found
     }
+
+    internal data class HeatPeak(
+        val x: Int,
+        val y: Int,
+        val heat: Double,
+    )
 
     private fun sigmoid(logit: Float): Double = 1 / (1 + exp(-logit.toDouble()))
 
@@ -157,10 +169,11 @@ object Decoding {
     fun keptEntries(
         boardMm: List<Point>,
         confidences: List<Double>,
+        threshold: Double = ENTRY_THRESHOLD,
     ): List<Int> =
         confidences.indices
             .sortedByDescending { confidences[it] }
-            .takeWhile { confidences[it] >= ENTRY_THRESHOLD }
+            .takeWhile { confidences[it] >= threshold }
             .filter { hypot(boardMm[it].x, boardMm[it].y) <= FARTHEST_MM }
             .take(MOST_ENTRIES)
             .sorted()

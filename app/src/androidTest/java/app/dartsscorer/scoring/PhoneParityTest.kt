@@ -18,9 +18,10 @@ import java.io.File
 import kotlin.math.hypot
 
 /**
- * Phase 1's gate (phase-1.md §1), driven by `darts-ml phone-parity`, which pushes the Photos and
- * Python's results into the app's external files and runs one method at a time. Without them both
- * methods are skipped, so CI's instrumented legs stay green with no `DARTS_DATA`.
+ * Phase 1's gate (phase-1.md §1), and phase W's when `expected.json` names a whole-dart run
+ * (phase-W.md §1), driven by `darts-ml phone-parity`, which pushes the Photos and Python's results into
+ * the app's external files and runs one method at a time. Without them both methods are skipped, so
+ * CI's instrumented legs stay green with no `DARTS_DATA`.
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneParityTest {
@@ -49,17 +50,23 @@ class PhoneParityTest {
     fun matchesPythonOnEachPhoto() {
         val expectedFile = File(folder, "expected.json")
         assumeTrue("no $expectedFile pushed", expectedFile.exists())
-        val photos = JSONObject(expectedFile.readText()).getJSONArray("photos")
+        val expected = JSONObject(expectedFile.readText())
+        val photos = expected.getJSONArray("photos")
+        val wholeDart = expected.has("whole_dart")
         val reader = LiteRtModel(context)
+        val darts = if (wholeDart) LiteRtDartModel(context) else null
         val lines = mutableListOf<String>()
         val boardOnOneSide = mutableListOf<String>()
         val crossingsOver = mutableListOf<String>()
         val dartsDiffer = mutableListOf<String>()
+        val countsDiffer = mutableListOf<String>()
+        val entriesOver = mutableListOf<String>()
+        var worstEntryMm = 0.0
         val millis = mutableListOf<Long>()
         var worstMm = 0.0
         var bothFound = 0
         reader.use { model ->
-            val pipeline = PhotoReader(model)
+            val pipeline = PhotoReader(model, darts)
             for (i in 0 until photos.length()) {
                 val python = photos.getJSONObject(i)
                 val name = python.getString("name")
@@ -88,11 +95,36 @@ class PhoneParityTest {
                 val worst = worstCrossingMm(python.getJSONArray("crossings_px"), phone.toBoard!!)
                 worstMm = maxOf(worstMm, worst)
                 if (worst > PARITY_MM) crossingsOver += "$name: a crossing %.4f mm from Python's".format(worst)
+                if (!wholeDart) continue
+                val pythonDarts =
+                    python.getJSONArray("darts").let { d ->
+                        (0 until d.length()).map { d.getJSONArray(it) }
+                    }
+                if (pythonDarts.size != phone.darts.size) {
+                    countsDiffer += "$name: the phone ${phone.darts.size} Darts, Python ${pythonDarts.size}"
+                    continue
+                }
+                val toBoard = Homography(doubles(python.getJSONArray("to_board")))
+                val entryMm =
+                    worstMatchMm(
+                        pythonDarts.map { toBoard.project(it.getDouble(0), it.getDouble(1)) },
+                        phone.darts.map { toBoard.project(it.x, it.y) },
+                    )
+                worstEntryMm = maxOf(worstEntryMm, entryMm)
+                if (entryMm > ENTRY_MM) entriesOver += "$name: an Entry point %.4f mm from Python's".format(entryMm)
             }
         }
+        darts?.close()
         val count = photos.length()
         val sameDarts = count - dartsDiffer.size
-        val pass = boardOnOneSide.isEmpty() && crossingsOver.isEmpty() && sameDarts >= SAME_DARTS * count
+        val pass =
+            boardOnOneSide.isEmpty() &&
+                crossingsOver.isEmpty() &&
+                if (wholeDart) {
+                    countsDiffer.isEmpty() && entriesOver.isEmpty()
+                } else {
+                    sameDarts >= SAME_DARTS * count
+                }
         lines += "${if (pass) "PASS" else "FAIL"}: $count Photos"
         lines +=
             "Board found by both $bothFound, by neither ${count - bothFound - boardOnOneSide.size}, by one only ${boardOnOneSide.size}"
@@ -101,9 +133,16 @@ class PhoneParityTest {
         lines +=
             "kept Darts' Scores the same in $sameDarts of $count Photos (%.1f%%; the bar is %.0f%%)"
                 .format(100.0 * sameDarts / count, 100 * SAME_DARTS)
+        if (wholeDart) {
+            lines += "whole-dart run ${expected.getString("whole_dart")}: the same number of Darts in " +
+                "${bothFound - countsDiffer.size} of $bothFound Photos with a Board"
+            lines +=
+                "matched Entry points: worst %.5f mm on Python's Board; Photos with one over %.2f mm: %d"
+                    .format(worstEntryMm, ENTRY_MM, entriesOver.size)
+        }
         lines +=
             "both passes per Photo: median ${millis.sorted()[millis.size / 2]} ms, at ${LiteRtModel.DEFAULT_THREADS} threads"
-        lines += boardOnOneSide + crossingsOver + dartsDiffer
+        lines += boardOnOneSide + crossingsOver + countsDiffer + entriesOver + dartsDiffer
         val report = lines.joinToString("\n")
         File(folder, "report.txt").writeText(report + "\n")
         report.lines().forEach { Log.i("PhoneParity", it) }
@@ -121,8 +160,37 @@ class PhoneParityTest {
             hypot(mm.x - board.x, mm.y - board.y)
         }
 
+    /** Python's `matched_pairs` with no distance cap: the closest free pair first; the largest distance kept. */
+    private fun worstMatchMm(
+        python: List<Point>,
+        phone: List<Point>,
+    ): Double {
+        val pairs =
+            python.indices
+                .flatMap { i ->
+                    phone.indices.map { j ->
+                        Triple(hypot(python[i].x - phone[j].x, python[i].y - phone[j].y), i, j)
+                    }
+                }.sortedBy { it.first }
+        val usedPython = mutableSetOf<Int>()
+        val usedPhone = mutableSetOf<Int>()
+        var worst = 0.0
+        for ((distance, i, j) in pairs) {
+            if (i in usedPython || j in usedPhone) continue
+            usedPython += i
+            usedPhone += j
+            worst = maxOf(worst, distance)
+        }
+        return worst
+    }
+
+    private fun doubles(array: JSONArray) = DoubleArray(array.length()) { array.getDouble(it) }
+
     private companion object {
         const val PARITY_MM = 0.1
         const val SAME_DARTS = 0.99
+
+        /** Phase W's verdict 1: never loosened (phase-W.md §1). */
+        const val ENTRY_MM = 0.05
     }
 }

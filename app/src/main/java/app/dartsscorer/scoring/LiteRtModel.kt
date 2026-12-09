@@ -23,12 +23,59 @@ class LiteRtModel(
     asset: String = MODEL_ASSET,
 ) : KeypointModel,
     Closeable {
+    private val interpreted = Interpreted(context, asset, threads)
+    private val boardIndex = interpreted.orClose { outputWith(Decoding.CALIBRATION_CHANNELS + 2) }
+    private val entryIndex = interpreted.orClose { outputWith(3) }
+    override val inputSize: Int get() = interpreted.inputSize
+
+    override fun run(input: FloatArray): Heads {
+        interpreted.run(input)
+        return Heads(interpreted.tensor(boardIndex), interpreted.tensor(entryIndex))
+    }
+
+    override fun close() = interpreted.close()
+
+    companion object {
+        const val MODEL_ASSET = "model/darts.tflite"
+
+        /** Chosen by R2, phase-1.md §2. */
+        const val DEFAULT_THREADS = 2
+    }
+}
+
+/** The whole-dart model (phase-W.md §2), as [LiteRtModel] runs the shipped one; only its `dart` head is read. */
+class LiteRtDartModel(
+    context: Context,
+    val threads: Int = LiteRtModel.DEFAULT_THREADS,
+    asset: String = MODEL_ASSET,
+) : DartModel,
+    Closeable {
+    private val interpreted = Interpreted(context, asset, threads)
+    private val dartIndex = interpreted.orClose { outputWith(DartDecode.CHANNELS) }
+    override val inputSize: Int get() = interpreted.inputSize
+
+    override fun run(input: FloatArray): Tensor3 {
+        interpreted.run(input)
+        return interpreted.tensor(dartIndex)
+    }
+
+    override fun close() = interpreted.close()
+
+    companion object {
+        const val MODEL_ASSET = "model/darts-whole.tflite"
+    }
+}
+
+private class Interpreted(
+    context: Context,
+    asset: String,
+    threads: Int,
+) : Closeable {
     private val interpreter = Interpreter(map(context, asset), Interpreter.Options().setNumThreads(threads))
+    val inputSize: Int
     private val input: ByteBuffer
-    private val boardIndex: Int
-    private val entryIndex: Int
+    private val shapes: Map<Int, IntArray>
     private val outputs: Map<Int, ByteBuffer>
-    override val inputSize: Int
 
     init {
         try {
@@ -38,11 +85,8 @@ class LiteRtModel(
             }
             inputSize = shape[2]
             input = direct(3 * inputSize * inputSize)
-            val heads =
-                (0 until interpreter.outputTensorCount).associateWith { interpreter.getOutputTensor(it).shape() }
-            boardIndex = heads.entries.single { it.value[1] == Decoding.CALIBRATION_CHANNELS + 2 }.key
-            entryIndex = heads.entries.single { it.value[1] == 3 }.key
-            outputs = heads.mapValues { (_, s) -> direct(s.fold(1) { a, b -> a * b }) }
+            shapes = (0 until interpreter.outputTensorCount).associateWith { interpreter.getOutputTensor(it).shape() }
+            outputs = shapes.mapValues { (_, s) -> direct(s.fold(1) { a, b -> a * b }) }
         } catch (e: Throwable) {
             // The caller never gets an instance to close, so the native interpreter is freed here.
             interpreter.close()
@@ -50,16 +94,26 @@ class LiteRtModel(
         }
     }
 
-    override fun run(input: FloatArray): Heads {
+    fun outputWith(channels: Int): Int = shapes.entries.single { it.value[1] == channels }.key
+
+    /** [block] on this, closing it if [block] throws: the model wrapping it is never built to close it. */
+    fun <T> orClose(block: Interpreted.() -> T): T =
+        try {
+            block()
+        } catch (e: Throwable) {
+            close()
+            throw e
+        }
+
+    fun run(input: FloatArray) {
         this.input.rewind()
         this.input.asFloatBuffer().put(input)
         outputs.values.forEach(ByteBuffer::rewind)
         interpreter.runForMultipleInputsOutputs(arrayOf<Any>(this.input), outputs)
-        return Heads(tensor(boardIndex), tensor(entryIndex))
     }
 
-    private fun tensor(index: Int): Tensor3 {
-        val shape = interpreter.getOutputTensor(index).shape()
+    fun tensor(index: Int): Tensor3 {
+        val shape = shapes.getValue(index)
         val buffer = outputs.getValue(index)
         buffer.rewind()
         val values = FloatArray(shape[1] * shape[2] * shape[3])
@@ -69,17 +123,11 @@ class LiteRtModel(
 
     override fun close() = interpreter.close()
 
-    companion object {
-        const val MODEL_ASSET = "model/darts.tflite"
-
-        /** Chosen by R2, phase-1.md §2. */
-        const val DEFAULT_THREADS = 2
-
-        private fun direct(floats: Int): ByteBuffer =
-            ByteBuffer.allocateDirect(4 * floats).order(ByteOrder.nativeOrder())
+    private companion object {
+        fun direct(floats: Int): ByteBuffer = ByteBuffer.allocateDirect(4 * floats).order(ByteOrder.nativeOrder())
 
         /** Memory-mapped, which is why the asset is stored uncompressed (`androidResources.noCompress`). */
-        private fun map(
+        fun map(
             context: Context,
             asset: String,
         ): MappedByteBuffer =
