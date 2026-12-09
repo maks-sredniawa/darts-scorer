@@ -1,3 +1,4 @@
+import json
 import math
 import tempfile
 import unittest
@@ -6,15 +7,16 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from darts_ml import DartsMlError
 from darts_ml.model import KeypointNet
 from darts_ml.whole_dart_data import (ENTRY_STRIDE, MOUNT, NEGATIVE_WEIGHT, REAR_STRIDE, UNIT_PX, Dart, Photo, Targets,
                                       WholeDartDataset, _onto, alone, close_pairs, donors, frame, framed_targets,
-                                      group_of, paste, placement, sampling_weights, targets)
+                                      group_of, paste, photos, placement, sampling_weights, targets)
 from darts_ml.whole_dart_decode import Found, decode, suppressed
 from darts_ml.whole_dart_metrics import Tally, read
 from darts_ml.whole_dart_model import BOX, DART_CHANNELS, HEAT, OFFSETS, REAR, VISIBLE, DartHeads, from_keypoint_run
 from darts_ml.whole_dart_train import loss_terms, total
-from synthetic import camera
+from synthetic import TemporaryData, camera
 
 SIZE = 128
 CONFIDENT = 12.0
@@ -46,6 +48,48 @@ def logits_of(made: Targets) -> DartHeads:
 def batched(made: Targets, heads: DartHeads) -> tuple[DartHeads, Targets]:
     return (DartHeads(*(torch.from_numpy(h)[None] for h in heads)),
             Targets(*(torch.from_numpy(np.asarray(t))[None] for t in made)))
+
+
+class ManifestFenceTest(unittest.TestCase):
+    def setUp(self):
+        self.td = TemporaryData()
+        self.addCleanup(self.td.cleanup)
+        self.td.data.whole_dart_manifest().parent.mkdir(parents=True)
+        self.td.data.whole_dart_boards().write_text(json.dumps({"photos": {}}), encoding="utf-8")
+
+    def manifest(self, *files):
+        records = [{"id": f, "file": f, "source": MOUNT, "split": "train", "darts": [], "ignore": []} for f in files]
+        self.td.data.whole_dart_manifest().write_text(json.dumps({"photos": records}), encoding="utf-8")
+
+    def batches(self, text):
+        self.td.data.training_batches().write_text(text, encoding="utf-8")
+
+    def test_a_marked_visit_from_a_listed_day_trains_beside_photos_from_elsewhere(self):
+        self.batches('phone_captures = ["2026-11-23"]\n')
+        self.manifest("phone-captures/2026-11-23/a.jpg", "deepdarts/x.jpg")
+        self.assertEqual([p.id for p in photos(self.td.data)], ["phone-captures/2026-11-23/a.jpg", "deepdarts/x.jpg"])
+
+    def test_a_marked_visit_from_an_unlisted_day_is_refused_by_name(self):
+        self.batches('phone_captures = ["2026-11-23"]\n')
+        self.manifest("phone-captures/2026-11-23/a.jpg", "phone-captures/2026-11-20/b.jpg",
+                      "phone-captures/2026-11-22/c.jpg")
+        with self.assertRaises(DartsMlError) as refused:
+            photos(self.td.data, "val")
+        self.assertIn("2 marked Visits", str(refused.exception))
+        self.assertIn("phone-captures/2026-11-20/b.jpg\nphone-captures/2026-11-22/c.jpg", str(refused.exception))
+        self.assertNotIn("2026-11-23/a.jpg", str(refused.exception))
+
+    def test_with_no_list_every_marked_visit_is_refused(self):
+        self.manifest("phone-captures/2026-11-23/a.jpg")
+        with self.assertRaises(DartsMlError):
+            photos(self.td.data)
+
+    def test_a_list_that_is_not_day_names_is_refused(self):
+        self.manifest("deepdarts/x.jpg")
+        for text in ("phone_captures = [", 'phone_captures = "2026-11-23"\n', 'phone_captures = ["../photos"]\n'):
+            self.batches(text)
+            with self.subTest(text=text), self.assertRaises(DartsMlError):
+                photos(self.td.data)
 
 
 class TargetsTest(unittest.TestCase):

@@ -151,6 +151,9 @@ class DataDir:
     def whole_dart_manifest(self) -> Path:
         return self._fenced(self.root / "labels" / "training-manifest.json")
 
+    def training_batches(self) -> Path:
+        return self._fenced(self.root / "labels" / "training-batches.toml")
+
     def whole_dart_boards(self) -> Path:
         return self._fenced(self.root / "labels" / "boards-shipped.json")
 

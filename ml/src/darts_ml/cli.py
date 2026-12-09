@@ -829,6 +829,7 @@ def _pull_marked(args) -> int:
 def _evaluate_marked(args) -> int:
     from .locate import Inference, Speed, locate, passes
     from .marked_reading import NOTE, marked_visits, read_marked
+    from .training_batches import TRAINING
     from .train import load_weights, resolve_device, use_tuned_kernels
     from .whole_dart_train import KIND as WHOLE_DART_KIND
 
@@ -845,6 +846,8 @@ def _evaluate_marked(args) -> int:
     visits, skipped = marked_visits(data)
     for name, reason in skipped:
         print(f"skipped  {name}: {reason}")
+    fenced = sum(reason.startswith(TRAINING) for _, reason in skipped)
+    print(f"{len(visits)} marked Visits to read, {len(skipped)} skipped, {fenced} of them training data")
     if not visits:
         raise DartsMlError(f"no marked Visit under {captures}; `darts-ml pull-marked` copies them off the phone")
     print(NOTE, file=sys.stderr, flush=True)
@@ -855,7 +858,8 @@ def _evaluate_marked(args) -> int:
     print(f"{len(visits)} marked Visits through {args.run} {args.weights}.pt ...", file=sys.stderr, flush=True)
     inference = Inference(model, device, config["size"], config["batch"], args.workers, speed)
     photos = [v.photo for v in visits]
-    header = f"{len(visits)} marked Visits from {captures}, {len(skipped)} skipped; run {args.run}, {args.weights}.pt"
+    header = (f"{len(visits)} marked Visits from {captures}, {len(skipped)} skipped ({fenced} training data); "
+              f"run {args.run}, {args.weights}.pt")
     if not args.whole_dart:
         print(header)
         print("\n".join(read_marked(visits, locate(inference, photos)).lines()))

@@ -19,6 +19,7 @@ from .augment import framing, letterbox, photometric, warp
 from .homography import invert, project
 from .images import open_srgb
 from .paths import DataDir
+from .training_batches import capture_day, training_days
 from .training_data import normalise, splat
 
 ENTRY_STRIDE = 2
@@ -103,9 +104,19 @@ def close_pairs(darts) -> list[tuple[int, int]]:
 
 def photos(data: DataDir, split: str | None = None) -> list[Photo]:
     manifest = _json(data.whole_dart_manifest(), "labels/build_training_manifest.py writes it")
+    _refuse_test_visits(data, manifest["photos"])
     boards = _json(data.whole_dart_boards(), "the shipped run's Board for each manifest Photo")["photos"]
     return [_photo(data.root, record, boards.get(record["file"])) for record in manifest["photos"]
             if split is None or record["split"] == split]
+
+
+def _refuse_test_visits(data: DataDir, records) -> None:
+    days = training_days(data)
+    unlisted = [r["file"] for r in records if capture_day(r["file"]) not in (None, *days)]
+    if unlisted:
+        raise DartsMlError(
+            f"{data.whole_dart_manifest()} trains on {len(unlisted)} marked Visits from phone-captures days not "
+            f"listed in {data.training_batches()}, so from the owner's read-once test set:\n" + "\n".join(unlisted))
 
 
 def _json(path: Path, what: str):
