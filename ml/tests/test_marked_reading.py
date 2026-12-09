@@ -125,6 +125,19 @@ class FenceTest(unittest.TestCase):
         self.assertEqual(skipped, [("leaked.json",
                                     f"{TRAINING}its Photo leaked.jpg is in labels/training-manifest.json")])
 
+    def test_a_manifest_with_no_photos_list_is_refused(self):
+        self.test.visit("kept", [])
+        self.td.data.whole_dart_manifest().write_text(json.dumps({"records": []}), encoding="utf-8")
+        with self.assertRaises(DartsMlError):
+            marked_visits(self.td.data)
+
+    def test_a_listed_day_with_no_folder_is_refused(self):
+        self.test.visit("kept", [])
+        self.td.data.training_batches().write_text('phone_captures = ["2026-11-23", "2026-12-9"]\n', encoding="utf-8")
+        with self.assertRaises(DartsMlError) as refused:
+            marked_visits(self.td.data)
+        self.assertIn("2026-12-9", str(refused.exception))
+
     def test_the_step_counts_the_visits_skipped_as_training_data(self):
         self.test.visit("kept", [dart("S5", self.test.to_image, read="S5")])
         self.trained.visit("trained", [])
