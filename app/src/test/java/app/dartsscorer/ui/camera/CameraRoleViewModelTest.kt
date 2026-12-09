@@ -1,9 +1,12 @@
 package app.dartsscorer.ui.camera
 
+import androidx.camera.core.ExposureState
 import androidx.camera.core.Preview
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewModelScope
+import app.dartsscorer.camera.CameraLight
 import app.dartsscorer.camera.DimTimer
 import app.dartsscorer.camera.PairingPayload
 import app.dartsscorer.camera.PairingStore
@@ -18,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -36,7 +40,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** The dimming and pairing rules of `phase-G.md` §3, on a virtual clock and a camera that is not there. */
+/** The dimming, pairing and light rules of `phase-G.md` §3, on a virtual clock and a camera that is not there. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CameraRoleViewModelTest {
     @get:Rule val folder = TemporaryFolder()
@@ -72,8 +76,8 @@ class CameraRoleViewModelTest {
             }
         }
 
-    private fun TestScope.camera(): CameraRoleViewModel =
-        CameraRoleViewModel(pairing, preferences, NoCamera, NoLink, clock = { testScheduler.currentTime }, log = {})
+    private fun TestScope.camera(rig: Rig = FakeRig()): CameraRoleViewModel =
+        CameraRoleViewModel(pairing, preferences, rig, NoLink, clock = { testScheduler.currentTime }, log = {})
             .also { viewModel = it }
             .also { vm -> backgroundScope.launch { vm.state.collect {} } }
             .also { runCurrent() }
@@ -161,25 +165,128 @@ class CameraRoleViewModelTest {
             assertEquals(0, vm.state.value.pairingSwaps)
         }
 
-    private object NoCamera : Rig {
+    @Test
+    fun `the flash switch shows only once a camera with a flash is bound`() =
+        screen {
+            val vm = camera(FakeRig(flash = true))
+            pairWithCode(vm)
+            assertFalse(vm.state.value.hasFlash)
+            vm.bind(NoOwner, 0)
+            runCurrent()
+            assertTrue(vm.state.value.hasFlash)
+        }
+
+    @Test
+    fun `a camera without a flash never shows the switch`() =
+        screen {
+            val vm = camera(FakeRig(flash = false))
+            pairWithCode(vm)
+            vm.bind(NoOwner, 0)
+            runCurrent()
+            assertFalse(vm.state.value.hasFlash)
+        }
+
+    @Test
+    fun `the flash is off until the switch is turned on, and the choice is stored`() =
+        screen {
+            val rig = FakeRig(flash = true)
+            val vm = camera(rig)
+            assertEquals(CameraLight.OFF, vm.state.value.light)
+            assertFalse(rig.flashOn)
+            vm.setLight(CameraLight.EACH_PHOTO)
+            runCurrent()
+            assertEquals(CameraLight.EACH_PHOTO, vm.state.value.light)
+            assertTrue(rig.flashOn)
+            assertEquals(CameraLight.EACH_PHOTO, pairing.cameraLight.first())
+        }
+
+    @Test
+    fun `a stored flash choice reaches the camera when the screen opens`() =
+        screen {
+            pairing.setCameraLight(CameraLight.EACH_PHOTO)
+            val rig = FakeRig(flash = true)
+            camera(rig)
+            assertTrue(rig.flashOn)
+        }
+
+    @Test
+    fun `focus and exposure lock on the ring at bind, after each capture and on a turn`() =
+        screen {
+            val rig = FakeRig()
+            val vm = camera(rig)
+            vm.bind(NoOwner, 0)
+            runCurrent()
+            assertEquals(1, rig.locks)
+            vm.capture()
+            assertEquals(2, rig.locks)
+            vm.rotated(0)
+            assertEquals(2, rig.locks)
+            vm.rotated(2)
+            assertEquals(3, rig.locks)
+        }
+
+    @Test
+    fun `a failed capture still locks on the ring again`() =
+        screen {
+            val rig = FakeRig(failCapture = true)
+            val vm = camera(rig)
+            assertTrue(runCatching { vm.capture() }.isFailure)
+            assertEquals(1, rig.locks)
+        }
+
+    private class FakeRig(
+        private val flash: Boolean = false,
+        private val failCapture: Boolean = false,
+    ) : Rig {
+        var locks = 0
+        var flashOn = false
+        private var rotation = 0
+
         override var onQrText: ((String) -> Unit)? = null
 
         override suspend fun bind(
             owner: LifecycleOwner,
             displayRotation: Int,
-        ) = Unit
+        ) {
+            rotation = displayRotation
+        }
 
         override fun unbind() = Unit
 
-        override fun rotate(displayRotation: Int) = Unit
+        override fun rotate(displayRotation: Int): Boolean {
+            if (displayRotation == rotation) return false
+            rotation = displayRotation
+            return true
+        }
+
+        override fun lockOnRing() {
+            locks++
+        }
+
+        override fun hasFlash() = flash
+
+        override fun setFlash(on: Boolean) {
+            flashOn = on
+        }
+
+        override fun exposure(): ExposureState? = null
+
+        override fun setExposureIndex(index: Int) = Unit
 
         override fun showPreviewOn(surface: Preview.SurfaceProvider?) = Unit
 
         override fun previewAspect(): Float? = null
 
-        override suspend fun capture() = EncodedPhoto(ByteArray(0), 1, 1)
+        override suspend fun capture(): EncodedPhoto {
+            if (failCapture) throw IllegalStateException("The camera is not bound")
+            return EncodedPhoto(ByteArray(0), 1, 1)
+        }
 
         override fun close() = Unit
+    }
+
+    private object NoOwner : LifecycleOwner {
+        override val lifecycle: Lifecycle get() = error("The fake camera binds to nothing")
     }
 
     private object NoLink : CameraListener {

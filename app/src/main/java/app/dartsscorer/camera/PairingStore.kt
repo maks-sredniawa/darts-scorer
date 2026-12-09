@@ -16,6 +16,12 @@ enum class PhoneRole {
     MOUNTED_CAMERA,
 }
 
+/** Whether the Mounted camera fires its flash for each Photo (ADR-0009, the 2026-12-09 amendment). Stored by name. */
+enum class CameraLight {
+    OFF,
+    EACH_PHOTO,
+}
+
 /**
  * Where the pairing store lives: `noBackupFilesDir`, never under `filesDir`, whose `datastore/` both
  * backup rule files include whole (ADR-0009, decision 4).
@@ -23,9 +29,10 @@ enum class PhoneRole {
 fun pairingStoreFile(noBackupFilesDir: File): File = File(noBackupFilesDir, "pairing.preferences_pb")
 
 /**
- * The role, the pins and the camera ask: what belongs to this phone and must not come back on another
- * one from a backup. A restored phone starts unpaired, since its Keystore key did not travel with it,
- * and a runtime grant never travels, so neither does the record of having asked for one.
+ * The role, the pins, the camera ask and the camera's light: what belongs to this phone and must not
+ * come back on another one from a backup. A restored phone starts unpaired, since its Keystore key did
+ * not travel with it, and a runtime grant never travels, so neither does the record of having asked for
+ * one. Whether a flash helps depends on this phone's flash and where it is mounted.
  */
 class PairingStore(
     private val store: DataStore<Preferences>,
@@ -35,6 +42,7 @@ class PairingStore(
         val PLAYER_PIN = stringPreferencesKey("player_pin")
         val CAMERA_ASKED = booleanPreferencesKey("camera_asked")
         val CAMERA_PINS = stringSetPreferencesKey("camera_pins")
+        val CAMERA_LIGHT = stringPreferencesKey("camera_light")
     }
 
     val role: Flow<PhoneRole> =
@@ -51,6 +59,12 @@ class PairingStore(
 
     /** Whether the handheld *Take a Photo* has asked for `CAMERA` on this phone (`phase-G.md` D5). */
     val cameraAsked: Flow<Boolean> = store.data.map { it[Keys.CAMERA_ASKED] ?: false }
+
+    val cameraLight: Flow<CameraLight> =
+        store.data.map { prefs ->
+            prefs[Keys.CAMERA_LIGHT]?.let { name -> runCatching { enumValueOf<CameraLight>(name) }.getOrNull() }
+                ?: CameraLight.OFF
+        }
 
     suspend fun setRole(role: PhoneRole) {
         store.edit { it[Keys.ROLE] = role.name }
@@ -70,6 +84,10 @@ class PairingStore(
 
     suspend fun unpairCameras() {
         store.edit { it.remove(Keys.CAMERA_PINS) }
+    }
+
+    suspend fun setCameraLight(light: CameraLight) {
+        store.edit { it[Keys.CAMERA_LIGHT] = light.name }
     }
 
     suspend fun markCameraAsked() {

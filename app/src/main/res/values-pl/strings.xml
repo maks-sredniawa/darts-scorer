@@ -159,6 +159,8 @@
     <string name="camera_role_not_a_code">To nie jest kod parowania</string>
     <string name="camera_role_fit">Zmieść całą tarczę w okręgu</string>
     <string name="camera_role_charger">Trzymaj ten telefon na ładowarce.</string>
+    <string name="camera_role_flash">Lampa błyskowa przy każdym zdjęciu</string>
+    <string name="camera_role_flash_hint">Oświetla tarczę podczas robienia zdjęcia. Pomaga, gdy rzutki są ciemne, a w pokoju jest słabe światło.</string>
     <string name="camera_role_unpair">Usuń parowanie</string>
     <string name="camera_role_unpair_title">Usunąć parowanie tego aparatu?</string>
     <string name="camera_role_unpair_body">Przestanie odpowiadać twojemu telefonowi. Aby znów go używać, sparuj go ponownie.</string>

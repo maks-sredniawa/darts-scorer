@@ -72,6 +72,22 @@ class PairingStoreTest {
         }
 
     @Test
+    fun `the camera's light is stored by enum name and defaults to off`() =
+        runBlocking {
+            assertEquals(CameraLight.OFF, store.cameraLight.first())
+            store.setCameraLight(CameraLight.EACH_PHOTO)
+            assertEquals(CameraLight.EACH_PHOTO, store.cameraLight.first())
+            assertEquals("EACH_PHOTO", dataStore.data.first()[PairingStore.Keys.CAMERA_LIGHT])
+        }
+
+    @Test
+    fun `an unknown stored light reads as off`() =
+        runBlocking {
+            dataStore.edit { it[PairingStore.Keys.CAMERA_LIGHT] = "TORCH" }
+            assertEquals(CameraLight.OFF, store.cameraLight.first())
+        }
+
+    @Test
     fun `the camera ask is remembered`() =
         runBlocking {
             assertFalse(store.cameraAsked.first())

@@ -251,3 +251,21 @@ Darts are found far more reliably: each is found whole, tip to flight. On the ph
 ```
 Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę. Na zdjęciu przy numerze rzutki widać teraz jej wynik, a rzutka przeciągnięta lub dodana stuknięciem zostaje dokładnie tam, gdzie ją położysz. Nowość w Ustawieniach: Aparat przy tarczy. Sparuj zapasowy telefon na statywie przy tarczy i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy; zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
 ```
+
+### 0.6.0 — the flash for each Photo
+
+The Mounted camera locks focus and exposure on the Board ring, and gains *Flash for each Photo*
+(ADR-0009, decision 7's 2026-12-09 amendment). 0.5.0 reached the closed testers with its own note,
+so this one says only what is new.
+
+**English** — 304/500:
+
+```
+The mounted camera now focuses and sets its exposure on the board inside the ring, and has a new switch, Flash for each Photo: it lights the board while the photo is taken, which helps with dark darts in a dim room. The switch is on the camera screen of the phone on the stand, if that phone has a flash.
+```
+
+**Polish** — 334/500:
+
+```
+Aparat przy tarczy ustawia teraz ostrość i ekspozycję na tarczy w okręgu i ma nowy przełącznik Lampa błyskowa przy każdym zdjęciu: oświetla tarczę podczas robienia zdjęcia, co pomaga, gdy rzutki są ciemne, a w pokoju jest słabe światło. Przełącznik jest na ekranie aparatu w telefonie na statywie, jeśli ten telefon ma lampę błyskową.
+```
