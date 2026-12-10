@@ -296,9 +296,8 @@ A. The Hub's screen reuses the camera role's shell and `DimTimer`, without a pre
 ## 5. The screens: the design review
 
 Fable's recommendation, 2026-12-09, taken into this plan as written except where noted. The English
-copy is final for B, with D1's words; Polish follows the translator brief, which
-gains *Remote* = *pilot* and leaves the Hub's word to the translator (*baza* is the review's
-suggestion).
+copy is final for B, with D1's words; Polish follows the translator brief, which gains *Remote* =
+*pilot* and leaves the Hub's word to the translator (*baza* is the review's suggestion).
 
 ### The words (D1)
 
