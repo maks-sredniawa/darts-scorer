@@ -504,7 +504,14 @@ asks), more than one remote, history statistics, search, export or editing, and 
 - `TAKE` asks every connected camera at once; the main camera's Photo is read first and sent at once,
   the others follow as updates of the same `VISIT`; a Visit with one Photo is a Visit.
 - The segments, the main camera, *Score with this camera* and the fallback to the next camera, as §5.
-- Every Photo stored with its Visit.
+- Every Photo stored with its Visit, in schema 1's columns: a camera's Photo at `photo.position`
+  *Camera n* less one, so each keeps its place however late it arrives, and `visit.scoring` the
+  position of the one that scores, moved by a later camera only while the Visit is uncorrected and by
+  a `VISIT_EDIT` that names a camera.
+- `VISIT`'s camera fields (the main camera, the cameras asked, each Photo's number) and `VISIT_EDIT`'s
+  scoring camera follow everything 0.7.0 writes, which a 0.7.0 phone reads and ignores the rest of, so
+  `LINK_VERSION` stays 2: a 0.7.0 Hub's `VISIT` reads as its one camera, *Camera 1*, and a 0.7.0
+  Remote's edit names no camera.
 
 **Acceptance (D):** three camera emulators and a hub and a remote (`urgent-api33`, `pixel-api36`,
 `pixel-api37`, and two more API 33+ images); one camera stopped mid-capture leaves a Visit of two;
