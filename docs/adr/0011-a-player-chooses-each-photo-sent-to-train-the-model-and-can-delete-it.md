@@ -86,6 +86,9 @@ allowlist, held by `SharePayloadTest`):
   app's reading per Dart; the Darts as confirmed, each with how it got there (`kept`, `dragged`,
   `keypad`, `tapped`, `added-keypad`, `removed`, `miss`); and the Visit's Score, with whether it was
   entered by hand.
+  *Amended 2026-12-10:* the Calibration points are the scoring pass's, the second pass's on the
+  keypoint route, up to all 80, and a Visit with no Board is sent as `keypoint`: `phase-S.md` §2's
+  amendment of that day.
 - **Not sent**: the phone's model or Android version, the time of day, the location, the app's
   language, the player's name or address, anything from other Visits, and **no identifier that
   outlives the send**: no account, no player ID, no installation ID. A persistent ID would be a
