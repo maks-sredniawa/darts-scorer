@@ -11,10 +11,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -77,6 +82,16 @@ fun DebugShare(
         }
     }
     val why = remember(visit, origin) { ShareLabels.unsendable(visit, origin) }
+    var refocus by remember(key) { mutableStateOf(false) }
+
+    fun tapped(action: () -> Unit): () -> Unit =
+        {
+            refocus = true
+            action()
+        }
+
+    @Composable
+    fun Buttons(vararg buttons: Pair<Int, () -> Unit>) = SlotButtons(refocus, { refocus = false }, *buttons)
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.hair),
         modifier = Modifier.semantics(mergeDescendants = false) { liveRegion = LiveRegionMode.Polite },
@@ -84,7 +99,7 @@ fun DebugShare(
         when (val slot = slots[key] ?: Slot.Idle) {
             Slot.Idle ->
                 if (why == null) {
-                    TextButton(onClick = { share.send(visit, checkNotNull(origin)) }) {
+                    TextButton(onClick = tapped { share.send(visit, checkNotNull(origin)) }) {
                         Text(stringResource(R.string.debug_share_send))
                     }
                 } else {
@@ -93,29 +108,33 @@ fun DebugShare(
             Slot.Sending -> Line(stringResource(R.string.debug_share_sending))
             is Slot.Sent -> {
                 Line(stringResource(R.string.debug_share_sent, slot.score, slot.receipt.code))
-                Buttons(R.string.debug_share_delete to { share.delete(key) })
+                Buttons(R.string.debug_share_delete to tapped { share.delete(key) })
             }
             is Slot.NotSent -> {
                 Line(stringResource(R.string.debug_share_not_sent, slot.why))
                 if (slot.receipt == null) {
-                    if (why == null) Buttons(R.string.debug_share_send to { share.send(visit, checkNotNull(origin)) })
+                    if (why ==
+                        null
+                    ) {
+                        Buttons(R.string.debug_share_send to tapped { share.send(visit, checkNotNull(origin)) })
+                    }
                 } else {
                     Line(stringResource(R.string.debug_share_unconfirmed, slot.receipt.code))
                     Buttons(
-                        R.string.debug_share_try_again to { share.send(visit, checkNotNull(origin)) },
-                        R.string.debug_share_delete to { share.delete(key) },
+                        R.string.debug_share_try_again to tapped { share.send(visit, checkNotNull(origin)) },
+                        R.string.debug_share_delete to tapped { share.delete(key) },
                     )
                 }
             }
             is Slot.DeletePending -> {
                 Line(stringResource(R.string.debug_share_delete_pending))
-                Buttons(R.string.debug_share_undo to { share.undo(key) })
+                Buttons(R.string.debug_share_undo to tapped { share.undo(key) })
             }
             is Slot.Deleting -> Line(stringResource(R.string.debug_share_deleting, slot.receipt.code))
             is Slot.Deleted -> Line(stringResource(R.string.debug_share_deleted, slot.code))
             is Slot.NotDeleted -> {
                 Line(stringResource(R.string.debug_share_not_deleted, slot.receipt.code, slot.why))
-                Buttons(R.string.debug_share_try_again to { share.deleteNow(key) })
+                Buttons(R.string.debug_share_try_again to tapped { share.deleteNow(key) })
             }
         }
     }
@@ -126,10 +145,27 @@ private fun Line(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+// A tapped button leaves composition; without this, focus falls back to the top of the screen.
 @Composable
-private fun Buttons(vararg buttons: Pair<Int, () -> Unit>) {
+private fun SlotButtons(
+    refocus: Boolean,
+    refocused: () -> Unit,
+    vararg buttons: Pair<Int, () -> Unit>,
+) {
+    val first = remember { FocusRequester() }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.tight)) {
-        buttons.forEach { (label, onClick) -> TextButton(onClick = onClick) { Text(stringResource(label)) } }
+        buttons.forEachIndexed { i, (label, onClick) ->
+            TextButton(
+                onClick = onClick,
+                modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
+            ) { Text(stringResource(label)) }
+        }
+    }
+    if (refocus) {
+        LaunchedEffect(Unit) {
+            first.requestFocus()
+            refocused()
+        }
     }
 }
 
