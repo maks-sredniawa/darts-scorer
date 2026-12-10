@@ -302,3 +302,20 @@ New in Settings: Hub and remote. Leave a second phone by the board as the hub, a
 ```
 Nowość w Ustawieniach: Baza i pilot. Zostaw drugi telefon przy tarczy jako bazę, a telefon, który trzymasz, stanie się jej pilotem: baza robi i odczytuje zdjęcia oraz zachowuje każde podejście, a zdjęcia przez 30 dni, a pilot pokazuje wynik, przyjmuje poprawki i pokazuje dawne podejścia w Historii. Gdy baza jest niedostępna, pilot sam odczytuje zdjęcie. Trafi ono do bazy, gdy ta wróci. Sparuj je raz kodem z bazy. Zdjęcia trafiają tylko między twoimi telefonami, zaszyfrowane, przez Wi-Fi.
 ```
+
+### 0.8.0 — the first Visits taught
+
+Phase 3's checkpoint B: the Photo advice on the empty state and its sheet, the line under the first
+five scored results saying to check each Dart, and *No Board found*'s steel-tip line.
+
+**English** — 326/500:
+
+```
+For your first visits, the app now shows how to take the photo: the whole board in the frame, even light, the darts left in. Under your first scores it reminds you to check each dart against the photo, since the app still gets some wrong. The advice stays one tap away under How to take the Photo, also when no board is found.
+```
+
+**Polish** — 351/500:
+
+```
+Przy pierwszych podejściach aplikacja pokazuje teraz, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki zostawione w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić na zdjęciu każdą rzutkę, bo aplikacja wciąż myli się przy niektórych. Porady są zawsze o jedno stuknięcie, pod Jak zrobić zdjęcie, także gdy nie znaleziono tarczy.
+```
