@@ -50,14 +50,15 @@ data class PairingPayload(
         private val WHITESPACE = Regex("\\s+")
         private val HEX = Regex("[0-9A-F]+")
 
-        /**
-         * The one parser for a scanned QR and a pasted code. Whitespace and line breaks anywhere are
-         * dropped, since a share target may wrap the line; anything else that is not exactly this
-         * app's payload at [VERSION] is refused. A Mounted camera's parser, today's [parse].
-         */
+        /** A Mounted camera's code: [read] for [PairingKind.CAMERA], null for anything else. */
         fun parse(text: String): PairingPayload? = (read(text, PairingKind.CAMERA) as? PairingCode.Valid)?.payload
 
-        /** [text] as a code of the [expected] kind; a valid code of the other kind is named, not just refused. */
+        /**
+         * The one parser for a scanned QR and a pasted code, of the [expected] kind. Whitespace and line
+         * breaks anywhere are dropped, since a share target may wrap the line; anything else that is not
+         * exactly this app's payload at [VERSION] is [PairingCode.Invalid], and a valid code of the other
+         * kind is named, not just refused.
+         */
         fun read(
             text: String,
             expected: PairingKind,
