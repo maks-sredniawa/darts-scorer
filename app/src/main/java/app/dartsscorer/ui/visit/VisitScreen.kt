@@ -284,7 +284,7 @@ fun VisitScreen(
                             viewModel::addDart,
                             state.focus == VisitFocus.EnterScore,
                             viewModel::focusPlaced,
-                        ),
+                        ).takeIf { state.correctable },
                     )
                 // With a Mounted camera paired, Next Visit would be a guess at which camera: the
                 // player taps the one they want (phase-G.md §5). After the Sample no Visit was scored.
