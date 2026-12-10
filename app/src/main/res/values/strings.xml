@@ -172,6 +172,7 @@
     <!-- A row's tag spoken after it, as a sentence: "Corrected." -->
     <string name="history_row_tag">%1$s.</string>
     <!-- Where a Photo was: its files went after 30 days, or did not come back with a restore. -->
+    <string name="history_photo_fetching">Fetching the Photo</string>
     <string name="history_photo_not_kept">Photo no longer kept</string>
     <string name="history_delete_visit">Delete Visit</string>
     <string name="history_delete_confirm_title">Delete this Visit?</string>

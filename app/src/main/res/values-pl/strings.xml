@@ -124,6 +124,7 @@
     <string name="history_row_description">%1$s, %2$s: %3$s.</string>
     <string name="history_row_description_no_darts">%1$s, %2$s.</string>
     <string name="history_row_tag">%1$s.</string>
+    <string name="history_photo_fetching">Pobieram zdjęcie</string>
     <string name="history_photo_not_kept">Zdjęcie nie jest już przechowywane</string>
     <string name="history_delete_visit">Usuń podejście</string>
     <string name="history_delete_confirm_title">Usunąć to podejście?</string>
