@@ -169,6 +169,27 @@ asked for E, B, C and D to be built at once (`phase-H.md` §1).
       camera leg and three cameras, the update from 0.5.0, mixed versions. R8's one-camera half is
       needed before D merges; its three-camera half only with phones enough for it.
 
+## Phase 2 — several Photos merged, and another Angle only when needed
+
+[`phase-2.md`](phase-2.md), ADR-0008. Planned 2026-12-10; its gate needs new multi-Photo Visits of
+the owner's Board, kept in `$DARTS_DATA/merge-captures/`, never `phone-captures/`, so the fenced
+test days stay unread.
+
+- [ ] **Answer D1 to D13** at the top of `phase-2.md`. D1 to D7 and D12 come before A's development
+      Visits are read, and D8's removal of D's per-camera totals needs the owner's explicit yes.
+- [ ] **A's apparatus**, debug build and `ml/` only: every Photo of a Visit kept, a debug *Add an
+      Angle*, `pull-merge` with plain `pull-marked` refusing multi-Photo Visits, `merge-batches.toml`,
+      `merge.py`, `evaluate-merged` reading each gate day once, and training refusing
+      `merge-captures/`. Waits for PR 122.
+- [ ] **Development Visits and the constants (R1):** at least 30, each day listed `development`
+      before it is taken; D1's radius, D3's weighting and D5's wire margin committed before the first
+      gate day.
+- [ ] **The gate (R2):** at least 60 gate Visits, read once; the verdict written in `phase-2.md` §1.
+- [ ] **B, then C**, as the verdict allows, each with its acceptance read; `MIGRATION_1_2` with the
+      standing schema gate's five points if schema version 1 has shipped.
+- [ ] **Readings R3 to R6**: real Visits with the released build, timing, two or three Mounted
+      cameras (only with phones enough), TalkBack.
+
 ## Phase 3 — safe to hand to a stranger
 
 [`phase-3.md`](phase-3.md). Nothing in it is decided yet: it recommends inline first-run hints

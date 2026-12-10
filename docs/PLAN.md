@@ -70,7 +70,17 @@ was extracted from and the first app built from it settled on exactly this split
   the Remote, and at most one Visit in 60 lost to the link over an hour. The testers are live, so
   the privacy policy changes before the first build that shows a role
 - [ ] **Phase 2** — As few photos as it needs: merging several angles in board millimetres, and
-  asking for another angle only when a dart is missing, unsure, or on a wire (ADR-0008)
+  asking for another angle only when a dart is missing, unsure, on a wire, or placed in different
+  beds by two Photos ([`phase-2.md`](phase-2.md), ADR-0008). It merges what phase H's checkpoint D
+  collects, up to three Photos a Visit from Mounted cameras, handheld Angles or both, matched in one
+  order-independent grouping, so the main camera's choice never changes the Score; a Dart one Photo
+  alone found stays, marked *Check*. Its gate is read in Python on new multi-Photo Visits of the
+  owner's Board kept in `merge-captures/`, apart from training and from the fenced test days, with
+  the rule's constants chosen on development days first: merged must beat the first Photo alone by
+  10 points of Visits exactly right, and the handheld ask must come within 5 points of three Photos
+  merged at no more than 2.0 Photos a Visit, asking on at least 70% of the Visits the first Photo
+  gets wrong and less often on those it gets right. Its app half waits for that verdict, mounted
+  cameras first, then the handheld ask
 - [ ] **Phase T** — The Scoreboard on a Second screen, an addition the player turns on: with a
   Second screen (a TV or monitor connected by HDMI cable or Miracast), the app shows a large
   Scoreboard there through Android's `Presentation` API, while the phone keeps the controls. The
