@@ -245,8 +245,11 @@ the Mounted camera, all on the shared Wi-Fi; `urgent-api26` through the debug ad
   both phones*.
 - An unpaired fourth emulator is answered `NOT_PAIRED` by the Hub and cannot `TAKE`.
 - The Hub's app stopped: the Remote says *Hub not found* within 10 s, and *Take a Photo* reads
-  on the Remote.
-- A packet capture of the Hub emulator shows TLS records and no `FF D8 FF`.
+  on the Remote. The camera link's 10 s silence plus its 2 s retry lands at 10 to 12 s, so the
+  Remote link declares its Hub lost after 6 s of silence (read at 7.4 s on emulators, 2026-12-10).
+- A packet capture of the Hub emulator shows TLS records and no `FF D8 FF`. The capture is
+  netsim's (`emulator -netsim-args "--pcap"`): `-tcpdump` sees only the emulator's internet
+  interface, not the Wi-Fi the emulators share, so it shows none of the link.
 
 ## 3. The paperwork (E)
 
