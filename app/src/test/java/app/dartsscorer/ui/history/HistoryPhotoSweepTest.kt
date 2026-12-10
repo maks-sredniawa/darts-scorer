@@ -26,6 +26,19 @@ class HistoryPhotoSweepTest {
     }
 
     @Test
+    fun `a closed detail forgets its own Photo and leaves the next detail's`() {
+        val cache = folder.newFolder("cache")
+        val history = File(cache, "history").apply { mkdirs() }
+        File(history, "closed.jpg").writeBytes(byteArrayOf(1))
+        File(history, "closed.part").writeBytes(byteArrayOf(2))
+        File(history, "next.jpg").writeBytes(byteArrayOf(3))
+
+        forgetHistoryPhotos(cache, listOf("closed"))
+
+        assertEquals(listOf("next.jpg"), history.list()?.toList())
+    }
+
+    @Test
     fun `a phone that never opened a History Photo sweeps nothing`() {
         val cache = folder.newFolder("cache")
         sweepHistoryPhotos(cache)

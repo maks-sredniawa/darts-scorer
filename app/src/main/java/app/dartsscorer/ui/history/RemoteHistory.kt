@@ -37,11 +37,20 @@ data class HistoryPages(
 )
 
 /**
- * The History Photos this phone holds go: at start-up, when a detail closes, and before the next is
- * fetched, so the Remote keeps only the Photo on its screen (the privacy policy, *What the remote keeps*).
+ * The History Photos this phone holds go: at start-up and before the next is fetched, so the Remote
+ * keeps only the Photo on its screen (the privacy policy, *What the remote keeps*).
  */
 fun sweepHistoryPhotos(cacheDir: File) {
     File(cacheDir, HISTORY_PHOTOS).listFiles()?.forEach { it.delete() }
+}
+
+/** A closed detail's own Photos, and no other: the next detail may already be fetching its own. */
+fun forgetHistoryPhotos(
+    cacheDir: File,
+    photoIds: Collection<String>,
+) {
+    val folder = File(cacheDir, HISTORY_PHOTOS)
+    photoIds.forEach { id -> listOf("$id.jpg", "$id.part").forEach { File(folder, it).delete() } }
 }
 
 private const val HISTORY_PHOTOS = "history"
@@ -163,8 +172,8 @@ class RemoteHistory(
         return true
     }
 
-    /** The detail has closed: its Photo goes. Blocking, one small file. */
-    fun closed() = sweepHistoryPhotos(cacheDir)
+    /** [item]'s detail has closed: its Photo goes. Blocking, one small file. */
+    fun closed(item: HistoryItem) = forgetHistoryPhotos(cacheDir, item.visit.photos.map { it.photoId })
 
     private companion object {
         const val CONNECT_WAIT_MILLIS = 10_000L
