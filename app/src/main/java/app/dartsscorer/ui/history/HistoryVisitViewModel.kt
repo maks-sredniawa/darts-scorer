@@ -79,7 +79,15 @@ class HistoryVisitViewModel(
         val photo = visit.photos.getOrNull(visit.scoring) ?: return HistoryPhotoState.NotKept
         if (!photo.kept) return HistoryPhotoState.NotKept
         if (!item.waiting && !history.connected()) return HistoryPhotoState.HubNotFound
-        val file = history.photoFile(item, photo) ?: return HistoryPhotoState.NotKept
+        val file =
+            history.photoFile(item, photo)
+                ?: return if (!item.waiting &&
+                    !history.connected()
+                ) {
+                    HistoryPhotoState.HubNotFound
+                } else {
+                    HistoryPhotoState.NotKept
+                }
         val (width, height) = withContext(Dispatchers.IO) { sizeOf(file) } ?: return HistoryPhotoState.NotKept
         val sx = width.toDouble() / photo.width
         val sy = height.toDouble() / photo.height

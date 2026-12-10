@@ -100,36 +100,14 @@ class RemoteHistory(
     ) = paging.withLock {
         mutablePages.update { it.copy(loading = true, failed = false) }
         val page = ask { remote.history(before) }
-        mutablePages.update { pages ->
-            when {
-                page == null -> pages.copy(loading = false, failed = true)
-                replace -> HistoryPages(page, loaded = true, ended = page.isEmpty())
-                else ->
-                    pages.copy(
-                        visits = pages.visits + page.filter { new -> pages.visits.none { it.visitId == new.visitId } },
-                        loading = false,
-                        ended = page.isEmpty(),
-                    )
-            }
-        }
+        mutablePages.update { it.with(page, replace) }
     }
 
     /** Whether the link is up, waiting a few seconds for it as a tap on the Visit screen does. */
     suspend fun connected(): Boolean =
         withTimeoutOrNull(CONNECT_WAIT_MILLIS) { remote.state.first { it == PlayerLinkState.CONNECTED } } != null
 
-    /**
-     * A page or a Photo, asked again while the link comes up: opening History or one of its Visits hands
-     * the link over from the screen before, and the first ask can meet the old connection closing.
-     */
-    private suspend fun <T> ask(request: suspend () -> T?): T? {
-        repeat(ASK_TRIES - 1) {
-            request()?.let { return it }
-            delay(RETRY_MILLIS)
-            if (!connected()) return null
-        }
-        return request()
-    }
+    private suspend fun <T> ask(request: suspend () -> T?): T? = askWhileLinked(::connected, request)
 
     suspend fun find(visitId: String): HistoryItem? =
         mutablePages.value.visits
@@ -177,7 +155,40 @@ class RemoteHistory(
 
     private companion object {
         const val CONNECT_WAIT_MILLIS = 10_000L
-        const val ASK_TRIES = 3
-        const val RETRY_MILLIS = 1_000L
     }
 }
+
+/** [page] read into these pages: null marks the ask failed, and a Visit already shown is not added twice. */
+internal fun HistoryPages.with(
+    page: List<HistoryVisit>?,
+    replace: Boolean,
+): HistoryPages =
+    when {
+        page == null -> copy(loading = false, failed = true)
+        replace -> HistoryPages(page, loaded = true, ended = page.isEmpty())
+        else ->
+            copy(
+                visits = visits + page.filter { new -> visits.none { it.visitId == new.visitId } },
+                loading = false,
+                ended = page.isEmpty(),
+            )
+    }
+
+/**
+ * A page or a Photo, asked again while the link comes up: opening History or one of its Visits hands
+ * the link over from the screen before, and the first ask can meet the old connection closing.
+ */
+internal suspend fun <T> askWhileLinked(
+    connected: suspend () -> Boolean,
+    request: suspend () -> T?,
+): T? {
+    repeat(ASK_TRIES - 1) {
+        request()?.let { return it }
+        delay(ASK_RETRY_MILLIS)
+        if (!connected()) return null
+    }
+    return request()
+}
+
+internal const val ASK_TRIES = 3
+internal const val ASK_RETRY_MILLIS = 1_000L
