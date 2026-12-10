@@ -419,7 +419,7 @@ Full screen, the camera role's shell without a preview, on the theme's dark surf
   state *selected* or *not selected*.
 - *Last Visit: 81, 21:14*: the only proof on that phone that it is working.
 - *Keep this phone on a charger.* (the camera screen's string) and **Stop being a hub**.
-- A *Settings* text button, the way to Settings' *Photos* row on a Hub; Back returns to the hub screen.
+- A *Settings* text button, the way to Settings' *Photos* row on a Hub; Back returns to the hub screen, undimmed.
 - It dims after 30 s without a touch to the window's lowest brightness, leaving the status line,
   which shifts each minute; the camera role's code, without its *after the first capture* exception,
   since there is nothing to aim, and paused while a pairing QR or a dialog is open. On the dimmed

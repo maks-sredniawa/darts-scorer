@@ -111,6 +111,8 @@ fun HubScreen(
     BackHandler { activity?.finish() }
     LifecycleStartEffect(viewModel) {
         viewModel.start()
+        // The dim clock keeps running while Settings is in front, and coming back is a touch.
+        viewModel.wake()
         onStopOrDispose { viewModel.stop() }
     }
     KeepScreenOn()
