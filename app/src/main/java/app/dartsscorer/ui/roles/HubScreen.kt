@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -145,45 +146,46 @@ fun HubScreen(
 
     val snackbar = remember { SnackbarHostState() }
     DarkAppTheme(dynamicColor = state.materialYou) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .onPreviewKeyEvent {
-                        viewModel.touched()
-                        false
-                    }.pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                if (event.type == PointerEventType.Press) viewModel.touched()
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .onPreviewKeyEvent {
+                            viewModel.touched()
+                            false
+                        }.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.type == PointerEventType.Press) viewModel.touched()
+                                }
                             }
-                        }
-                    },
-        ) {
-            if (state.dimmed) {
-                HubDimmed(state.remoteConnected, state.slot, dimmedFocus, viewModel::wake)
-            } else {
-                HubControls(
-                    state,
-                    viewModel,
-                    track,
-                    focus,
+                        },
+            ) {
+                if (state.dimmed) {
+                    HubDimmed(state.remoteConnected, state.slot, dimmedFocus, viewModel::wake)
+                } else {
+                    HubControls(
+                        state,
+                        viewModel,
+                        track,
+                        focus,
+                        snackbar,
+                        onAddCamera,
+                        onStop = {
+                            scope.launch {
+                                viewModel.stopBeingHub()
+                                onStop()
+                            }
+                        },
+                    )
+                }
+                SnackbarHost(
                     snackbar,
-                    onAddCamera,
-                    onStop = {
-                        scope.launch {
-                            viewModel.stopBeingHub()
-                            onStop()
-                        }
-                    },
+                    Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
                 )
             }
-            SnackbarHost(
-                snackbar,
-                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing),
-            )
         }
     }
 }
