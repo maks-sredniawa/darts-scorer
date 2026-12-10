@@ -92,7 +92,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 PhoneRole.HUB -> HubRole
                 else -> null
             }
-        if (screen != null && backStack.lastOrNull() != screen) backStack.add(screen)
+        if (screen != null && screen !in backStack) backStack.add(screen)
     }
     val cameraScreen = backStack.lastOrNull().let { it == CameraRole || it == HubRole }
 
