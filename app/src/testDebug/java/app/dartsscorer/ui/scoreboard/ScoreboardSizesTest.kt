@@ -62,6 +62,21 @@ class ScoreboardSizesTest {
         }
 
     @Test
+    fun `every unsure Dart's check line fits with the rows, which keep their full size beside one`() =
+        each { at, sizes ->
+            val budget = ScoreboardSizes.ROWS * sizes.row + sizes.note
+            for (darts in 1..ScoreboardSizes.ROWS) {
+                assertEquals(at, sizes.row, sizes.rowFor(darts, 1), EPSILON)
+                for (checks in 0..darts) {
+                    val row = sizes.rowFor(darts, checks)
+                    val used = darts * row + maxOf(checks, 1) * sizes.note
+                    assertTrue("$darts rows, $checks checks fit at $at", used <= budget + EPSILON)
+                    assertTrue("$darts rows, $checks checks readable at $at", row >= sizes.smallest - EPSILON)
+                }
+            }
+        }
+
+    @Test
     fun `the Board is square and fills the safe height on a 16 by 9 screen`() {
         val sizes = ScoreboardSizes.of(1920f, 1080f)
         assertEquals(sizes.board.width, sizes.board.height, EPSILON)

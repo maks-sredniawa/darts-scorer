@@ -167,6 +167,32 @@ fun bedShape(
     }
 }
 
+/**
+ * Where a badge drawn alone sits so its Bed's fill shows: off a treble, a double or the bull, which
+ * a badge at the centre would cover whole, into the wide single beside it; elsewhere [bedCentre].
+ * The badge is [halfWidthMm] by [halfHeightMm] about its centre.
+ */
+fun badgeSpot(
+    score: Score,
+    bedCentre: Point,
+    halfWidthMm: Double,
+    halfHeightMm: Double,
+): Point {
+    val radius = hypot(bedCentre.x, bedCentre.y)
+    val (x, y) = if (radius == 0.0) 0.0 to 1.0 else bedCentre.x / radius to bedCentre.y / radius
+    val reach = abs(x) * halfWidthMm + abs(y) * halfHeightMm + BADGE_CLEARANCE_MM
+    val at =
+        when (score.ring) {
+            Ring.TREBLE -> Board.OUTER_TREBLE.outerMm + reach
+            Ring.DOUBLE -> Board.INNER_DOUBLE.innerMm - reach
+            Ring.BULL -> Board.BULL_RING.outerMm + reach
+            else -> return bedCentre
+        }
+    return Point(x * at, y * at)
+}
+
+private const val BADGE_CLEARANCE_MM = 2.0
+
 fun segmentBed(
     number: Int,
     innerMm: Double,

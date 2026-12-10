@@ -190,7 +190,14 @@ private fun DrawScope.drawDarts(
             val others = dots.filter { it !== dart }.map { at(it.onBoard!!) }
             val rect =
                 if (dart.badgeOnly) {
-                    badgeOnClear(centre, badge, canvas, others, ringOuter)
+                    val spot =
+                        badgeSpot(
+                            dart.score,
+                            dart.onBoard!!,
+                            badge.width / 2.0 / scale,
+                            badge.height / 2.0 / scale,
+                        )
+                    badgeOnClear(at(spot), badge, canvas, others, ringOuter)
                 } else {
                     badgeBeside(centre, badge, ringOuter, canvas, BadgeObstacles(others, ringOuter, badges))
                 }

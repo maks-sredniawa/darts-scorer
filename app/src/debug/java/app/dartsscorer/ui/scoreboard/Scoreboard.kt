@@ -2,6 +2,7 @@ package app.dartsscorer.ui.scoreboard
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -44,6 +45,9 @@ object Scoreboard {
     private val feed = MutableStateFlow<ScoreboardState>(ScoreboardState.Ready)
     val state: StateFlow<ScoreboardState> = feed
 
+    /** Held here, not in the Presentation, so a recreated Activity's new Presentation keeps Rest or Sleep. */
+    private var idle: Pair<ScoreboardState, IdleClock>? = null
+
     /** The Visit screen's state as it changes, into the feed; [visit] holds back a ring while it is dragged. */
     fun follow(
         scope: CoroutineScope,
@@ -81,6 +85,15 @@ object Scoreboard {
         )
     }
 
+    private fun idleClockFor(
+        state: ScoreboardState,
+        now: Long,
+    ): IdleClock {
+        val clock = idle?.let { (before, clock) -> clock.after(before, state, now) } ?: IdleClock(now)
+        idle = state to clock
+        return clock
+    }
+
     private fun show(
         activity: ComponentActivity,
         screen: SecondScreen,
@@ -92,6 +105,7 @@ object Scoreboard {
         val presentation =
             ScoreboardPresentation(activity, display, screen) { keepScreenOn ->
                 val state by feed.collectAsStateWithLifecycle()
+                val clock = remember(state) { idleClockFor(state, SystemClock.elapsedRealtime()) }
                 val materialYou by app.preferences.materialYou.collectAsStateWithLifecycle(initialValue = false)
                 val seconds by remember { ScoreboardDebug.idleSeconds(activity) }
                     .collectAsStateWithLifecycle(initialValue = false)
@@ -100,6 +114,7 @@ object Scoreboard {
                 DarkAppTheme(dynamicColor = materialYou) {
                     ScoreboardScreen(
                         state,
+                        clock,
                         if (seconds) IdleTiming.Seconds else IdleTiming.Minutes,
                         safeArea,
                         keepScreenOn,
