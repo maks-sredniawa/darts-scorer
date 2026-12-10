@@ -34,12 +34,14 @@ data class FoundDart(
 
 /**
  * What one Photo gave: [toBoard] maps Photo pixels to Board millimetres, null when no Board was found;
- * [calibration] holds the inlier Calibration points by name, in Photo pixels.
+ * [calibration] holds the inlier Calibration points by name, in Photo pixels. [route] is set only by
+ * [PhotoReader.read], and stays null where another phone read the Photo.
  */
 data class Located(
     val toBoard: Homography?,
     val calibration: Map<String, Point> = emptyMap(),
     val darts: List<FoundDart> = emptyList(),
+    val route: ReadRoute? = null,
 ) {
     val found: Boolean get() = toBoard != null
 }
@@ -64,18 +66,18 @@ class PhotoReader(
         val size = model.inputSize
         val first = Warp.letterbox(photo.width, photo.height, size)
         val board = located(first, model.run(Warp.input(photo, first, size)))
-        val toBoard = board.toBoard ?: return Located(null)
+        val toBoard = board.toBoard ?: return Located(null, route = ReadRoute.Keypoint)
         if (darts == null || routeOf(toBoard) == ReadRoute.Keypoint) {
             val second = Warp.framing(toBoard.inverse(), size)
-            return located(second, model.run(Warp.input(photo, second, size)))
+            return located(second, model.run(Warp.input(photo, second, size))).copy(route = ReadRoute.Keypoint)
         }
         val framed = Warp.framing(toBoard.inverse(), darts.inputSize, Warp.WHOLE_DART_FILL)
         return withDarts(board, framed, darts.run(Warp.input(photo, framed, darts.inputSize)))
+            .copy(route = ReadRoute.WholeDart)
     }
 
-    /** Which model reads the Darts on a Board found with [toBoard]; with no Board, only the keypoint model ran. */
-    fun routeOf(toBoard: Homography?): ReadRoute {
-        if (toBoard == null || darts == null) return ReadRoute.Keypoint
+    private fun routeOf(toBoard: Homography): ReadRoute {
+        if (darts == null) return ReadRoute.Keypoint
         val wholeDarts =
             when (pass) {
                 SecondPass.Routed -> !Route.faceOn(toBoard)

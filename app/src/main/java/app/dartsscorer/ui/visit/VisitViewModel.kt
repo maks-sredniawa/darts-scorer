@@ -921,7 +921,7 @@ class VisitViewModel(
         darts: List<ShownDart>,
     ) = VisitOrigin(
         source = source,
-        route = reading.route,
+        route = reading.located.route,
         calibration = reading.located.calibration,
         read = darts.mapNotNull { it.read },
     )
