@@ -5,11 +5,17 @@ internal object FirstRun {
     /** The empty state shows the Photo advice in full below this count, and folds it into a button from it. */
     const val ADVICE_IN_FULL_UNTIL = 3
 
-    /** Results read with fewer Visits scored than this carry the check line: exactly this many do. */
+    /** Results read with fewer Visits scored than this carry the check line, unless they found no Dart. */
     const val CHECK_LINE_UNTIL = 5
 
     fun adviceInFull(visitsScored: Int): Boolean = visitsScored < ADVICE_IN_FULL_UNTIL
 
-    /** [scoredBefore] is the count when the reading started, never the live one, which this Visit moves. */
-    fun checkLine(scoredBefore: Int): Boolean = scoredBefore < CHECK_LINE_UNTIL
+    /**
+     * [scoredBefore] is the count when the reading started, never the live one, which this Visit moves.
+     * [darts] are the ones read: a *No Darts found* result counts toward the five but shows no line.
+     */
+    fun checkLine(
+        scoredBefore: Int,
+        darts: List<ShownDart>,
+    ): Boolean = scoredBefore < CHECK_LINE_UNTIL && !darts.all { it.filled }
 }
