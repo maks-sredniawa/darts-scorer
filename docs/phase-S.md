@@ -59,7 +59,7 @@ filled in with the owner's answer and date.
 | **D2** | **What the player chooses each time** | (a) per Photo only: *Send* on the Visit on screen; (b) per Photo, plus, on a Remote whose Hub keeps a history (phase H's C), a multi-select of the history's Photos sent in one go; (c) an evening switch: every Visit confirmed in the next six hours is sent without a further tap | **(b)**. Each Photo is still picked by the player, so `index.md`'s *"it will ask before each photo"* stays true, and the evening is covered by the history rather than by a switch. (c) is the automatic sending `PLAN.md`'s *Not in this plan* rules out ("without the player choosing to, photo by photo"). Until phase H's C ships, (b) is (a). **Its real price on a Remote** (§0): `VISIT` gains the Calibration points, the model file hashes and the route, `READ` and the `photo` table gain whether a handheld Photo was taken or picked, so the Remote link moves to version 3 under ADR-0010 decision 6's rule and the Hub's database to schema version 2 with a tested migration under ADR-0001's rules. The `VISIT` half is owed by (a) on a Remote too; the `photo` column is (b)'s alone. The narrower (b), Mounted camera Photos only from the history, would drop the column and the migration but not the version 3 | |
 | **D3** | **Which Photos can be sent** | (a) only Photos taken in the app: *Take a Photo* and a Mounted camera; (b) also Photos picked from the phone's gallery | **(a)**. A picked Photo may be anyone's: downloaded from the web, someone else's picture, or a DeepDarts, dartscribe or Roboflow image, which would put a public set's Photo into training under a second licence, or a DeepDarts test Photo into training. A Photo the app took in the last few minutes is the player's own. A Visit entered by hand (no Board found) can still be sent: those are the failures the model most needs | |
 | **D4** | **The licence the player grants** | (a) **a grant to the developer**: non-exclusive, worldwide, royalty-free, to keep, label and use the Photo and its labels to train and test the app's models, and to distribute models trained with it under any licence, CC BY-SA 4.0 included, commercially included; the Photo itself never published; (b) the Photo under CC BY-SA 4.0 (or CC BY 4.0) to everyone; (c) CC0 | **(a)**. The model file is already CC BY-SA 4.0 (ADR-0008, 2026-12-08), so the grant must allow redistribution of a model under share-alike terms, by anyone, for any purpose, with no attribution owed to each player and no non-commercial clause (an NC term would contradict the model's licence). (b) and (c) would let the developer, or anyone, publish Photos of players' homes, which nobody needs and the consent screen would have to warn about. The grant ends for **future** training when the player deletes (D6); a model already released keeps what it learnt, and the consent says so | |
-| **D5** | **How long a sent Photo is kept** | until the player deletes it; a fixed term (2 or 5 years); until the model no longer needs it | **Until the player deletes it, and at most five years from upload**; a Photo found unrelated in review (§7) is deleted at review. GDPR's storage limitation wants a term a player can read; five years covers several model generations; a term ends what nobody will ever delete by hand | |
+| **D5** | **How long a sent Photo is kept** | until the player deletes it; a fixed term (2 or 5 years); until the model no longer needs it | **Until the player deletes it, and at most five years from upload**. *Until the player deletes it* means gone from the bucket at the `204`, or, for a Photo whose `DELETE` raced its own upload, at the next tombstone sync, at most a week later (§5, §9); a Photo found unrelated in review (§7) is deleted at review. GDPR's storage limitation wants a term a player can read; five years covers several model generations; a term ends what nobody will ever delete by hand | |
 | **D6** | **How a player has it deleted** | (a) in the app: the *Help train the model* screen's *Photos you sent*, each row with *Delete*, and *Delete all Photos you sent*, through a delete token kept on the phone; and by mail with the Photo's code; (b) by mail only | **(a)**. No account means the phone must hold the proof: a 256-bit token per upload, of which the Worker keeps only the hash. The list lives in DataStore, so Android's backup carries it to the player's next phone (ADR-0005's amendment; the tokens are the player's own, not a Photo). By mail, the code shown on each row is enough to find it; without the code, a Photo cannot be told from another player's, and the policy says so. **One row's *Delete* takes one tap and can be undone; *Delete all* takes one confirmation** (§3). A delete is final once sent (§2: *Send for training* never returns for that Visit), so a mis-tap must be reversible (WCAG 3.3.4): the tap turns the row, or the result's slot (D16), into *Deleted · Undo*, and the `DELETE` is sent only when the player leaves that screen or the next Visit starts, **never on a timer** (2.2.1), so the Undo stays as long as the player is looking at it. *Undo* restores the row as it was. A mistaken *Delete all* would lose a whole list's codes at once, so it is confirmed instead and sent at once | |
 | **D7** | **Labelling a sent Photo with Fable through Anthropic's API** | (a) yes, named in the policy as a service that processes the Photo for the developer; (b) never: the owner's own review and tools on the owner's computer only | **(b)** for 1.0. Sent Photos will be few while the testers are about a dozen, and the owner already reviews every training Photo by hand (ADR-0008, 2026-12-08); the corrected Score and Darts are the start, not a blank. (a) adds a second company to the policy for a gain the volume does not need yet; it can be added later, with the policy changed first and the consent version bumped (§3) | |
 | **D8** | **Age** | no check; 16 or over (Poland's age of digital consent under GDPR Art. 8); 18 or over | **18 or over, ticked on the consent screen**, matching *Target audience* (`play-app-content.md`: 18 and over), so the audience answer stays and the Families policy stays out. A tick is not verification; the policy says sent Photos from a minor are deleted when the developer learns of one | |
@@ -204,7 +204,8 @@ from the bucket at once and from `DARTS_DATA` at the next pull?**
   Visit screen that runs the real `share/` client against the staging URL; `src/release/` holds its
   no-op. No consent screen yet: the debug build is the owner's.
 - **`darts-ml pull-shared --staging`**: downloads new objects and the per-id deletion records
-  (`deleted/{id}`, §5) through R2's S3 API with a read-only token kept outside the repo (as `DARTS_DATA` is), into
+  (`deleted/{id}`, §5) through R2's S3 API with a token kept outside the repo (as `DARTS_DATA` is),
+  read and write, since the tombstone sync deletes what a raced `DELETE` left (§9), into
   `$DARTS_DATA/shared-staging/`.
 - **`curl`** for the refusals, and `exiftool` for the metadata.
 
@@ -338,7 +339,10 @@ A `ModalBottomSheet`, as `KeypadSheet` is, with no *don't ask again*:
   becomes **sending** before the request goes, and from then on *Undo* is not offered, since the
   `DELETE` may already have landed: the row reads *Deleting…*. On `204` the receipt is removed; on a
   failure it stays, marked *not deleted*, and its row reads *Not deleted. Check your connection and
-  try again.* with *Try again*, which sends at once. A `204` that arrives while *Photos you sent* is
+  try again.* with *Try again*, which sends at once. A refusal for rate or capacity, carrying the
+  Worker's `delete-rate` or `delete-full` (§5, met only by an unconfirmed receipt's delete), is not
+  the connection's fault, so its row reads *Not deleted yet. Too many deletes right now. Try again
+  later.* instead, with the same *Try again*. A `204` that arrives while *Photos you sent* is
   on screen, after *Try again* or after the player came back mid-request, removes the receipt but not
   yet the row: it reads *Deleted* until the player leaves the screen, the same rule as a first
   delete. A `201` that arrives late, for an upload whose receipt a delete has already removed, writes
@@ -388,8 +392,9 @@ One screen in place of a switch screen and a separate list:
   goes when the player leaves the screen, and the row leaves the list on the endpoint's `204`, or,
   if that `204` arrives while the screen is shown, once the player leaves it (§3, *The states*);
 - **Delete all Photos you sent**, with one confirmation: *Delete all Photos you sent? / They are
-  deleted from the developer's storage. A model already released keeps what it learnt from them. /
-  Cancel / Delete all*, sent at once, pending deletes and unconfirmed receipts included; it reads
+  deleted from the developer's storage within a week. A model already released keeps what it learnt
+  from them. / Cancel / Delete all* (a Photo that had arrived goes at once; *within a week* covers
+  one whose delete raced its own upload, §5), sent at once, pending deletes and unconfirmed receipts included; it reads
   *Deleting…* while it runs; a partial failure reads *{n} Photos were not deleted. Check your connection
   and try again.*;
 - the footer *Photos are deleted after five years. Without this phone, write to
@@ -535,7 +540,8 @@ later.* (the endpoint's kill switch and global cap, §7) · *Too many Photos sen
 for now. Try again later.* (its `429`) · *The last Photo was not sent.* · *Not confirmed as sent* · *Only Photos taken in the app
 can be sent.* · *Send Photos for training* · *Send is under the Darts of a Visit, for a Photo taken
 in the app.* · *Read the terms again* · *Photos you sent* · *No Photos sent* · *Code {code}* · *Copy
-code* · *Deleting…* · *Not deleted. Check your connection and try again.* · *Delete all Photos you
+code* · *Deleting…* · *Not deleted. Check your connection and try again.* · *Not deleted yet. Too
+many deletes right now. Try again later.* (a delete's `delete-rate` or `delete-full`) · *Delete all Photos you
 sent* · the *Delete all* and *Sending is off* dialogs above · *{n} Photos were not deleted. Check
 your connection and try again.* · the footer above · the four row subtitles · *Select* · *Send
 {count} Photos for training* and *{count} Photos selected* (plurals) · *Up to 10 Photos at a time.*
@@ -590,9 +596,11 @@ your connection and try again.* · the footer above · the four row subtitles ·
   reads, the labels and the tombstone) does not count against the per-IP limit. Only a new id goes on to the kill switch, §7's
   limits and the writes: `photos/{id}.jpg` and `labels/{id}.json` (the labels with `deleteHash`),
   then a second look for a tombstone, deleting its own two objects if a `DELETE` wrote one
-  meanwhile, then `201` with the id. A `DELETE` that lands after that second look leaves the two
-  objects in the bucket until expiry (§5, *Retention*), but its tombstone keeps them out of every
-  pull and training run (§9). Nothing else is stored: no IP, no user agent, no headers.
+  meanwhile, then `201` with the id. A `DELETE` that read no labels before this upload wrote them,
+  but wrote its tombstone after the second look, leaves the two objects in the bucket after its
+  `204`. Its tombstone keeps them out of every pull and training run, and the next tombstone sync
+  deletes them (§9), so **an object outlives its `204` by at most one sync interval, a week**.
+  Nothing else is stored: no IP, no user agent, no headers.
   Workers' own logs stay off. A refusal (`4xx`, or the `503` of §7) is always answered before
   anything is written.
 - **The refusal header**: every refusal the Worker makes carries `Darts-Share-Refusal` with one
@@ -614,7 +622,8 @@ your connection and try again.* · the footer above · the four row subtitles ·
   limit, 100 an hour, answered `429` with `delete-rate`, and a global one, 5,000 a day, answered
   `503` with `delete-full`, so R10 can tell them from the upload limits. A delete of a stored id
   counts against neither, so a player's own Photos stay deletable whatever a flood does; only an
-  unconfirmed receipt's delete can wait a day, and its row says *Not deleted*. The Worker keeps no undo state: the
+  unconfirmed receipt's delete can wait a day, and its row says so in its own line, not the
+  connection's (§3, *The states*). The Worker keeps no undo state: the
   app holds a row's `DELETE` until the player has left the screen (D6), so every `DELETE` that
   arrives is meant.
 - **A deletion request by mail** (D6) is done by the owner with `darts-ml shared delete --code
@@ -640,9 +649,15 @@ Cloudflare's prices as listed on 2026-12-10 (R2 and Workers pricing pages; re-re
   ms (B's verdict 2), and R2's need for a payment method on the account to enable it at all, even
   inside the free tier, which B confirms when the bucket is created. Cloudflare has no hard spending
   cap; a billing notification at 1 USD is set in B. The worst case is bounded by the two global
-  caps: 1,000 uploads a day (two Class A each) and 5,000 unknown-id tombstones a day (one Class A
-  each, §5) come to 7,000 writes a day, about 217,000 a month, under the free million, with every
-  check's reads far under the free ten million.
+  caps and what they let in: 1,000 uploads a day (two Class A each), 5,000 unknown-id tombstones a
+  day (one Class A each, §5), and the deletes of those 1,000 stored ids, which no limit counts (three
+  Class A each), come to about 10,000 writes a day, about 310,000 a month, under the free million.
+- **The real request ceiling** is Workers Free's 100,000 a day, not the caps: a repeated `POST` of a
+  stored id is answered before every limit (§5), so a flood of them is bounded only there. Each
+  costs two Class B reads and no write, so even 100,000 a day is about 6 million reads a month,
+  under the free ten million. Past the ceiling Cloudflare itself refuses every request until the
+  day resets, sends and deletes alike, without the Worker's refusal header, so the app reads the
+  connection line and keeps the receipt unconfirmed (§3).
 - **The owner's time** is the real cost: reviewing and labelling Sent Photos (§9). That is the reason
   D7 is (b) only while volumes are small.
 
@@ -675,7 +690,8 @@ written:
   log.
 - **Kill switch**: a Worker variable that makes every `POST` of a new id answer `503`, flipped
   from the dashboard without a deploy, and kept by the next deploy through `keep_vars` (§5; R3
-  reads it). An id already stored still gets its `201` (§5), and deletes of a stored id always work.
+  reads it). It touches no `DELETE`: an id already stored still gets its `201` (§5), a delete of a
+  stored id always works, and an unknown id's delete follows its own limits (§5), not the switch.
 - **Quarantine by default**: nothing in the bucket is served anywhere. A Sent Photo is seen only by
   the owner, on the owner's computer, after `pull-shared`.
 - **Review before training**: `darts-ml shared review` shows each new Sent Photo beside its labels;
@@ -731,7 +747,8 @@ written:
 - *Is all of the user data collected by your app encrypted in transit?* **Yes** (HTTPS, and the
   links' TLS).
 - *Do you provide a way for users to request that their data is deleted?* **Yes** (in the app, and by
-  mail).
+  mail). A deleted Photo leaves the bucket at the `204`, or within a week when its delete raced its
+  own upload (§5, §9), the same bound as D5 and *Delete all*'s copy.
 - **Photos and videos → Photos**: collected; not shared (Cloudflare is a service provider, which
   Play's definition of *shared* excepts); optional; purpose App functionality (D10).
 - **App activity → Other user-generated content**: the corrected Darts and Score, the same answers.
@@ -781,7 +798,12 @@ the Worker) and *On-device storage only … No backend* becomes *no backend exce
   `.json` (the day read from the labels), and before anything else lists `deleted/` and applies every
   tombstone: a deleted id's files are removed from
   `shared/`, from any label or manifest that names it, and its id is added to
-  `$DARTS_DATA/shared/deleted.txt`. A Sent Photo is a new source, `shared`, beside `phone-captures`,
+  `$DARTS_DATA/shared/deleted.txt`. The same sync deletes `photos/{id}.jpg` and `labels/{id}.json`
+  from the bucket for any tombstoned id that still has them (a `DELETE` that raced its upload, §5),
+  with the owner's write token as `shared delete` uses, found by comparing the `labels/` listing
+  with `deleted/`, so no request is made per tombstone. While sending is on, the owner pulls at
+  least once a week; that week is the **sync interval**, the longest an object outlives its `204`
+  (D5). A Sent Photo is a new source, `shared`, beside `phone-captures`,
   `dartscribe`, the Roboflow sets and DeepDarts.
 - **Training refuses a Sent Photo that is unreviewed, `unrelated`, or tombstoned**, and every step
   that reads the training manifest runs the tombstone sync first, refusing to start if it cannot
@@ -825,11 +847,11 @@ its test here.
 | `ShareGateTest` | `maySend` is true only with the current consent version, the 18+ tick, a Photo taken in the app, a Score shown and a tap token for this Photo; false for a picked Photo, a *NoBoard* Visit with no Score entered (D18), an older consent, consent withdrawn | a Photo sent without consent, or one the player did not pick |
 | `SharePayloadTest` | the labels carry exactly §2's fields, no others (an allowlist, not a denylist); the photo bytes have no APP1 segment, read from a Photo that had GPS EXIF before `MediaFiles` | a field or metadata leaving that the policy does not name |
 | `ShareEndpointTest` | the one URL is `https` on ADR-0011's host; the client refuses another | a second destination appearing |
-| `ShareReceiptsTest` | *Photos you sent* survives a write and a read of the DataStore key; the receipt is written unconfirmed before the request, becomes sent only on a `201`, stays unconfirmed on a timeout, a lost answer, or any status without the Worker's refusal header (a bare `503` or `429` included), and is removed on a refusal carrying the header only when it answers the first attempt, kept unconfirmed when it answers a later one; an unconfirmed receipt is never counted or shown as sent; *Try again* reuses its id and token; a row's *Delete* only marks the receipt pending, *Undo* clears the mark, and the `DELETE` is sent on leaving the screen or the next Visit, never by a timer; the mark becomes *sending* before the request, after which *Undo* is not offered; a receipt left pending or sending by a dead process has its `DELETE` sent at the next app start; a `204` while the screen is shown keeps the row, reading *Deleted*, until the player leaves; a late `201` for a removed receipt does not restore it; the entry is removed only on the endpoint's `204`; *Restore default settings* leaves the receipts and the consent alone | a player losing the way to delete, a mis-tap deleting for good, an *Undo* for a Photo already deleted, or an unconfirmed Photo counted as sent |
+| `ShareReceiptsTest` | *Photos you sent* survives a write and a read of the DataStore key; the receipt is written unconfirmed before the request, becomes sent only on a `201`, stays unconfirmed on a timeout, a lost answer, or any status without the Worker's refusal header (a bare `503` or `429` included), and is removed on a refusal carrying the header only when it answers the first attempt, kept unconfirmed when it answers a later one; an unconfirmed receipt is never counted or shown as sent; *Try again* reuses its id and token; a row's *Delete* only marks the receipt pending, *Undo* clears the mark, and the `DELETE` is sent on leaving the screen or the next Visit, never by a timer; the mark becomes *sending* before the request, after which *Undo* is not offered; a receipt left pending or sending by a dead process has its `DELETE` sent at the next app start; a `204` while the screen is shown keeps the row, reading *Deleted*, until the player leaves; a late `201` for a removed receipt does not restore it; the entry is removed only on the endpoint's `204`; a `DELETE` refused with `delete-rate` or `delete-full` reads the *Too many deletes* line, not the connection line; *Restore default settings* leaves the receipts and the consent alone | a player losing the way to delete, a mis-tap deleting for good, an *Undo* for a Photo already deleted, or an unconfirmed Photo counted as sent |
 | `isLocalPeer`'s test (phase G) | unchanged | the link reaching a non-local peer |
 | `BackupRulesTest` (phase 0) | unchanged: the receipts are a DataStore key, so already inside the include; no photo directory is | a Sent Photo's copy in the backup |
 | `share/` (Worker), `node --test` | §7's refusals: size, a PNG, an APP1 segment, an unknown field, a bad schema; objects keyed by id; the delete's hash check; the tombstone written as its own object, and two deletes in flight at once leaving both tombstones; a repeated `POST` with the same id and hash answering `201` without a second write, and doing so with the kill switch on, the global cap reached and the IP over its hour, without counting against that hour; `409` for another hash or a tombstoned id; a `DELETE` of an unknown id writing a tombstone, so that id's later `POST` answers `409`, and its 101st in an hour from one IP answering `429` with `delete-rate`, and the 5,001st in a day `503` with `delete-full`, while a stored id's `DELETE` is refused by neither; a `POST` whose tombstone appears during its writes leaving no object; every refusal carrying `Darts-Share-Refusal` and its JSON body, and writing one Analytics Engine point with its word and day and nothing else; the 21st upload from one IP in an hour answering `429`; the kill switch answering `503` to a new id's `POST` and not to `DELETE`; no object written by any refusal; nothing stored beyond the two objects | junk accepted, a delete by someone without the token, or a deletion lost on its way to `DARTS_DATA` |
-| `ml/` `test_shared.py` | a tombstoned id leaves every manifest; an unreviewed Sent Photo is refused by training; a pHash match to `phone-captures` is dropped; near-duplicates (pHash, or the same Calibration points) and a batch form one cluster, and a cluster never straddles the split, including one that grows at a later pull | a deleted Photo trained on, or the fence opened |
+| `ml/` `test_shared.py` | a tombstoned id leaves every manifest; a tombstoned id whose `photos/` and `labels/` objects are still in the bucket has both deleted by the sync, and one already gone costs no request; an unreviewed Sent Photo is refused by training; a pHash match to `phone-captures` is dropped; near-duplicates (pHash, or the same Calibration points) and a batch form one cluster, and a cluster never straddles the split, including one that grows at a later pull | a deleted Photo trained on, or the fence opened |
 
 ## Documents this phase amends
 
@@ -862,6 +884,10 @@ its test here.
   inside the EU or not. The Worker stores none and Workers logs stay off, and the policy says
   Cloudflare processes the request and on what transfer basis (§8); avoiding it would mean the owner
   running a server, which is worse on every other count.
+- **A delete that races its own upload is finished by the sync, not the Worker**: the two objects
+  stay in the private bucket, out of every pull and training run, for up to a week after the `204`
+  (§5, §9). Closing it in the Worker would need the delete to look for the upload's objects after
+  writing its tombstone; a week inside a bucket nobody reads is accepted instead.
 - **A lost phone without Android's backup loses its delete tokens**, and a mail without the code
   cannot be matched to a Photo. The five-year limit (D5) is the backstop.
 - **The 18+ tick and *only the board* are the player's word.** The review (§7) is the check that
