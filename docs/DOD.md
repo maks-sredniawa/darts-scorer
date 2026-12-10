@@ -250,11 +250,13 @@ production-access application (D10).
       points.
 - [ ] **The gate (A):** 15 Visits photographed by hand from the four positions, R1's verdict written
       in before D's copy.
-- [ ] **B:** the Photo advice and its fold, *How to take the Photo* and its sheet, the check line on
+- [x] **B:** the Photo advice and its fold, *How to take the Photo* and its sheet, the check line on
       the first five scored results (none on *No Darts found*), *No Board found*'s steel-tip line and button, the translator
       brief's §1, §2 and §5 rows, `onboarding_done` deleted, the `visit-how-to` scene, the
       short-window layout (D14 (a)), in English and Polish. The sheet's *More phones* line once
-      phase H's B has renamed the section.
+      phase H's B has renamed the section. Built 2026-12-10, *More phones* line included;
+      read on `pixel-api36` at 1.0 and 2.0, portrait and landscape, English and Polish, before the
+      short-window split moved from 3:2 to D14's 2:3.
 - [ ] **C:** the Sample Photo, its `CONTEXT.md` term, `SamplePhotoTest` and the `visit-sample` scene
       (D5 (b)); the store's scored-Visit screenshot from it.
 - [ ] **D:** R1's verdict in the copy: the position line, or none, and the check line made
