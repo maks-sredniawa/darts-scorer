@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.6.1](https://github.com/maks-sredniawa/darts-scorer/compare/v0.6.0...v0.6.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ml:** refuse a training-days list that fences nothing, and amend ADR-0008 for the fence ([7b583e2](https://github.com/maks-sredniawa/darts-scorer/commit/7b583e2d65e2983f6f9634904852bbbf4f228dc5))
+* read Photos taken straight on with the keypoint pass again, angled ones with the whole-dart model ([8e921b2](https://github.com/maks-sredniawa/darts-scorer/commit/8e921b2716a52e109d87c6b55749c81a87138b4a))
+* start every debug install on the routed second pass, dropping a pass chosen before the route ([575e020](https://github.com/maks-sredniawa/darts-scorer/commit/575e020350806f4b6355c6baffb7a8266db58711))
+
 ## [0.6.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 
