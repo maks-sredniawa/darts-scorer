@@ -818,7 +818,8 @@ private fun Density.markers(
             val badge =
                 when {
                     mark.held -> badgeBeside(mark.at, mark.outer, ringOuter, canvas)
-                    mark.dart.badgeAlone -> badgeOnClear(mark.at, mark.outer, canvas, others, ringOuter)
+                    mark.dart.badgeAlone ->
+                        badgeOnClear(mark.at, mark.outer, canvas, BadgeObstacles(others, ringOuter, placed))
                     else ->
                         badgeBeside(
                             mark.at,

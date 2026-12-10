@@ -65,27 +65,46 @@ private fun Rect.touchesCircle(
 }
 
 /**
- * A badge drawn alone, centred on [centre] but moved the shortest straight distance off the first
- * of [rings] it would cover, so a keypad correction into a bed that holds a measured Dart does not
- * hide that Dart's tip.
+ * A badge drawn alone, centred on [centre] but moved the shortest straight distance clear of the
+ * [obstacles] it would cover, so a keypad correction into a bed that holds a measured Dart does not
+ * hide that Dart's tip, and two badges alone in one bed do not stack.
  */
 internal fun badgeOnClear(
     centre: Offset,
     badge: Size,
     canvas: Size,
-    rings: List<Offset>,
-    ringRadius: Float,
+    obstacles: BadgeObstacles,
 ): Rect {
     val placed = badgeOn(centre, badge, canvas)
-    val ring = rings.firstOrNull { placed.touchesCircle(it, ringRadius) } ?: return placed
-    val shifts =
-        listOf(
-            Offset(ring.x + ringRadius - placed.left, 0f),
-            Offset(ring.x - ringRadius - placed.right, 0f),
-            Offset(0f, ring.y + ringRadius - placed.top),
-            Offset(0f, ring.y - ringRadius - placed.bottom),
-        )
-    return badgeOn(placed.center + shifts.minBy { it.getDistance() }, badge, canvas)
+    if (!obstacles.hit(placed)) return placed
+    val moved =
+        obstacles
+            .shiftsOff(placed)
+            .sortedBy { it.getDistance() }
+            .map { badgeOn(placed.center + it, badge, canvas) }
+    return moved.firstOrNull { !obstacles.hit(it) } ?: moved.first()
+}
+
+private fun BadgeObstacles.shiftsOff(rect: Rect): List<Offset> {
+    val offRings =
+        rings.filter { rect.touchesCircle(it, ringRadius) }.flatMap {
+            listOf(
+                Offset(it.x + ringRadius - rect.left, 0f),
+                Offset(it.x - ringRadius - rect.right, 0f),
+                Offset(0f, it.y + ringRadius - rect.top),
+                Offset(0f, it.y - ringRadius - rect.bottom),
+            )
+        }
+    val offBadges =
+        badges.filter { it.overlaps(rect) }.flatMap {
+            listOf(
+                Offset(it.right - rect.left, 0f),
+                Offset(it.left - rect.right, 0f),
+                Offset(0f, it.bottom - rect.top),
+                Offset(0f, it.top - rect.bottom),
+            )
+        }
+    return offRings + offBadges
 }
 
 internal fun badgeOn(
