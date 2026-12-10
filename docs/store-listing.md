@@ -310,14 +310,14 @@ Nowość w Ustawieniach: Baza i pilot. Zostaw drugi telefon przy tarczy jako baz
 Phase 3's checkpoint B: the Photo advice on the empty state and its sheet, the line under the first
 five scored results saying to check each Dart, and *No Board found*'s steel-tip line.
 
-**English** — 326/500:
+**English** — 390/500:
 
 ```
-For your first visits, the app now shows how to take the photo: the whole board in the frame, even light, the darts left in. Under your first scores it reminds you to check each dart against the photo, since the app still gets some wrong. The advice stays one tap away under How to take the Photo, also when no board is found.
+For your first visits, the app now shows how to take the photo: the whole board in the frame, even light, the darts left in. Under your first scores it reminds you to check each dart against the photo, since the app still gets some wrong. The advice stays one tap away under How to take the Photo, also when no board is found. Before your first visit, you can try the app on a sample photo.
 ```
 
-**Polish** — 351/500:
+**Polish** — 431/500:
 
 ```
-Przy pierwszych podejściach aplikacja pokazuje teraz, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki zostawione w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić na zdjęciu każdą rzutkę, bo aplikacja wciąż myli się przy niektórych. Porady są zawsze o jedno stuknięcie, pod Jak zrobić zdjęcie, także gdy nie znaleziono tarczy.
+Przy pierwszych podejściach aplikacja pokazuje teraz, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki zostawione w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić na zdjęciu każdą rzutkę, bo aplikacja wciąż myli się przy niektórych. Porady są zawsze o jedno stuknięcie, pod Jak zrobić zdjęcie, także gdy nie znaleziono tarczy. Przed pierwszym podejściem możesz wypróbować aplikację na przykładowym zdjęciu.
 ```
