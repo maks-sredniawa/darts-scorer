@@ -115,6 +115,10 @@ photographed face-on (`phase-W.md` R4).
 - [x] **Readings (C):** real Visits on the owner's Board with the release-shaped build (R3). Read
       2026-12-09 on 45 Mounted camera Visits: 10/45 exactly right, 85/135 Darts right; 40 Darts never
       found (`phase-W.md` R3).
+- [x] **Face-on Photos go to the keypoint pass (0.6.1):** each Photo routed by its first-pass
+      Board's axis ratio, face-on from 0.95, chosen outside the test set (`phase-W.md` §5, R5). The
+      fenced 36 read once 4/36 and 47/108 (R6); parity PASS on 200 Photos, 50 of them routed to the
+      keypoint pass (R7, on the emulator).
 
 ## Phase G — the Mounted camera
 

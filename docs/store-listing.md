@@ -263,20 +263,21 @@ The mounted camera now focuses and sets its exposure on the board inside the rin
 Aparat przy tarczy ustawia teraz ostrość i ekspozycję na tarczy w okręgu i ma nowy przełącznik Lampa błyskowa przy każdym zdjęciu: oświetla tarczę podczas robienia zdjęcia, co pomaga, gdy rzutki są ciemne, a w pokoju jest słabe światło. Przełącznik jest na ekranie aparatu w telefonie na statywie, jeśli ten telefon ma lampę błyskową.
 ```
 
-### 0.6.1 — work behind the scenes
+### 0.6.1 — Photos taken straight on read better again
 
-0.6.1 carries the Hub and Remote's link code, started only in debug builds, and the camera link stays
-at version 1, so nothing a player sees changes; the rest is the fence fix in `ml/`. Closed testers
-already saw 0.6.0's note, so this one says only that.
+Each Photo's second pass is chosen by how face-on its Board is (`phase-W.md` §5): the keypoint pass
+reads Photos taken straight on, which the whole-dart model shipped from 0.4.0 cannot (R4). The Hub
+and Remote's link code also in 0.6.1 runs only in debug builds. Closed testers already saw 0.6.0's
+note, so this one says only what is new.
 
-**English** — 73/500:
-
-```
-Work behind the scenes for a coming feature. Nothing changes for you yet.
-```
-
-**Polish** — 70/500:
+**English** — 191/500:
 
 ```
-Prace w tle nad nową funkcją. Na razie nic się dla ciebie nie zmienia.
+Photos of the board taken straight on, from in front of it, are read better again: since version 0.4.0 the app missed many of the darts in them. Photos taken from the side are read as before.
+```
+
+**Polish** — 192/500:
+
+```
+Zdjęcia tarczy zrobione na wprost, sprzed niej, są znów odczytywane lepiej: od wersji 0.4.0 aplikacja nie znajdowała na nich wielu rzutek. Zdjęcia zrobione z boku są odczytywane tak jak dotąd.
 ```

@@ -185,13 +185,17 @@ None of the whole-dart half exists yet; A builds it, beside phase 1's tooling, w
   Board shows no Board, as today. The second keypoint pass is not run.
 - The Visit screen, the correction keypad and the Score are untouched: they receive Entry points
   in Board mm as before.
+- **2026-12-10, from 0.6.1:** `PhotoReader` runs the whole-dart pass only on a Board not seen
+  face-on; a face-on Board gets the shipped keypoint second pass, as before 0.4.0 (§5). Only the
+  chosen pass runs.
 
 ## 3. The debug switch
 
 `app/src/debug/` gets a Settings row, *Second pass: whole Darts / points (shipped)*, defaulting to
 points (shipped) in A, where it is the only way the whole-dart pass runs, and to whole Darts from B. The release build has no such row (the seam's release half is a constant), so
 no string reaches the translation gate. It exists for the owner to read the same Photo both ways
-while the new model is young.
+while the new model is young. From 0.6.1 it has a third choice, *By angle*, its default and the
+release build's constant: §5's route. *Whole Darts* and *Points (shipped)* still force either pass.
 
 ## 4. What the build that ships it owes (ADR-0008, 2026-12-08)
 
@@ -209,6 +213,28 @@ without its attribution.
 - **The model file's record** (`darts-whole.json`, beside it, as `darts.json` is): run, weights
   sha256, size, operations, as `darts-ml export` writes it.
 
+## 5. The route: a face-on Board goes to the keypoint pass (2026-12-10)
+
+R4 found that the whole-dart model cannot see a Dart photographed face-on, where the keypoint pass
+reads well, and that on angled Photos it is the other way round. The owner chose on 2026-12-10 to
+route each Photo by how face-on its Board is, until one model reads both views (ADR-0008, *Read —
+2026-12-10*).
+
+- **The measure, the axis ratio:** the first pass's homography projects the r = 170 mm ring, 72
+  points, into the Photo; the ratio is the minor over the major axis of those points' spread, 1.0
+  face-on and about the cosine of the tilt otherwise. `ml/`'s `route.axis_ratio` and
+  `scoring/Route.axisRatio`, held to the same value on one matrix by `test_route.py` and `RouteTest`.
+- **The route:** a ratio of 0.95 or more (about 18° off square) takes the keypoint second pass, the
+  pre-0.4.0 path: the Board found again and Entry points on the 0.8 crop, kept at 0.25. Anything
+  less takes the whole-dart pass on the first pass's Board (§2). No first-pass Board, no Board, as
+  before. The cut-off was chosen outside the test set (R5).
+- **Not the fallback ruled out above:** the pass is chosen from the Board before either runs, never
+  from what the whole-dart pass found, and only one runs.
+- **Parity:** `phone-parity --whole-dart` reads the routed pipeline, on manifest val Photos and 30
+  DeepDarts val Photos (`--face-on`), so both sides of the route are read; the cut-off travels in
+  `expected.json` and the phone fails a run whose cut-off is not its own (R7).
+- **`evaluate-marked --whole-dart`** prints the routed reading after the other three (R6).
+
 ## Tests
 
 - `DartDecodeTest` (JVM): the fixtures' `dart` heads decode to Python's finds exactly (count; Entry
@@ -220,6 +246,10 @@ without its attribution.
   no first-pass Board yields no Board; at most three Entry points, none beyond 1.8 radii, in Board mm
   through the first pass's homography.
 - `PhoneParityTest` (instrumented, §1): skipped without the pushed files, so CI stays green, as today.
+- `RouteTest` (JVM) and `test_route.py`: a square-on Board reads 1.0, a camera 40° to the side reads
+  the same ratio in both languages to 1e-12, and the cut-off itself is face-on. `PhotoReaderTest`: a
+  face-on Board runs the keypoint model twice and the whole-dart model never, an angled one the
+  reverse, and the switch forces either.
 
 ## Documents this phase amends
 
@@ -242,7 +272,12 @@ without its attribution.
 - **Restated 2026-12-10 (R4): on handheld Visits it never trained on, the whole-dart model reads
   worse than the shipped keypoint model** (0/36 exactly right against 4/36; 25/108 Darts against
   47/108). The 188/303 above was read partly on its training data. The fenced test set holds no
-  Mounted camera Visit, so the mount figure stands on R3's 10/45 alone.
+  Mounted camera Visit, so the mount figure stands on R3's 10/45 alone. **From 0.6.1 such Photos go
+  to the keypoint pass (§5): 4/36 and 47/108 (R6)**, which is the keypoint pass's own figure, not a
+  gain over it.
+- **The cut-off rests on no owner Photo between axis ratios 0.87 and 0.98** (R5). A handheld Photo
+  taken 12° to 18° off square takes the keypoint pass on no evidence from the owner's Board; one
+  further off than 18° takes the whole-dart pass, which no face-on Photo in R5 reached.
 - **The Board comes from the first pass alone**, which is coarser than today's second pass (a median
   0.14 mm at the bull and 0.15 mm at the outer double between the two, on 25 DeepDarts val Photos
   ([PR #97](https://github.com/maks-sredniawa/darts-scorer/pull/97)'s QA)). On the marked Visits it cost nothing (41 either way); a
@@ -265,3 +300,20 @@ a pass a cool one read at 282.
 | R2 | Both passes end to end at 2 threads, three Photos, against phase 1's R2 | the debug timing line, read in `adb logcat -s PhotoReader` | **2026-12-09, PASS**, same phone and build, charging, 29.8 °C, one of the owner's Mounted camera Photos (1532×2048, manifest val `mount/chunk-001/14`) picked through the Picker: whole Darts 1555 ms (the first read after the switch, the interpreters' warm-up), then 1209, 1205, 1253; median of the warm three 1209 ms, under the 1364 ms bar. The shipped second pass on the same Photo, same session: 1312, 1291, 1290, 1288 ms. Verdict 1 |
 | R3 | Real Visits on the owner's Board with the release-shaped build, Darts right as the owner judges them | the owner's Visits, marked in the debug build and pulled with `darts-ml pull-marked` (not a re-read of the 101) | **2026-12-09**, owner's Xiaomi 24115RA8EG, the debug build of checkpoint B and then of PR 104 (the release build's scoring, same model and pipeline), 45 Mounted camera Visits at the owner's Board, Board found on all 45: **10/45 Visits exactly right (22%), 85/135 Darts right (63%)**, against Python's 41/101 and 62.0% on the earlier marked Visits. Of the 135 Darts the owner accepted 60, dragged 35 (some only nudged), tapped in 39 the app never found, and set one more it never found on the keypad, 40 in all. Missed Darts are the next model's work (*Known gaps*). The 8 Visits kept from R2's timing reads, one manifest val Photo read again and again, were moved to `DARTS_DATA/phone-captures-excluded/` and are not counted, nor is one Visit whose Photo is a byte-for-byte copy of a 2026-11-22 test Photo |
 | R4 | The gate restated on the fenced test set (ADR-0008, 2026-12-09 amendment): the marked Visits of days never trained on, read once per run | `uv run --directory ml darts-ml evaluate-marked --run 2026-11-19-darts-640-s2-ring-ext --whole-dart <run>`, on CPU | **2026-12-10, after PR 109.** 36 Visits, all handheld (17 of 2026-11-20, 19 of 2026-11-22), Board found on all 36. The shipped keypoint model, both passes: **4/36 exactly right, 47/108 Darts right**. Whole-dart run `2026-12-08-whole-dart-2` (the model 0.4.0 to 0.6.0 ship): **0/36, 25/108** with the Board from both passes, 27/108 from the first pass alone; of the 57 Darts the owner moved, 55 had no whole-dart Entry point left to match. Run `2026-12-09-whole-dart-7-mount2`, chosen on val before this read: 0/36, 25/108 and 31/108. **The 41/101 that shipped the whole-dart model came from the 2026-11-23 Mounted camera Visits it trained on; on handheld Visits it never saw, it reads worse than the model it replaced.** **The cause, read outside the test set (2026-12-10): the whole-dart model cannot see a Dart photographed face-on.** The test Photos are all face-on (the Board's projected ring at a median axis ratio of 0.996; the mount days 0.79 and 0.48), and on them it keeps about 0.3 Entry points a Photo against the old pass's 2.7, read from pixels alone. With labels, outside the test set: on 2026-11-23's 13 face-on Visits, never trained on, the old pass reads 12/13 exactly right and run 2 1/13; on its 50 angled Visits 6/50 against 40/50; on 2026-12-09's angled Visits, never trained on, 0/45 against 10/45; on DeepDarts' 1070 face-on val Photos 69% against 4%. Only 28 of the manifest's 1522 Photos with Darts are face-on, and the homography augmentation cannot turn a Dart seen from the side into one seen end-on. `evaluate-marked`'s whole-dart path matches `whole-dart predict` within 0.01 px: no fault. The 2026-12-08 gate's 41/101 was 40 angled Visits and 1 face-on Visit of the trained-on day, and none of the 36. Outputs in each run's `marked-visits-fenced-reading.txt` |
+| R5 | The route's cut-off, chosen outside the test set: the keypoint second pass, the whole-dart pass on the first-pass Board, and the route between them at candidate cut-offs | a script in the session's scratchpad over `route.axis_ratio`, `locate.passes` and `located_darts`, as `evaluate-marked` reads them; no 2026-11-20 or 2026-11-22 Visit opened | **2026-12-10, cut-off 0.95.** On every set with Darts on the owner's Board or DeepDarts', the route reads the same anywhere from 0.88 to 0.98, because no Photo there has an axis ratio between 0.87 and 0.98: DeepDarts val runs 0.983 to 1.000, 2026-11-23's face-on Visits 0.986 to 0.997 and its angled ones 0.51 to 0.87, 2026-12-09's 0.47 to 0.67. At 0.99, 70 DeepDarts val Photos (`d2`, 0.983 to 0.986) and 11 of 2026-11-23's face-on Visits fall to the whole-dart pass and the route loses 36 and 11 exact. Manifest val alone rises with the cut-off (95/145 exact at 0.95, 101 at 0.98), but its 17 Photos at 0.95 or more are 7 empty Boards, where the keypoint pass finds false points, and 8 cropped shots from a Roboflow set the whole-dart model trains on: manifest val is that model's own kind of Photo, and none of it is the owner's Board. 0.95 keeps 0.033 below every face-on Photo, about 7° of tilt, at a cost of 6 exact on manifest val against 0.98. The table is below |
+| R6 | The fenced test set, read once with the route | `darts-ml evaluate-marked --run 2026-11-19-darts-640-s2-ring-ext --whole-dart 2026-12-08-whole-dart-2 --device cpu`, after the cut-off was committed | **2026-12-10.** All 36 Visits have a face-on Board (axis ratio 0.95 or more) and take the keypoint pass: **4/36 exactly right, 47/108 Darts right**, the keypoint pass's figure in R4, against 0/36 and 27/108 for 0.4.0 to 0.6.0's whole-dart pass on the same first-pass Board. Output in `DARTS_DATA/runs/2026-12-08-whole-dart-2/marked-visits-fenced-routed-reading.txt` |
+| R7 | The routed pipeline against Python, on manifest val and face-on DeepDarts val Photos stored through `MediaFiles` | `darts-ml phone-parity --run 2026-11-19-darts-640-s2-ring-ext --whole-dart 2026-12-08-whole-dart-2 --photos 150` (`--face-on` 30 by default), with the LiteRT venv | **2026-12-10, PASS**, on the `pixel-api36` emulator (no phone attached), debug build of `9ee79c5`: 200 Photos (150 manifest val, 30 DeepDarts val, 20 Display P3 copies); Board found by both on 195, by neither on 5; Python routed 50 to the keypoint pass and 145 to the whole-dart model at 0.95, the phone's cut-off the same; the same Darts on all 200, matched Entry points worst 0.00039 mm, crossings worst 0.00018 mm. The emulator's 537 ms median says nothing about the phone's time (R2) |
+
+R5's table: Visits (or Photos) exactly right, then Darts right; the route's count to the keypoint
+pass in brackets. The 2026-11-23 Visits are 65 in all, 42 of them in the manifest, 39 of which run
+2 trained on; the 23 outside it are the fair reading of the whole-dart pass. Manifest val is its
+`val` split without `phone-captures` Photos, with three Darts at most and nothing hidden or ignored,
+scored against the Board the manifest records.
+
+| Set | Keypoint pass | Whole-dart pass | Route 0.85 | 0.90 | **0.95** | 0.97 | 0.98 | 0.99 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DeepDarts val, 1070 | 740, 1857/2114 | 40, 205/2114 | 740, 1857 (1070) | 740, 1857 | **740, 1857 (1070)** | 740, 1857 | 740, 1857 | 704, 1758 (1000) |
+| 2026-11-23, 65 | 18, 85/195 | 41, 161/195 | 52, 174 (14) | 52, 174 (13) | **52, 174 (13)** | 52, 174 | 52, 174 | 41, 163 (2) |
+| 2026-11-23 outside the manifest, 23 | 18, 57/69 | 6, 44/69 | 17, 57 | 17, 57 | **17, 57 (13)** | 17, 57 | 17, 57 | 6, 46 (2) |
+| 2026-12-09, 45 | 0, 15/135 | 10, 85/135 | 10, 85 (0) | 10, 85 | **10, 85 (0)** | 10, 85 | 10, 85 | 10, 85 |
+| Manifest val, 145 | 31, 219/435 | 105, 378/435 | 89, 346 (40) | 92, 357 (26) | **95, 363 (17)** | 99, 369 (10) | 101, 373 (7) | 102, 374 (5) |
