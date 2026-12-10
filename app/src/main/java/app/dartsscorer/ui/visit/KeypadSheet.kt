@@ -105,7 +105,7 @@ internal fun KeypadSheet(
 
 /** Material's handle without its semantics: phase-1.md, *What moved while building C*, *Focus*. */
 @Composable
-private fun DragHandle() {
+internal fun DragHandle() {
     Surface(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         shape = MaterialTheme.shapes.extraLarge,

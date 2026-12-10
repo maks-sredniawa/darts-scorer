@@ -224,9 +224,13 @@ class TranslationTest {
      * The alternative is `getString(R.string.other)` interpolation, which cannot drift and needs no
      * entry here. It is not free: it forces the quoted string into whatever case and grammar the host
      * sentence needs, which is wrong in most inflecting languages for a heading being cited. So a
-     * composed sentence is allowed, and **an entry here is what it costs**. Empty until the first one.
+     * composed sentence is allowed, and **an entry here is what it costs**.
      */
-    private val quotedPairs: List<Pair<String, String>> = emptyList()
+    private val quotedPairs: List<Pair<String, String>> =
+        listOf(
+            "visit_chip_check" to "visit_how_to_check",
+            "settings_more_phones" to "visit_how_to_more_phones",
+        )
 
     @Test
     fun `a string that quotes another by name still contains it in every locale`() {

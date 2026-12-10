@@ -44,7 +44,16 @@ class ReadingFocusTest {
         compose.mainClock.autoAdvance = false
         var read by mutableStateOf(false)
         val noBoard = VisitPhase.NoBoard(File("missing.jpg"), 800, 600)
-        compose.setContent { if (read) NoBoardBanner(noBoard) else ReadingPhoto(focusRequested = true) {} }
+        compose.setContent {
+            if (read) {
+                NoBoardBanner(
+                    noBoard,
+                    onHowTo = {},
+                )
+            } else {
+                ReadingPhoto(focusRequested = true) {}
+            }
+        }
         compose.mainClock.advanceTimeBy(WINDOW_SETTLE_MS / 3)
         read = true
         compose.mainClock.advanceTimeBy(WINDOW_SETTLE_MS + SETTLE_SLACK_MS)
