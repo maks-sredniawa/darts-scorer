@@ -52,7 +52,7 @@ The line that appears under the name in search results, and the most-read text i
 Take a photo of the board after a visit, and it finds your darts and scores them
 ```
 
-### Full description — 3119/4000
+### Full description — 3115/4000
 
 **No health or safety claims**, here or on any page the listing links to — Play's enforcement reads a
 linked page as part of the listing. Say what the app cannot do instead.
@@ -92,7 +92,7 @@ WHAT IT CANNOT DO
 
 PERMISSIONS
 • The camera, asked the first time you tap Take a Photo, since Android requires it before the app can open your camera app; say no and you can still choose a photo already on your phone.
-• With the mounted camera: the camera on the spare phone, and the local network, used only between your own two phones.
+• With the mounted camera: the camera on the spare phone, and the local network, used only between your own phones.
 • In-app purchases: an optional tip for the developer. It unlocks nothing.
 
 The source code is public: github.com/maks-sredniawa/darts-scorer
@@ -112,7 +112,7 @@ Darts Scorer
 Zrób zdjęcie tarczy po podejściu, a aplikacja znajdzie rzutki i policzy wynik
 ```
 
-### Full description — 3361/4000
+### Full description — 3355/4000
 
 ```
 Darts Scorer odczytuje wynik podejścia ze zdjęcia tarczy. Po rzutach zrób zdjęcie, a aplikacja znajdzie każdą rzutkę, zaznaczy ją na tarczy i zsumuje podejście, offline, na Twoim telefonie.
@@ -137,7 +137,7 @@ CZEGO NIE POTRAFI
 
 UPRAWNIENIA
 • Aparat, o który aplikacja zapyta przy pierwszym dotknięciu Zrób zdjęcie, bo Android wymaga go, zanim aplikacja otworzy aplikację aparatu; po odmowie nadal możesz wybrać zdjęcie zapisane już w telefonie.
-• Z aparatem przy tarczy: aparat na zapasowym telefonie i sieć lokalna, używana tylko między Twoimi dwoma telefonami.
+• Z aparatem przy tarczy: aparat na zapasowym telefonie i sieć lokalna, używana tylko między Twoimi telefonami.
 • Zakupy w aplikacji: opcjonalny napiwek dla twórcy. Niczego nie odblokowuje.
 
 Kod źródłowy jest publiczny: github.com/maks-sredniawa/darts-scorer
