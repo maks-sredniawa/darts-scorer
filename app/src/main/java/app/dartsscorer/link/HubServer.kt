@@ -26,9 +26,12 @@ class HubReading(
     val readMillis: Int,
 )
 
-/** The Hub's last Visit, as its screen shows it: the Score, corrections included, and when it was read. */
+/**
+ * The Hub's last Visit, as its screen shows it: the Score, corrections included, or null while no
+ * Board was found and nothing was entered, and when it was read.
+ */
 data class LastVisit(
-    val score: Int,
+    val score: Int?,
     val at: Long,
 )
 
@@ -218,8 +221,9 @@ class HubServer(
                 val visitId = UUID.randomUUID().toString()
                 revisions[visitId] = 0
                 lastVisitId = visitId
+                val score = read.photo.darts.sumOf { Score(it.ring, it.segment).value }
                 mutableLastVisit.value =
-                    LastVisit(read.photo.darts.sumOf { Score(it.ring, it.segment).value }, System.currentTimeMillis())
+                    LastVisit(score.takeIf { read.photo.toBoard != null }, System.currentTimeMillis())
                 Frame.Visit(requestId, visitId, appVersion, read.readMillis, 0, listOf(read.photo))
             } catch (e: CancellationException) {
                 throw e
