@@ -41,29 +41,30 @@ boxes to `DOD.md`. It also says here, first, where `PLAN.md`'s paragraph is now 
 
 ## Decisions for the owner
 
-**Not answered yet.** D1 to D14 are the questions Fable's design review (§2, 2026-12-10) put to
-the owner, each with its answer as the recommendation except D14, where the plan's review found
-Fable's button leads to Google Cast on a Pixel. D15 is this plan's own, as phase H's D2 was:
-the hardware the readings need. Nothing in A starts before D15 is answered; D1 to D14 shape A and B,
-and the plan below is written on every recommendation being taken.
+**Answered 2026-12-10: every recommendation taken.** D1 to D14 are the questions Fable's design
+review (§2, 2026-12-10) put to the owner, each with its answer as the recommendation except D14,
+where the plan's review found Fable's button leads to Google Cast on a Pixel; D14 is answered as
+this plan recommends. D15 is this plan's own, as phase H's D2 was: the hardware the readings need.
+Its recommendation is taken, but the hardware is still to be named, and nothing in A starts before
+it is. D1 to D14 shape A and B, and the plan below is written on these answers.
 
 | # | Decision | Options | Recommendation | Owner |
 | --- | --- | --- | --- | --- |
-| **D1** | **What the Scoreboard shows** | (a) the last Visit only; (b) a running total; (c) a list of recent Visits | **(a)**, Fable's. A running total means nothing without a game, and a Player's phone keeps no Visits to list (phase H's D5 (b)). The first addition, later, is one quiet line *Before: 60 · 45 · 100* | |
-| **D2** | **The Second screen's theme** | (a) always dark; (b) the phone's theme | **(a) always dark**, Fable's: a lit white field across a dim room glares, and a static bright image burns in. `DarkAppTheme`, the camera role's | |
-| **D3** | **The drawn Board's colours** | (a) a schematic in the theme's neutrals; (b) a board's red, green, black and cream | **(a)**, Fable's. It reads as a diagram, not a photo, and its colours come from `MaterialTheme` (ADR-0006) rather than four literals | |
-| **D4** | **How a Dart is marked** | (a) its Bed filled as well as its Entry point; (b) the Entry point alone | **(a)**, Fable's. From 4 m a dot is lost and a filled Bed is not; the dot and the numbered badge keep it from being colour alone | |
-| **D5** | **Text sizes** | (a) fractions of the Second screen's height, outside the type scale and the phone's font scale; (b) the type scale in sp | **(a)**, Fable's, the phase's one stated exception to the type scale. A TV reports whatever density it likes, and the phone's font scale is for the phone in the hand | |
-| **D6** | **During a reading** | (a) clear the last Visit; (b) dim it | **(a) clear**, Fable's: a dimmed old Score read from 4 m is read as the new one | |
-| **D7** | **Which failures the Scoreboard shows** | (a) *No Board found* shown, camera and link errors not; (b) every failure; (c) none | **(a)**, Fable's. *No Board found* is the Visit's result; a camera or link error is the phone's business, and the room goes on seeing the last Visit | |
-| **D8** | **When the Second screen comes back** | (a) the Scoreboard resumes by itself, a polite announcement on the phone, no dialog; (b) a dialog asks | **(a)**, Fable's. The switch is the player's standing answer | |
-| **D9** | **Offering the Scoreboard** | (a) off by default, and a chip *Show the Scoreboard* while a Second screen is connected and the switch is off; (b) on by default; (c) Settings only | **(a)**, Fable's. A player who mirrors on purpose is not overridden, and a player who did not know is told once per connection, on the screen they are on | |
-| **D10** | **With a Hub** | (a) whichever phone has the Second screen drives it, no coordination; (b) only the Hub | **(a)**, Fable's: the help text recommends the Hub (it stays put, on a charger, and reads first); a Remote may drive one (Miracast, in practice); a Mounted camera may not | |
-| **D11** | **Keeping the phone's screen on** | (a) on while the Scoreboard shows and is awake, released at Sleep; (b) never; (c) always | **(a)**, Fable's, subject to R5's verdict (§1, fact 4): if a sleeping phone freezes the Scoreboard or takes the wireless link with it, the screen stays on and dims instead | |
-| **D12** | **Idle stages** | Rest at 2 min and Sleep at 10 min; other times | **Rest at 2, Sleep at 10**, Fable's, tuned on the owner's TV (R7) | |
-| **D13** | **If the platform hides the Scoreboard while the system camera is in front** (§1, fact 1; only if R2 finds it does: the app itself keeps the Scoreboard up through a stop, §3) | (a) leave it to the platform, the player told in the help text; (b) a foreground service and its notification to hold a Scoreboard of its own | **(a)**, Fable's. (b) is what ADR-0003's amendment removed: `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS`, a Play declaration with a video. A Mounted camera or a Hub never sends the Player's phone to the system camera | |
-| **D14** | **How the player is pointed to the system's wireless display** | (a) the help text alone, no button; (b) a *Wireless display settings* button opening `Settings.ACTION_CAST_SETTINGS` | **(a)**, this plan's after review; Fable's was (b). On a Pixel that action opens Google Cast, which only mirrors (*Known gaps*), so the button would lead a player to the Photo on the TV while the app says *No second screen connected*; and no public API says whether a phone's cast screen offers a wireless display that gives a presentation display, so the button cannot be shown only where it works. The help text says where to connect and that a Chromecast mirrors | |
-| **D15** | **The hardware for the readings** | the owner's Xiaomi 24115RA8EG and Redmi Note 8 Pro, the owner's TV, any monitor, a USB-C to HDMI adapter, another phone with video out | **The Xiaomi over Miracast to the owner's TV for every reading, and a cable leg on whichever phone has USB-C video out**. Both of the owner's phones are probably USB 2.0 with no video out; R1 reads it rather than assuming. A cable leg with no phone to take it is read on the emulator alone and named in *Known gaps*. **Tell me the TV's make, whether it has screen mirroring (Miracast), and whether any phone or monitor at hand takes a cable** | |
+| **D1** | **What the Scoreboard shows** | (a) the last Visit only; (b) a running total; (c) a list of recent Visits | **(a)**, Fable's. A running total means nothing without a game, and a Player's phone keeps no Visits to list (phase H's D5 (b)). The first addition, later, is one quiet line *Before: 60 · 45 · 100* | As recommended: (a), the last Visit only |
+| **D2** | **The Second screen's theme** | (a) always dark; (b) the phone's theme | **(a) always dark**, Fable's: a lit white field across a dim room glares, and a static bright image burns in. `DarkAppTheme`, the camera role's | As recommended: (a), always dark |
+| **D3** | **The drawn Board's colours** | (a) a schematic in the theme's neutrals; (b) a board's red, green, black and cream | **(a)**, Fable's. It reads as a diagram, not a photo, and its colours come from `MaterialTheme` (ADR-0006) rather than four literals | As recommended: (a), a schematic in the theme's neutrals |
+| **D4** | **How a Dart is marked** | (a) its Bed filled as well as its Entry point; (b) the Entry point alone | **(a)**, Fable's. From 4 m a dot is lost and a filled Bed is not; the dot and the numbered badge keep it from being colour alone | As recommended: (a), the Bed filled as well as the Entry point |
+| **D5** | **Text sizes** | (a) fractions of the Second screen's height, outside the type scale and the phone's font scale; (b) the type scale in sp | **(a)**, Fable's, the phase's one stated exception to the type scale. A TV reports whatever density it likes, and the phone's font scale is for the phone in the hand | As recommended: (a), fractions of the Second screen's height |
+| **D6** | **During a reading** | (a) clear the last Visit; (b) dim it | **(a) clear**, Fable's: a dimmed old Score read from 4 m is read as the new one | As recommended: (a), clear |
+| **D7** | **Which failures the Scoreboard shows** | (a) *No Board found* shown, camera and link errors not; (b) every failure; (c) none | **(a)**, Fable's. *No Board found* is the Visit's result; a camera or link error is the phone's business, and the room goes on seeing the last Visit | As recommended: (a), *No Board found* only |
+| **D8** | **When the Second screen comes back** | (a) the Scoreboard resumes by itself, a polite announcement on the phone, no dialog; (b) a dialog asks | **(a)**, Fable's. The switch is the player's standing answer | As recommended: (a), resumes by itself |
+| **D9** | **Offering the Scoreboard** | (a) off by default, and a chip *Show the Scoreboard* while a Second screen is connected and the switch is off; (b) on by default; (c) Settings only | **(a)**, Fable's. A player who mirrors on purpose is not overridden, and a player who did not know is told once per connection, on the screen they are on | As recommended: (a), off by default, with the chip |
+| **D10** | **With a Hub** | (a) whichever phone has the Second screen drives it, no coordination; (b) only the Hub | **(a)**, Fable's: the help text recommends the Hub (it stays put, on a charger, and reads first); a Remote may drive one (Miracast, in practice); a Mounted camera may not | As recommended: (a), whichever phone has the Second screen |
+| **D11** | **Keeping the phone's screen on** | (a) on while the Scoreboard shows and is awake, released at Sleep; (b) never; (c) always | **(a)**, Fable's, subject to R5's verdict (§1, fact 4): if a sleeping phone freezes the Scoreboard or takes the wireless link with it, the screen stays on and dims instead | As recommended: (a), on while shown and awake, subject to R5 |
+| **D12** | **Idle stages** | Rest at 2 min and Sleep at 10 min; other times | **Rest at 2, Sleep at 10**, Fable's, tuned on the owner's TV (R7) | As recommended: Rest at 2, Sleep at 10 |
+| **D13** | **If the platform hides the Scoreboard while the system camera is in front** (§1, fact 1; only if R2 finds it does: the app itself keeps the Scoreboard up through a stop, §3) | (a) leave it to the platform, the player told in the help text; (b) a foreground service and its notification to hold a Scoreboard of its own | **(a)**, Fable's. (b) is what ADR-0003's amendment removed: `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS`, a Play declaration with a video. A Mounted camera or a Hub never sends the Player's phone to the system camera | As recommended: (a), left to the platform and the help text |
+| **D14** | **How the player is pointed to the system's wireless display** | (a) the help text alone, no button; (b) a *Wireless display settings* button opening `Settings.ACTION_CAST_SETTINGS` | **(a)**, this plan's after review; Fable's was (b). On a Pixel that action opens Google Cast, which only mirrors (*Known gaps*), so the button would lead a player to the Photo on the TV while the app says *No second screen connected*; and no public API says whether a phone's cast screen offers a wireless display that gives a presentation display, so the button cannot be shown only where it works. The help text says where to connect and that a Chromecast mirrors | As recommended: (a), the help text alone, no button |
+| **D15** | **The hardware for the readings** | the owner's Xiaomi 24115RA8EG and Redmi Note 8 Pro, the owner's TV, any monitor, a USB-C to HDMI adapter, another phone with video out | **The Xiaomi over Miracast to the owner's TV for every reading, and a cable leg on whichever phone has USB-C video out**. Both of the owner's phones are probably USB 2.0 with no video out; R1 reads it rather than assuming. A cable leg with no phone to take it is read on the emulator alone and named in *Known gaps*. Still to be named: the TV's make, whether it has screen mirroring (Miracast), and whether any phone or monitor at hand takes a cable | Recommendation taken: the Xiaomi over Miracast, and a cable leg where a phone has video out. **The hardware is still to be named**: the TV's make, whether it has Miracast, which phone has USB-C video out |
 
 ---
 
@@ -143,8 +144,8 @@ line in a composable.
 | | Checkpoint | Merges | Depends on |
 | --- | --- | --- | --- |
 | **0** | **This plan**: `PLAN.md`'s paragraph pointed here, `DOD.md`'s boxes | `docs:` | — |
-| **A** | **The Scoreboard behind the debug seam, and the gate**: R1 read before any code; then the projection, the `Presentation`, the drawn Board, every state of §2, Rest and Sleep, all under `app/src/debug/` with a no-op in `src/release/`; `CONTEXT.md`'s two words; accepted on the emulator's secondary display (§3); then R2 to R5 on D15's hardware, and the verdicts written in §1 | `chore:` (the debug build only, `feat:` withheld); a `docs:` with the verdicts | 0, D15 answered |
-| **B** | **The Scoreboard, released**: the code moved to `main/`, Settings' *Second screen* section, the chip and its announcements, keeping the screen on, the copy translated into Polish, the privacy-policy and listing lines, and whatever A's verdicts added; R6 to R8 | `feat:` | A's verdicts, D1 to D14 answered; phase H's *Last Visit: %1$d, %2$s* for Sleep, which B adds itself if phase H's B has not landed (whichever lands first owns it) |
+| **A** | **The Scoreboard behind the debug seam, and the gate**: R1 read before any code; then the projection, the `Presentation`, the drawn Board, every state of §2, Rest and Sleep, all under `app/src/debug/` with a no-op in `src/release/`; `CONTEXT.md`'s two words; accepted on the emulator's secondary display (§3); then R2 to R5 on D15's hardware, and the verdicts written in §1 | `chore:` (the debug build only, `feat:` withheld); a `docs:` with the verdicts | 0, D15's hardware named |
+| **B** | **The Scoreboard, released**: the code moved to `main/`, Settings' *Second screen* section, the chip and its announcements, keeping the screen on, the copy translated into Polish, the privacy-policy and listing lines, and whatever A's verdicts added; R6 to R8 | `feat:` | A's verdicts; phase H's *Last Visit: %1$d, %2$s* for Sleep, which B adds itself if phase H's B has not landed (whichever lands first owns it) |
 | **C** | **With a Hub**: the Hub and the Remote drive a Second screen, the Hub's status line, the Mounted camera's row, the camera that counts | `feat:` | B, phase H's B; its several-camera half phase H's D |
 
 **Why R1 comes before A's code.** It is the only question that can stop the phase, and it costs no
@@ -278,8 +279,8 @@ read on, and the help text's line is shown on every phone, since the app cannot 
 ## 2. The Scoreboard: the design review
 
 Fable's design review, 2026-12-10, taken into this plan as written but for D14's button. Its fourteen questions are
-D1 to D14 above; the English copy (§7) is final for B once they are answered. Polish follows the
-translator brief.
+D1 to D14 above, answered on 2026-12-10 as recommended, so the English copy (§7) is final for B.
+Polish follows the translator brief.
 
 **In one paragraph.** The Scoreboard is a pure projection of the Visit state the phone already
 holds: **one Visit, the last one**, on an always-dark screen. Left half: a schematic drawn Board with
@@ -451,7 +452,9 @@ A list of Visits, a total, sound, the Photo, a reconnect button, a hint or nag w
   `LifecycleRegistry` and a `SavedStateRegistryController` (`LifecycleOwner` and
   `SavedStateRegistryOwner`), is set on its decor view before the content is, moved to `RESUMED` in
   the Presentation's `onStart` and to `DESTROYED` in its `onStop`, which a `Dialog` gets from
-  `show()` and `dismiss()`, never from the Activity. The feed's `collectAsStateWithLifecycle` reads
+  `show()` and `dismiss()`, never from the Activity. A `DESTROYED` lifecycle never moves again, so
+  each show after a `dismiss()` builds a new `ScoreboardPresentation` with a new `ScoreboardOwner`;
+  neither is reused. The feed's `collectAsStateWithLifecycle` reads
   that owner too, so it keeps collecting through a stop. No view-model store: the Scoreboard's state
   is the feed below. Its window keeps the Second screen on and
   is `FLAG_NOT_FOCUSABLE` and `FLAG_NOT_TOUCHABLE`: it is a picture (*Not in*), and a
@@ -576,7 +579,7 @@ Added in checkpoint A, in the domain table:
 
 ## 7. The copy, in English
 
-About sixteen new strings, final for B once D1 to D14 are answered: *Second screen* ·
+About sixteen new strings, final for B since D1 to D14 are answered: *Second screen* ·
 *Scoreboard on a second screen* · *Shows your last Visit large on a screen connected to this phone.
 The Photo is never shown there.* · *Off* · *No second screen connected* · *Showing on %1$s* ·
 *Connect a screen with an HDMI cable, or with wireless display in the phone's settings. Not every
