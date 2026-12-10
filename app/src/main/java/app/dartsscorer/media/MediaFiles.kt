@@ -224,6 +224,49 @@ class MediaFiles(
             }
         }
 
+    /**
+     * A JPEG held in memory, a Hub's Photo from its camera or its Remote, persisted as [kind] by
+     * [persist] through a file in `cacheDir`, so it is re-encoded and stripped like any other.
+     */
+    suspend fun persist(
+        jpeg: ByteArray,
+        kind: MediaKind,
+    ): PersistedMedia {
+        val staged =
+            withContext(io) {
+                File(appContext.cacheDir, "media-in").apply { mkdirs() }.let { dir ->
+                    File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(jpeg) }
+                }
+            }
+        return try {
+            persist(Uri.fromFile(staged), kind)
+        } finally {
+            withContext(io) { staged.delete() }
+        }
+    }
+
+    /**
+     * A second copy of a stored file of [kind], byte for byte: it was re-encoded and stripped when it
+     * was first written. A Remote keeps its own copy of a Visit read in fallback this way, so the Visit
+     * screen deleting its Photo when the next arrives leaves the waiting Visit's alone.
+     */
+    suspend fun copy(
+        relativePath: String,
+        kind: MediaKind,
+    ): String =
+        withContext(io) {
+            val copy = "${kind.directory}/${UUID.randomUUID()}.jpg"
+            val target = File(root, copy)
+            target.parentFile?.mkdirs()
+            try {
+                File(root, relativePath).copyTo(target)
+            } catch (e: IOException) {
+                target.delete()
+                throw e
+            }
+            copy
+        }
+
     /** Absolute location of a stored relative path. The file may legitimately be missing. */
     fun resolve(relativePath: String): File = File(root, relativePath)
 

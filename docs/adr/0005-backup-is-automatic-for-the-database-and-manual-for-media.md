@@ -107,3 +107,15 @@ two includes.
 The custom agent's reasoning returns with a database. A feature that adds a table starts from the
 decision above and the code at `e6409d8` (`AppBackupAgent.kt`, `data/backup/`, `ui/backup/`,
 `ui/common/Share.kt`, `scripts/upgrade-diff.py`), because static XML still cannot checkpoint a WAL.
+
+## Amendment — 2026-12-10: the database joins the include-only rules
+
+The first table ([ADR-0010](0010-a-server-phone-reads-and-keeps-the-visits-and-a-pilot-phone-holds-the-controls.md),
+decisions 7 and 12) is backed up by the static rules, not the agent: Room runs with
+`JournalMode.TRUNCATE`, so there is no write-ahead log to checkpoint, and Auto Backup stops the app
+before it copies, so the database is copied at rest. Both rule files gain `dartsscorer.db` and its
+rollback journal, `dartsscorer.db-journal`, in the `database` domain, and stay include-only;
+`photos/` and `thumbnails/` stay out, so a restored Hub has its Visits and a placeholder for each
+Photo. `BackupRulesTest` holds each set to exactly the preferences, the locale record and those two.
+The agent at `e6409d8` returns only if `phase-H.md`'s R7 finds a restored database that does not
+open with its rows, or a set heading for the quota.

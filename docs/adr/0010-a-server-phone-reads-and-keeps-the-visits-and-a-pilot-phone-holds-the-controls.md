@@ -123,9 +123,10 @@ The shape of ADR-0009's camera link, with the Hub in the camera's place:
 | `VISIT` | Hub | a Visit id; per Photo, the camera it came from (or *handheld*), the display JPEG, whether a Board was found, and the app's reading of each Dart in Photo pixels and Board mm with its confidence; which Photo scores (decision 8) |
 | `VISIT_EDIT` | Remote | that Visit id, a revision, and the corrected Visit whole |
 | `VISIT_PUSH` | Remote | a Visit read on the Remote in fallback, with its Photo, to be stored (decision 9) |
-| `ACK` | Hub | the id and revision it stored, for `VISIT_EDIT` and `VISIT_PUSH` |
+| `ACK` | Hub | the id and revision it stored, for `VISIT_EDIT` and `VISIT_PUSH`, or that it deleted the Visit |
 | `HISTORY` / `HISTORY_PAGE` | Remote / Hub | a page request (before a date, at most 50) and its answer: date, Score, Darts, cameras, no Photo |
 | `PHOTO_GET` / `PHOTO` | Remote / Hub | a stored Photo or its thumbnail, asked for when a history row is opened |
+| `VISIT_DELETE` | Remote | a Visit id: *Delete Visit* on the history's detail, its Photos too; answered by `ACK` (added in C, 2026-12-10) |
 
 - **The 16 MiB frame bound stays**, and a `VISIT` carries at most three display Photos of about
   0.5 MB each. A `HISTORY_PAGE` over 256 KiB is refused like any oversized frame.

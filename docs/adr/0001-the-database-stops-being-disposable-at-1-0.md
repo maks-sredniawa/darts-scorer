@@ -77,3 +77,18 @@ The schema gate is parked, not deleted. `docs/DOD.md` keeps its five points verb
 `scripts/project.py` reads `HAS_DATABASE` off `data/AppDatabase.kt`. The decision above and the gate
 return with the first table, which starts at version 1 with its own ADR and from the code at
 `f280ce5` (`data/`, `ui/wipe/`, `app/schemas/`), rather than as a migration from a placeholder.
+
+## Amendment — 2026-12-10: the first table, at version 1
+
+Phase H's checkpoint C brings the first database ([ADR-0010](0010-a-server-phone-reads-and-keeps-the-visits-and-a-pilot-phone-holds-the-controls.md),
+decision 7): `visit` and `photo` at `APP_SCHEMA_VERSION` 1, created only on a Hub or on a Remote
+holding a Visit for its Hub. The launch gate, `MainApplication.container` behind it, the schema
+screen and `schemaBlocksBackgroundWork()` are back from `f280ce5`, and `scripts/schema-gate.py`
+gates again, a new database included: its exported shape and `SchemaGateTest`'s assertion are owed
+before the first release that carries it.
+
+Testers are on release builds, so "from 1.0" starts here: version 1 reaching a track is permanent,
+every later version carries a tested migration, and the release build never has the destructive
+fallback. Version 1 has nothing to migrate from, so `DOD.md`'s point 4 is `VisitDaoTest` reading
+rows back. The copy taken before a wipe carries the rollback journal rather than `-wal` and `-shm`,
+since Room runs with `JournalMode.TRUNCATE` (ADR-0005's 2026-12-10 amendment).

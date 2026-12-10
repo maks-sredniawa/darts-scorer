@@ -2,8 +2,10 @@ package app.dartsscorer.ui.visit
 
 import android.graphics.BitmapFactory
 import android.util.Log
+import app.dartsscorer.BuildConfig
 import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.camera.PhoneRole
+import app.dartsscorer.data.VisitStore
 import app.dartsscorer.link.CameraLink
 import app.dartsscorer.link.CaptureFailed
 import app.dartsscorer.link.CaptureFailure
@@ -17,6 +19,8 @@ import app.dartsscorer.link.PlayerLinkState
 import app.dartsscorer.link.ReceivedPhoto
 import app.dartsscorer.link.RemoteLink
 import app.dartsscorer.link.toLocated
+import app.dartsscorer.link.toVisitPhoto
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +54,7 @@ class RoleVisitLinks(
     private val playerLink: PlayerLink,
     private val base: DeviceVisitPhotos,
     private val remote: RemoteLink,
+    private val visits: VisitStore,
     private val scope: CoroutineScope,
 ) : VisitLinks {
     private val role: StateFlow<PhoneRole> = pairing.role.stateIn(scope, SharingStarted.Eagerly, PhoneRole.PLAYER)
@@ -86,6 +91,8 @@ class RoleVisitLinks(
         var lastSent: List<EditedDart>?,
         var revision: Int = 0,
         var sending: Job? = null,
+        /** Read on this phone and kept for the Hub, so each correction is kept here too (ADR-0010, decision 9). */
+        val waiting: Boolean = false,
     )
 
     override val link: CameraLink =
@@ -168,6 +175,7 @@ class RoleVisitLinks(
                                     held.revision += 1
                                     Frame.VisitEdit(held.visitId, held.revision, visit is VisitPhase.Entered, darts)
                                 }
+                            if (held.waiting) visits.editWaiting(edit.visitId, edit.revision, edit.entered, darts)
                             Log.i(LINK_TAG, "VISIT_EDIT ${edit.visitId} revision ${edit.revision} sent")
                             remote.edit(edit)
                         }
@@ -175,9 +183,27 @@ class RoleVisitLinks(
             }
         }
 
+    /** Fallback (ADR-0010, decision 9): read here, and kept as a waiting Visit until the Hub has it. */
     private suspend fun readHere(photo: String): PhotoReading? {
         onHub.clear()
-        return base.read(photo)?.copy(readHere = true)
+        val read = base.read(photo)?.copy(readHere = true) ?: return null
+        val visitId =
+            try {
+                visits.keepWaiting(
+                    photo,
+                    read.located.toVisitPhoto(null, read.width, read.height, null),
+                    BuildConfig.VERSION_NAME,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(LINK_TAG, "The Visit read on this phone was not kept for the hub", e)
+                return read
+            }
+        onHub[photo] =
+            HubVisit(visitId, lastSent = if (read.located.toBoard == null) emptyList() else null, waiting = true)
+        scope.launch { remote.pushWaiting() }
+        return read
     }
 
     private suspend fun reading(

@@ -33,6 +33,8 @@ import app.dartsscorer.ui.camera.AddMountedCameraScreen
 import app.dartsscorer.ui.camera.CameraRoleScreen
 import app.dartsscorer.ui.camera.MountedCameraScreen
 import app.dartsscorer.ui.common.isShortWindow
+import app.dartsscorer.ui.history.historyEntries
+import app.dartsscorer.ui.history.visibleTabs
 import app.dartsscorer.ui.roles.HubAndRemoteScreen
 import app.dartsscorer.ui.roles.HubScreen
 import app.dartsscorer.ui.roles.RemotePairingScreen
@@ -82,6 +84,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
     val showTabs = !onDetailScreen
     val rail = isShortWindow()
     val onSelect = { destination: TopLevelDestination -> backStack.showTopLevel(destination) }
+    val tabs = visibleTabs()
     val pairing = (LocalContext.current.applicationContext as MainApplication).container.pairing
     // A phone left in the camera or the hub role opens straight into its screen (ADR-0009, decision 9;
     // phase-H.md §5).
@@ -98,14 +101,14 @@ fun MainNavigation(modifier: Modifier = Modifier) {
 
     Scaffold(
         modifier = modifier,
-        bottomBar = { if (showTabs && !rail) AppNavigationBar(current, onSelect) },
+        bottomBar = { if (showTabs && !rail) AppNavigationBar(tabs, current, onSelect) },
         // The camera and hub screens draw edge to edge and pad their own panes.
         contentWindowInsets = if (cameraScreen) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets,
     ) { insets ->
         // The NavDisplay keeps this one parent, so neither a window resized across 480 dp without a relaunch
         // (split screen, freeform) nor the rail coming or going off a detail screen loses the screens' state.
         Row(Modifier.padding(insets).consumeWindowInsets(insets)) {
-            if (showTabs && rail) AppNavigationRail(current, onSelect)
+            if (showTabs && rail) AppNavigationRail(tabs, current, onSelect)
             NavDisplay(
                 backStack = backStack,
                 // **The keyboard is an inset like any other, and this Scaffold owns them.**
@@ -133,6 +136,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                         entry<Visit> {
                             VisitScreen(onOpenSupport = { backStack.add(Support) })
                         }
+                        historyEntries(backStack)
                         entry<Settings> {
                             SettingsScreen(
                                 onOpenLicences = { backStack.add(Licences) },
@@ -206,12 +210,13 @@ fun MainNavigation(modifier: Modifier = Modifier) {
 
 @Composable
 private fun AppNavigationRail(
+    tabs: List<TopLevelDestination>,
     current: TopLevelDestination,
     onSelect: (TopLevelDestination) -> Unit,
 ) {
     // The Row around it has already padded the Scaffold's insets, the system bars and the cutout alike.
     NavigationRail(windowInsets = WindowInsets(0)) {
-        for (destination in TopLevelDestination.entries) {
+        for (destination in tabs) {
             val selected = destination == current
             NavigationRailItem(
                 selected = selected,
@@ -227,11 +232,12 @@ private fun AppNavigationRail(
 
 @Composable
 private fun AppNavigationBar(
+    tabs: List<TopLevelDestination>,
     current: TopLevelDestination,
     onSelect: (TopLevelDestination) -> Unit,
 ) {
     NavigationBar {
-        for (destination in TopLevelDestination.entries) {
+        for (destination in tabs) {
             val label = stringResource(destination.label)
             val selected = destination == current
             NavigationBarItem(

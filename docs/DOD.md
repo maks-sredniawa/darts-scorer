@@ -4,11 +4,9 @@ The **live checklist**. Keep it short: when an item closes, tick it, write the *
 long-form record you keep, and delete the detail from here. A session should be able to pick up the
 work by reading this file alone.
 
-## The standing schema gate — parked until the first table
+## The standing schema gate
 
-**Parked** (ADR-0001's 2026-11-12 amendment): the app has no database, so there is no
-`APP_SCHEMA_VERSION` to change, and `scripts/schema-gate.py` passes with nothing to gate. It comes
-back the day a feature adds a table, with the five points below as they stand.
+**Live again from schema version 1** (phase H's checkpoint C, ADR-0001's 2026-12-10 amendment).
 
 **An update must migrate an existing install without losing anything** (ADR-0001). This item does not
 close. Whenever `APP_SCHEMA_VERSION` changes, all five hold before the release goes out:

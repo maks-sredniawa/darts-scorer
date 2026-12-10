@@ -22,9 +22,11 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
+/** [kept] are the Photos the history holds, which the Visit screen's sweep never deletes. */
 class DeviceVisitPhotos(
     context: Context,
     private val media: MediaFiles,
+    private val kept: () -> Set<String> = { emptySet() },
 ) : VisitPhotos {
     private val appContext = context.applicationContext
     private val cameraDir = File(appContext.cacheDir, CAMERA_DIR)
@@ -61,8 +63,12 @@ class DeviceVisitPhotos(
 
     override suspend fun persist(source: String): String = media.persist(source.toUri(), MediaKind.Photo).path
 
-    override fun storedPhotos(): List<String> =
-        photosDir.listFiles()?.map { "${MediaKind.Photo.directory}/${it.name}" }.orEmpty()
+    override fun storedPhotos(): List<String> {
+        val stored = photosDir.listFiles()?.map { "${MediaKind.Photo.directory}/${it.name}" }.orEmpty()
+        if (stored.isEmpty()) return stored
+        val kept = kept()
+        return stored.filterNot { it in kept }
+    }
 
     override fun delete(photo: String) {
         media.delete(photo)

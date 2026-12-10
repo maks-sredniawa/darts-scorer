@@ -70,6 +70,7 @@ class HubServer(
     acceptsLoopback: Boolean,
     skipLock: () -> Boolean,
     private val work: HubWork,
+    private val history: HubHistory,
 ) {
     private val listener =
         LinkListener(
@@ -90,9 +91,6 @@ class HubServer(
 
     /** The token of the code on screen, in memory only, forgotten once a Remote proves it. */
     @Volatile private var token: String? = null
-
-    /** The revision held of each Visit; the database's in checkpoint C. */
-    private val revisions = ConcurrentHashMap<String, Int>()
 
     private val readings = AtomicInteger()
 
@@ -186,13 +184,43 @@ class HubServer(
                         session.send(Frame.Pong)
                         session.send(status())
                     }
-                    is Frame.Take -> launch { reply(session, frame.requestId, "TAKE") { work.take() } }
+                    is Frame.Take -> launch { reply(session, frame.requestId, "TAKE", null) { work.take() } }
                     is Frame.Read ->
                         launch {
                             Log.i(LINK_TAG, "READ ${frame.requestId}: a Photo of ${frame.jpeg.size} bytes")
-                            reply(session, frame.requestId, "READ") { work.read(frame.jpeg) }
+                            reply(session, frame.requestId, "READ", frame.jpeg) { work.read(frame.jpeg) }
                         }
-                    is Frame.VisitEdit -> session.send(store(frame))
+                    is Frame.VisitEdit -> kept("VISIT_EDIT ${frame.visitId}") { session.send(store(frame)) }
+                    is Frame.VisitPush ->
+                        kept("VISIT_PUSH ${frame.visitId}") {
+                            val held = history.push(frame)
+                            Log.i(LINK_TAG, "VISIT_PUSH ${frame.visitId} revision ${frame.revision}: holding $held")
+                            session.send(Frame.Ack(frame.visitId, held))
+                        }
+                    is Frame.VisitDelete ->
+                        kept("VISIT_DELETE ${frame.visitId}") {
+                            history.delete(frame.visitId)
+                            session.send(Frame.Ack(frame.visitId, DELETED_REVISION))
+                        }
+                    is Frame.History ->
+                        launch {
+                            kept("HISTORY ${frame.requestId}") {
+                                val limit = frame.limit.coerceIn(0, MAX_HISTORY_VISITS)
+                                val page = historyPage(frame.requestId, history.page(frame.before, limit))
+                                withContext(Dispatchers.IO) { session.send(page) }
+                            }
+                        }
+                    is Frame.PhotoGet ->
+                        launch {
+                            kept("PHOTO_GET ${frame.photoId}") {
+                                val jpeg = history.photo(frame.photoId, frame.thumbnail)
+                                // The Remote decodes the JPEG's own size, so the frame's fields stay 0.
+                                val answer =
+                                    jpeg?.let { Frame.Photo(frame.requestId, 0, 0, 0, it) }
+                                        ?: Frame.Error(frame.requestId, CaptureError.FAILED)
+                                withContext(Dispatchers.IO) { session.send(answer) }
+                            }
+                        }
                     else -> throw FrameException("Unexpected ${frame::class.simpleName} from the remote")
                 }
             }
@@ -202,12 +230,33 @@ class HubServer(
         }
     }
 
+    /**
+     * A failed write to the history is logged and leaves the link up: the Remote sends an edit or a
+     * push again on its next connection, since only an `ACK` settles one.
+     */
+    private suspend fun kept(
+        what: String,
+        work: suspend () -> Unit,
+    ) {
+        try {
+            work()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(LINK_TAG, "$what not kept", e)
+        }
+    }
+
     private suspend fun reply(
         session: LinkSession,
         requestId: Int,
         what: String,
+        handheld: ByteArray?,
         reading: suspend () -> HubReading,
     ) {
+        var jpeg: ByteArray? = null
         val reply =
             try {
                 readings.incrementAndGet()
@@ -219,11 +268,11 @@ class HubServer(
                         readings.decrementAndGet()
                     }
                 val visitId = UUID.randomUUID().toString()
-                revisions[visitId] = 0
                 lastVisitId = visitId
                 val score = read.photo.darts.sumOf { Score(it.ring, it.segment).value }
                 mutableLastVisit.value =
                     LastVisit(score.takeIf { read.photo.toBoard != null }, System.currentTimeMillis())
+                jpeg = handheld ?: read.photo.jpeg
                 Frame.Visit(requestId, visitId, appVersion, read.readMillis, 0, listOf(read.photo))
             } catch (e: CancellationException) {
                 throw e
@@ -240,6 +289,7 @@ class HubServer(
                 Log.w(LINK_TAG, "$what $requestId failed", e)
                 Frame.Error(requestId, CaptureError.FAILED)
             }
+        if (reply is Frame.Visit) kept("VISIT ${reply.visitId}") { history.read(reply) }
         try {
             withContext(Dispatchers.IO) { session.send(reply) }
             Log.i(LINK_TAG, "Answered $what $requestId: ${reply.describe()}")
@@ -247,21 +297,19 @@ class HubServer(
             Log.i(LINK_TAG, "$what $requestId's answer was dropped: $e")
         }
         statusChanged()
+        if (reply is Frame.Visit) kept("The Photos of ${reply.visitId}") { history.keepPhotos(reply, listOf(jpeg)) }
     }
 
-    private fun store(edit: Frame.VisitEdit): Frame.Ack {
-        var stored: Int? = null
-        revisions.compute(edit.visitId) { _, held ->
-            (if (editWins(held, edit.revision)) edit.revision else held).also { stored = it }
-        }
-        val kept = stored == edit.revision
+    private suspend fun store(edit: Frame.VisitEdit): Frame.Ack {
+        val held = history.edit(edit)
         val total = edit.darts.sumOf { Score(it.ring, it.segment).value }
+        val kept = held == edit.revision
         if (kept && edit.visitId == lastVisitId) mutableLastVisit.value = mutableLastVisit.value?.copy(score = total)
         Log.i(
             LINK_TAG,
             "VISIT_EDIT ${edit.visitId} revision ${edit.revision}: " +
-                (if (kept) "stored, $total points" else "ignored, revision $stored held"),
+                (if (kept) "stored, $total points" else "ignored, revision $held held"),
         )
-        return Frame.Ack(edit.visitId, stored ?: 0)
+        return Frame.Ack(edit.visitId, held)
     }
 }

@@ -301,4 +301,95 @@ class FramesTest {
         assertThrows(FrameException::class.java) { reader(raw(MAX_EDIT_BYTES + 1, 12)).readFrame() }
         assertThrows(FrameException::class.java) { reader(raw(MAX_HELLO_BYTES + 1, 1)).readFrame() }
     }
+
+    private fun historyVisit(
+        id: String,
+        darts: Int = 3,
+    ) = HistoryVisit(
+        visitId = id,
+        readAt = 1_765_000_000_000,
+        readBy = "0.7.0",
+        revision = 2,
+        entered = false,
+        corrected = true,
+        scoring = 0,
+        darts = List(darts) { edited.copy(number = it + 1) },
+        photos = listOf(HistoryPhoto("photo-$id", "AB".repeat(32), 2048, 1536, kept = true, DoubleArray(9) { 1.0 })),
+    )
+
+    @Test
+    fun `every history frame survives a round trip`() {
+        val push = Frame.VisitPush("visit-2", 1_765_000_000_000, "0.7.0", 3, true, 0, listOf(edited), listOf(photo()))
+        val input =
+            reader(
+                bytesOf(
+                    Frame.History(5, Long.MAX_VALUE, MAX_HISTORY_VISITS),
+                    Frame.HistoryPage(5, listOf(historyVisit("a"), historyVisit("b", darts = 0))),
+                    Frame.PhotoGet(6, "photo-a", thumbnail = true),
+                    push,
+                    Frame.VisitDelete("visit-2"),
+                    Frame.Ack("visit-2", DELETED_REVISION),
+                ),
+            )
+        assertEquals(Frame.History(5, Long.MAX_VALUE, MAX_HISTORY_VISITS), input.readFrame())
+        val page = input.readFrame() as Frame.HistoryPage
+        assertEquals(listOf("a", "b"), page.visits.map { it.visitId })
+        assertEquals(3, page.visits[0].darts.size)
+        assertEquals(edited, page.visits[0].darts[0])
+        assertTrue(page.visits[0].corrected)
+        assertEquals(
+            "photo-a",
+            page.visits[0]
+                .photos
+                .single()
+                .photoId,
+        )
+        assertTrue(
+            page.visits[0]
+                .photos
+                .single()
+                .kept,
+        )
+        assertEquals(Frame.PhotoGet(6, "photo-a", true), input.readFrame())
+        val pushed = input.readFrame() as Frame.VisitPush
+        assertEquals("visit-2", pushed.visitId)
+        assertEquals(3, pushed.revision)
+        assertTrue(pushed.entered)
+        assertEquals(listOf(edited), pushed.darts)
+        assertArrayEquals(photo().jpeg, pushed.photos.single().jpeg)
+        assertEquals(Frame.VisitDelete("visit-2"), input.readFrame())
+        assertEquals(Frame.Ack("visit-2", DELETED_REVISION), input.readFrame())
+    }
+
+    @Test
+    fun `a HISTORY_PAGE over 256 KiB is refused before the body is read`() {
+        assertThrows(FrameException::class.java) { reader(raw(MAX_HISTORY_PAGE_BYTES + 1, 15)).readFrame() }
+    }
+
+    @Test
+    fun `a HISTORY_PAGE of more than 50 Visits is refused`() {
+        val bytes = bytesOf(Frame.HistoryPage(1, List(MAX_HISTORY_VISITS) { historyVisit("v$it", darts = 0) }))
+        // The count follows the request id: patch it from 50 to 51.
+        assertEquals(MAX_HISTORY_VISITS, bytes[5 + 4 + 3].toInt())
+        bytes[5 + 4 + 3] = (MAX_HISTORY_VISITS + 1).toByte()
+        assertThrows(FrameException::class.java) { reader(bytes).readFrame() }
+    }
+
+    @Test
+    fun `the Hub's page stops at the newest Visits that fit 256 KiB, and always at 50`() {
+        val heavy = List(MAX_HISTORY_VISITS) { historyVisit("v$it", darts = MAX_VISIT_DARTS) }
+        val page = historyPage(1, heavy + historyVisit("more"))
+        assertTrue(page.visits.size <= MAX_HISTORY_VISITS)
+        assertEquals(heavy.take(page.visits.size).map { it.visitId }, page.visits.map { it.visitId })
+        assertTrue(bytesOf(page).size - 5 <= MAX_HISTORY_PAGE_BYTES)
+        reader(bytesOf(page)).readFrame()
+
+        val huge = List(MAX_HISTORY_VISITS) { historyVisit("w$it", darts = MAX_VISIT_DARTS).copyWithLongId() }
+        val trimmed = historyPage(2, huge)
+        assertTrue(trimmed.visits.size < MAX_HISTORY_VISITS)
+        assertTrue(bytesOf(trimmed).size - 5 <= MAX_HISTORY_PAGE_BYTES)
+    }
+
+    private fun HistoryVisit.copyWithLongId() =
+        HistoryVisit(visitId + "x".repeat(6_000), readAt, readBy, revision, entered, corrected, scoring, darts, photos)
 }

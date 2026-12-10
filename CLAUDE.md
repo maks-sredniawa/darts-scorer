@@ -44,7 +44,7 @@ let us do otherwise".">
 | --- | --- |
 | Kotlin, Jetpack Compose, Material 3 | Android only, `minSdk` 26 |
 | **Navigation 3** (`androidx.navigation3`) | Replaces Navigation Compose 2.x — don't reintroduce the old one |
-| No database | DataStore preferences only; Room and the schema gate return with the first table — ADR-0001's 2026-11-12 amendment |
+| Room, on a Hub only | Schema version 1, `JournalMode.TRUNCATE`, behind the launch gate; a Player's phone never creates the database — ADR-0010 decision 7, ADR-0001's 2026-12-10 amendment |
 | Manual DI via `AppContainer`, **not Hilt** | Constructor injection is clearer at this size and easy to migrate later |
 | Nothing scheduled, nothing posted | No WorkManager, alarms or notifications — ADR-0003's 2026-11-12 amendment |
 | Photo Picker + `TakePicture` for the handheld path; **CameraX for the Mounted camera** only | `CAMERA` is declared, so the handheld path asks for it first — ADR-0009, `phase-G.md` D5 |
@@ -52,15 +52,15 @@ let us do otherwise".">
 | Play Billing (`tip/`), for the tip only | Unlocks nothing; adds `BILLING`. `INTERNET` is kept for the link, and billing's logging backend (`transport-backend-cct`) is excluded — ADR-0007, ADR-0009 decision 12 |
 | The link (`link/`): NSD, then mutual TLS pinned both ways | Platform `SSLSocket` and a Keystore EC key, no library; local peers only; the pins in the no-backup pairing store — ADR-0009 decisions 2 to 4 |
 | Four roles: the Player's phone (the default), Mounted camera, Hub and Remote | A Hub reads and keeps the Visits while its screen is in front; a Remote holds the controls and reads on itself only while its Hub cannot be reached; the Remote link is the camera link's shape — ADR-0010 |
-| On-device storage only | No backend. Auto Backup, include-only: the preferences, never a photo — ADR-0005 |
+| On-device storage only | No backend. Auto Backup, include-only: the preferences and the database, never a photo — ADR-0005 |
 | `ml/`: uv, Python 3.12, code only | The data tools, off the phone; Photos, labels and training weights live in `DARTS_DATA`, never in git. The exported model the app ships is committed, in `assets/model/` — ADR-0008 (2026-11-20), `docs/phase-1.md` D1 |
 | LiteRT 1.4.2 (`scoring/`), on the CPU | The model on the phone; its Kotlin pipeline is held to `ml/`'s `locate()` by phase 1's gate — ADR-0008 (2026-11-19) |
 
 ## House rules
 
-- **An update never loses a user's data.** There is no database yet, so the schema rule is parked:
-  the first table brings back Room, the launch gate and `docs/DOD.md`'s five points (ADR-0001's
-  2026-11-12 amendment).
+- **An update never loses a user's data.** From schema version 1, which reaches testers, every
+  schema change owes `docs/DOD.md`'s five points, and `scripts/schema-gate.py` checks three of them (ADR-0001's
+  2026-12-10 amendment).
 - **A branch merges with every shipped language complete.** Adding an English string does *not*
   redden your build — completeness is a merge gate (`scripts/translation-gate.py`), not a test, so
   copy is translated **once** rather than against draft wording and again after review. Everything
@@ -129,7 +129,8 @@ app/src/main/java/<namespace>/
   MainActivity.kt, MainApplication.kt, AppContainer.kt, Navigation.kt, NavigationKeys.kt
                the app shell and Nav3 wiring stay at the package root, not under ui/ — they describe
                how the app hangs together rather than any one screen
-  data/        preferences (DataStore)
+  data/        preferences (DataStore); Room behind the launch gate, and VisitStore, the Hub's Visits
+               and a Remote's waiting ones
   media/       MediaFiles.kt — the single path for persisting images, kind-aware
   theme/       generated palette, type scale, spacing, the night-mode window half
   scoring/     a Photo in, the Board and its Darts out: the port of ml/'s locate(), on LiteRT
@@ -139,8 +140,9 @@ app/src/main/java/<namespace>/
                the frames, the pinned TLS, the pairing proof and the local-peer check
   tip/         the tip through Play Billing, held by AppContainer so a purchase finishes after its
                screen is gone, and the rule for its one ask on the home screen (ADR-0007)
-  ui/          Compose screens + ViewModels, one package per area; ui/visit/ is the home tab, and
-               ui/roles/ holds the Hub's screen, the Remote's pairing and the choice between them
+  ui/          Compose screens + ViewModels, one package per area; ui/visit/ is the home tab,
+               ui/roles/ holds the Hub's screen, the Remote's pairing and the choice between them, and
+               ui/history/ a Remote's History and the Hub's Photos row in Settings
   ui/support/  Help and feedback, Credits and Settings' About rows — shared by every app. Only
                SupportConfig.kt is this app's; the rest, and each strings.xml's shared:support block,
                arrive from android-starter's scripts/sync-support.py, so change them there

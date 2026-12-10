@@ -57,6 +57,7 @@ class RemoteLink(
     private val appVersion: String,
     debugTarget: StateFlow<InetSocketAddress?>,
     acceptsLoopback: Boolean,
+    private val outbox: VisitOutbox? = null,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private val dialer = LinkDialer(finder, debugTarget, acceptsLoopback)
@@ -83,6 +84,8 @@ class RemoteLink(
 
     /** The latest correction not yet acknowledged; sent again when the link comes back. */
     @Volatile private var unacked: Frame.VisitEdit? = null
+
+    private val deletions = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
 
     /** Pairing mode: proves [payload]'s token to the Hub it names, until one answers or the caller gives up. */
     suspend fun pair(payload: PairingPayload): RemotePairing =
@@ -250,6 +253,7 @@ class RemoteLink(
     private suspend fun CoroutineScope.hold(session: LinkSession) {
         this@RemoteLink.session = session
         var lastPong = clock()
+        outbox?.let { push(session, it) }
         unacked?.let { session.send(it) }
         val pinger =
             launch {
@@ -270,6 +274,8 @@ class RemoteLink(
                     is Frame.Status -> mutableStatus.value = frame
                     is Frame.Visit -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.Error -> pending.remove(frame.requestId)?.complete(frame)
+                    is Frame.HistoryPage -> pending.remove(frame.requestId)?.complete(frame)
+                    is Frame.Photo -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.Ack -> acknowledged(frame)
                     else -> throw FrameException("Unexpected ${frame::class.simpleName} from the hub")
                 }
@@ -282,11 +288,75 @@ class RemoteLink(
         }
     }
 
-    private fun acknowledged(ack: Frame.Ack) {
+    private fun CoroutineScope.acknowledged(ack: Frame.Ack) {
+        Log.i(LINK_TAG, "ACK ${ack.visitId} at revision ${ack.revision}")
+        if (ack.revision == DELETED_REVISION) {
+            deletions.remove(ack.visitId)?.complete(Unit)
+            return
+        }
+        if (ack.revision < 0) return
         val waiting = unacked
         if (waiting != null && waiting.visitId == ack.visitId && ack.revision >= waiting.revision) unacked = null
-        Log.i(LINK_TAG, "ACK ${ack.visitId} at revision ${ack.revision}")
+        outbox?.let { launch { it.delivered(ack.visitId) } }
     }
+
+    /** Each Visit read here while the Hub was away, sent before any correction so the Hub holds it first. */
+    private suspend fun push(
+        session: LinkSession,
+        outbox: VisitOutbox,
+    ) {
+        for (push in outbox.waiting()) {
+            Log.i(LINK_TAG, "VISIT_PUSH ${push.visitId} revision ${push.revision}")
+            session.send(push)
+        }
+    }
+
+    /** A Visit just read here in fallback, sent at once if the Hub came back meanwhile. */
+    suspend fun pushWaiting() {
+        val current = session ?: return
+        val outbox = outbox ?: return
+        try {
+            withContext(Dispatchers.IO) { push(current, outbox) }
+        } catch (e: IOException) {
+            Log.i(LINK_TAG, "VISIT_PUSH waits for the hub: $e")
+        }
+    }
+
+    /** One page of the Hub's history, newest first, read before [before]; null when the Hub cannot be asked. */
+    suspend fun history(before: Long): List<HistoryVisit>? =
+        (exchange(READ_TIMEOUT_MILLIS) { Frame.History(it, before, MAX_HISTORY_VISITS) } as? Frame.HistoryPage)?.visits
+
+    /** A stored Photo's JPEG, or its thumbnail's; null when its files are gone or the Hub cannot be asked. */
+    suspend fun photo(
+        photoId: String,
+        thumbnail: Boolean,
+    ): ByteArray? = (exchange(READ_TIMEOUT_MILLIS) { Frame.PhotoGet(it, photoId, thumbnail) } as? Frame.Photo)?.jpeg
+
+    /** *Delete Visit*: true once the Hub has deleted it. */
+    suspend fun deleteVisit(visitId: String): Boolean {
+        val current = session ?: return false
+        val done = CompletableDeferred<Unit>()
+        deletions[visitId] = done
+        return try {
+            withContext(Dispatchers.IO) { current.send(Frame.VisitDelete(visitId)) }
+            withTimeoutOrNull(READ_TIMEOUT_MILLIS) { done.await() } != null
+        } catch (e: IOException) {
+            false
+        } finally {
+            deletions.remove(visitId, done)
+        }
+    }
+
+    /** The answer to a request, or null when there is no link, it drops, or nothing comes in time. */
+    private suspend fun exchange(
+        timeout: Long,
+        frame: (Int) -> Frame,
+    ): Frame? =
+        try {
+            ask(timeout, frame)
+        } catch (e: CaptureFailed) {
+            null
+        }
 
     /**
      * This Visit's Photo through the Hub's camera, read on the Hub: the camera's 10 s, then the time
@@ -303,7 +373,17 @@ class RemoteLink(
     private suspend fun request(
         timeout: Long,
         frame: (Int) -> Frame,
-    ): Frame.Visit {
+    ): Frame.Visit =
+        when (val answer = ask(timeout, frame)) {
+            is Frame.Visit -> answer
+            is Frame.Error -> throw CaptureFailed(CaptureFailure.CAMERA_ERROR, answer.code)
+            else -> throw CaptureFailed(CaptureFailure.LINK_LOST)
+        }
+
+    private suspend fun ask(
+        timeout: Long,
+        frame: (Int) -> Frame,
+    ): Frame {
         val current = session ?: throw CaptureFailed(CaptureFailure.NOT_CONNECTED)
         val id = requestIds.incrementAndGet()
         val reply = CompletableDeferred<Frame>()
@@ -314,12 +394,7 @@ class RemoteLink(
             } catch (e: IOException) {
                 throw CaptureFailed(CaptureFailure.LINK_LOST)
             }
-            return when (val answer = withTimeoutOrNull(timeout) { reply.await() }) {
-                null -> throw CaptureFailed(CaptureFailure.TIMED_OUT)
-                is Frame.Visit -> answer
-                is Frame.Error -> throw CaptureFailed(CaptureFailure.CAMERA_ERROR, answer.code)
-                else -> throw CaptureFailed(CaptureFailure.LINK_LOST)
-            }
+            return withTimeoutOrNull(timeout) { reply.await() } ?: throw CaptureFailed(CaptureFailure.TIMED_OUT)
         } finally {
             pending.remove(id)
         }

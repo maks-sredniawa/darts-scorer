@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.licensee)
 }
 
@@ -202,6 +203,13 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// Room exports the compiled schema as JSON, committed: every later migration is transcribed from it
+// (ADR-0001), and `scripts/schema-gate.py` looks for it.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.generateKotlin", "true")
+}
+
 // Attribution, generated rather than remembered.
 //
 // The obligation is over the **resolved runtime classpath**, not the entries in
@@ -297,6 +305,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // The tip (ADR-0007). Its logging's only backend is excluded, so with INTERNET declared for the
     // Mounted camera it still cannot leave the phone (ADR-0009, decision 12).

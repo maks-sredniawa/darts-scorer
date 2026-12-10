@@ -10,7 +10,10 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.dartsscorer.camera.CameraRig
 import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.camera.pairingStoreFile
+import app.dartsscorer.data.APP_DATABASE_FILE
 import app.dartsscorer.data.AppPreferences
+import app.dartsscorer.data.VisitStore
+import app.dartsscorer.data.buildAppDatabase
 import app.dartsscorer.link.CameraServer
 import app.dartsscorer.link.HubServer
 import app.dartsscorer.link.HubWork
@@ -22,7 +25,9 @@ import app.dartsscorer.link.MulticastHold
 import app.dartsscorer.link.PlayerLink
 import app.dartsscorer.link.RemoteLink
 import app.dartsscorer.media.MediaFiles
+import app.dartsscorer.media.MediaPhotoFiles
 import app.dartsscorer.tip.TipJar
+import app.dartsscorer.ui.history.RemoteHistory
 import app.dartsscorer.ui.roles.PhoneHubWork
 import app.dartsscorer.ui.visit.DeviceVisitPhotos
 import app.dartsscorer.ui.visit.RoleVisitLinks
@@ -112,10 +117,19 @@ class AppContainer(
             LinkDebug.ACCEPTS_LOOPBACK,
         ) { LinkDebug.skipMulticastLock.value }
 
-    /** Holds the model, so it outlives the Visit screen and is mapped only when the first Photo needs it. */
-    val visitPhotos by lazy { DeviceVisitPhotos(appContext, media) }
+    /** Room, built on first use; [MainApplication] forces nothing here before the launch gate passes (ADR-0001). */
+    private val database by lazy { buildAppDatabase(appContext) }
 
-    /** A Remote's link to its Hub (ADR-0010, decision 3): one for the app, as [playerLink] is. */
+    /** The Hub's Visits and a Remote's waiting ones; creates the database only by writing (`phase-H.md` D5 (b)). */
+    val visits by lazy {
+        VisitStore(
+            dao = { database.visitDao() },
+            exists = { appContext.getDatabasePath(APP_DATABASE_FILE).exists() },
+            files = MediaPhotoFiles(media),
+        )
+    }
+
+    /** The Remote's link to its Hub, shared by the Visit screen and History (ADR-0010, decision 3). */
     val remoteLink by lazy {
         RemoteLink(
             ::linkIdentity,
@@ -123,12 +137,19 @@ class AppContainer(
             BuildConfig.VERSION_NAME,
             LinkDebug.hubTarget,
             LinkDebug.ACCEPTS_LOOPBACK,
+            outbox = visits,
         )
     }
 
+    /** The Remote's History: its Hub's pages and the Visits waiting here (`phase-H.md` §5). */
+    val remoteHistory by lazy { RemoteHistory(remoteLink, visits, pairing.hubPin, appContext.cacheDir) }
+
+    /** Holds the model, so it outlives the Visit screen and is mapped only when the first Photo needs it. */
+    val visitPhotos by lazy { DeviceVisitPhotos(appContext, media, kept = visits::keptPathsNow) }
+
     /** What the Visit screen takes with and reads through, by this phone's role (`phase-H.md` §5). */
     val visitLinks: VisitLinks by lazy {
-        RoleVisitLinks(pairing, playerLink, visitPhotos, remoteLink, applicationScope)
+        RoleVisitLinks(pairing, playerLink, visitPhotos, remoteLink, visits, applicationScope)
     }
 
     /** One per Hub screen: the Player's phone's camera link and reading, done for the Remote. */
@@ -144,6 +165,7 @@ class AppContainer(
             LinkDebug.ACCEPTS_LOOPBACK,
             { LinkDebug.skipMulticastLock.value },
             work,
+            visits,
         )
 
     /**

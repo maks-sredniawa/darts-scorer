@@ -33,6 +33,7 @@ import app.dartsscorer.ui.common.LinkRow
 import app.dartsscorer.ui.common.LinkTarget
 import app.dartsscorer.ui.common.SectionHeader
 import app.dartsscorer.ui.common.SwitchRow
+import app.dartsscorer.ui.history.HubPhotosSettings
 import app.dartsscorer.ui.support.AboutSection
 import app.dartsscorer.ui.support.LanguageReportRow
 
@@ -98,6 +99,8 @@ fun SettingsScreen(
                 target = LinkTarget.Inside,
                 onClick = { onOpenHubAndRemote(state.role == PhoneRole.REMOTE) },
             )
+
+            HubPhotosSettings()
 
             SectionHeader(stringResource(R.string.settings_data))
             RestoreDefaultsRow(onRestore = viewModel::restoreDefaults)
