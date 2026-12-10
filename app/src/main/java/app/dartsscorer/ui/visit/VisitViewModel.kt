@@ -425,24 +425,7 @@ class VisitViewModel(
         }
         show(photo, keepNoBoard = true)
         cameraReads = mapOf(number to readDarts)
-        visit.update { state ->
-            val cameras = state.cameras ?: return@update state
-            state.copy(
-                cameras =
-                    cameras.copy(
-                        photos =
-                            cameras.photos.map {
-                                if (it.number ==
-                                    number
-                                ) {
-                                    it.copy(phase = state.phase)
-                                } else {
-                                    it
-                                }
-                            },
-                    ),
-            )
-        }
+        visit.update { state -> state.copy(cameras = state.cameras?.copy(photos = state.cameraPhotos)) }
     }
 
     private suspend fun addCameraPhoto(
@@ -565,8 +548,6 @@ class VisitViewModel(
             )
         if (!byPlayer && phase is VisitPhase.Scored) preferences.incrementVisitsScored(photo)
     }
-
-    private fun PlayerLinkState.settled() = this != PlayerLinkState.LOOKING
 
     private fun failureOf(
         e: CaptureFailed,
