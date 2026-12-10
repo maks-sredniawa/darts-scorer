@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** One paired camera's row: its number by pairing order, its link and whether it is the main one. */
@@ -55,10 +56,18 @@ data class AddMountedCameraUiState(
     val adding: Boolean = false,
     /** On a Remote nothing pairs here: cameras are added on its Hub (`phase-H.md` §5). */
     val onRemote: Boolean = false,
+    /** Moved on each change that removes the control a player may be on, so the screen places focus. */
+    val focusMove: FocusMove = FocusMove(),
 ) {
     val paired: Boolean get() = cameras.isNotEmpty()
     val full: Boolean get() = cameras.size >= MAX_CAMERAS
 }
+
+data class FocusMove(
+    val serial: Int = 0,
+    /** After a confirming dialog, whose closing TalkBack follows with a focus of its own. */
+    val afterDialog: Boolean = false,
+)
 
 /**
  * *Add a mounted camera* on a Hub or Player's phone (`phase-G.md` §4, `phase-H.md` §7): the QR and
@@ -77,6 +86,7 @@ class AddMountedCameraViewModel(
     private val code = MutableStateFlow<String?>(null)
     private val justPaired = MutableStateFlow<Int?>(null)
     private val adding = MutableStateFlow(false)
+    private val focusMove = MutableStateFlow(FocusMove())
     private var running: Job? = null
 
     private val rows =
@@ -92,6 +102,7 @@ class AddMountedCameraViewModel(
         combine(code, rows, pairLink.state, justPaired, adding) { code, rows, link, justPaired, adding ->
             AddMountedCameraUiState(code.takeIf { rows.isEmpty() || adding }, rows, link, justPaired, adding)
         }.combine(pairing.role) { state, role -> state.copy(onRemote = role == PhoneRole.REMOTE) }
+            .combine(focusMove) { state, move -> state.copy(focusMove = move) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddMountedCameraUiState())
 
     /** Pairs or holds the links only while the screen is in front: nothing runs in the background. */
@@ -128,28 +139,51 @@ class AddMountedCameraViewModel(
         code.value = null
         if (pairing.pinCamera(camera)) justPaired.value = pairing.cameras.first().numberOf(camera)
         adding.value = false
+        moveFocus()
+    }
+
+    private fun moveFocus(afterDialog: Boolean = false) {
+        focusMove.update { FocusMove(it.serial + 1, afterDialog) }
     }
 
     /** *Add a mounted camera* below the rows: the code comes back, with a new token. */
     fun addCamera() {
         justPaired.value = null
         adding.value = true
+        moveFocus()
     }
 
     fun cancelAdding() {
         adding.value = false
+        moveFocus()
     }
 
     fun setMain(camera: String) {
         viewModelScope.launch { pairing.setMainCamera(camera) }
     }
 
-    /** Also *Pair again*: that camera's pin goes, and with no camera left the QR comes back with a new token. */
     fun unpair(camera: String) {
         justPaired.value = null
         viewModelScope.launch {
             pairing.unpairCamera(camera)
-            Log.i(LINK_TAG, "Unpaired the Mounted camera $camera")
+            Log.i(LINK_TAG, "Unpaired the Mounted camera ${camera.take(8)}")
+            moveFocus(afterDialog = true)
+        }
+    }
+
+    /** That camera's pin goes and the code comes back with a new token, for the camera to scan again. */
+    fun pairAgain(camera: String) {
+        justPaired.value = null
+        viewModelScope.launch {
+            pairing.unpairCamera(camera)
+            Log.i(LINK_TAG, "Pairing the Mounted camera ${camera.take(8)} again")
+            // With no camera left the code is back anyway, and Cancel would have nothing to return to.
+            adding.value =
+                pairing.cameras
+                    .first()
+                    .order
+                    .isNotEmpty()
+            moveFocus(afterDialog = true)
         }
     }
 

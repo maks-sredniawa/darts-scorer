@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,12 +29,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.luminance
@@ -41,6 +51,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -65,9 +76,13 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val QR_MAX = 280.dp
+private const val DIALOG_SETTLE_MILLIS = 1_500L
+private const val FOCUS_TRIES = 30
 
 /** *Add a mounted camera*, on the Player's phone (`phase-G.md` §4 and its 2026-11-23 design). */
 @Composable
@@ -82,6 +97,7 @@ fun AddMountedCameraScreen(
         viewModel.start()
         onStopOrDispose { viewModel.stop() }
     }
+    val focus = rememberAddCameraFocus(state)
     DetailScaffold(
         title = stringResource(R.string.mounted_camera_add),
         onBack = onBack,
@@ -98,15 +114,17 @@ fun AddMountedCameraScreen(
             }
             if (state.paired) {
                 SectionHeader(
-                    stringResource(
-                        if (state.cameras.size >
-                            1
-                        ) {
-                            R.string.add_camera_paired_cameras
-                        } else {
-                            R.string.add_camera_paired_header
-                        },
-                    ),
+                    modifier = Modifier.focusRequester(focus.header).focusable(),
+                    text =
+                        stringResource(
+                            if (state.cameras.size >
+                                1
+                            ) {
+                                R.string.add_camera_paired_cameras
+                            } else {
+                                R.string.add_camera_paired_header
+                            },
+                        ),
                 )
                 Text(
                     when (val number = state.justPaired) {
@@ -120,16 +138,17 @@ fun AddMountedCameraScreen(
                             .padding(horizontal = Spacing.base)
                             .semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                CameraRows(state.cameras, viewModel::setMain, viewModel::unpair)
+                CameraRows(state.cameras, viewModel::setMain, viewModel::unpair, onPairAgain = viewModel::pairAgain)
                 if (!state.full && !state.adding) {
                     OutlinedButton(
                         onClick = viewModel::addCamera,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.base),
+                        modifier =
+                            Modifier.fillMaxWidth().padding(horizontal = Spacing.base).focusRequester(focus.add),
                     ) { Text(stringResource(R.string.mounted_camera_add)) }
                 }
             }
             if (!state.paired || state.adding) {
-                LinkStatus(state)
+                LinkStatus(state, Modifier.focusRequester(focus.status).focusable())
                 state.code?.let {
                     PairingCodeBlock(
                         it,
@@ -150,15 +169,61 @@ fun AddMountedCameraScreen(
     }
 }
 
+private class AddCameraFocus {
+    val status = FocusRequester()
+    val add = FocusRequester()
+    val header = FocusRequester()
+
+    fun target(state: AddMountedCameraUiState): FocusRequester =
+        when {
+            !state.paired || state.adding -> status
+            !state.full -> add
+            else -> header
+        }
+}
+
+/**
+ * Pairing, *Add a mounted camera*, *Cancel*, *Unpair* and *Pair again* each remove the control that
+ * was used, so focus goes to what replaced it rather than back to the top (`phase-H.md` §5).
+ */
+@Composable
+private fun rememberAddCameraFocus(state: AddMountedCameraUiState): AddCameraFocus {
+    val focus = remember { AddCameraFocus() }
+    val window = LocalWindowInfo.current
+    val current by rememberUpdatedState(state)
+    var placed by rememberSaveable { mutableIntStateOf(state.focusMove.serial) }
+    LaunchedEffect(state.focusMove) {
+        val move = state.focusMove
+        if (move.serial == placed) return@LaunchedEffect
+        placed = move.serial
+        if (move.afterDialog) {
+            // TalkBack places its own focus about a second after a dialog's window closes.
+            snapshotFlow { window.isWindowFocused }.first { it }
+            delay(DIALOG_SETTLE_MILLIS)
+        }
+        // The store's change can reach the screen a few frames after the move that caused it.
+        repeat(FOCUS_TRIES) {
+            withFrameNanos {}
+            if (runCatching { focus.target(current).requestFocus(FocusDirection.Enter) }.getOrDefault(false)) {
+                return@LaunchedEffect
+            }
+        }
+    }
+    return focus
+}
+
 /** While a camera is being paired: waiting, or the old camera that cannot pair. */
 @Composable
-private fun LinkStatus(state: AddMountedCameraUiState) {
+private fun LinkStatus(
+    state: AddMountedCameraUiState,
+    modifier: Modifier = Modifier,
+) {
     val outdated = state.link == PlayerLinkState.OUTDATED
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.base),
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.base, vertical = Spacing.snug)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +41,8 @@ import app.dartsscorer.ui.visit.TOUCH_TARGET
 /**
  * The paired cameras, one row each: *Camera 1 · Connected*, the *Main camera* radio and its own
  * *Unpair* (`phase-H.md` §5, *The hub's screen*). Each control's accessible name starts with its
- * visible label and adds the camera, so three rows never read as three identical *Unpair*s. Hosted by
+ * visible label and adds the camera, so three rows never read as three identical *Unpair*s; a camera
+ * that refused this phone's pin offers *Pair again* in its *Unpair*'s place. Hosted by
  * *Add a mounted camera* and by the Hub's screen alike: the Hub passes its own state [word]s, tracks
  * each control by camera number for its dim ([mainModifier], [unpairModifier]) and pauses the dim
  * while a dialog is open ([onDialog]).
@@ -51,6 +53,7 @@ fun CameraRows(
     onMain: (String) -> Unit,
     onUnpair: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onPairAgain: (String) -> Unit = onUnpair,
     word: (PlayerLinkState) -> Int = { it.label() },
     mainModifier: (Int) -> Modifier = { Modifier },
     unpairModifier: (Int) -> Modifier = { Modifier },
@@ -70,6 +73,7 @@ fun CameraRows(
                 cameras.size > 1,
                 onMain,
                 onUnpair,
+                onPairAgain,
                 word,
                 mainModifier(camera.number),
                 unpairModifier(camera.number),
@@ -85,6 +89,7 @@ private fun CameraRow(
     choosable: Boolean,
     onMain: (String) -> Unit,
     onUnpair: (String) -> Unit,
+    onPairAgain: (String) -> Unit,
     word: (PlayerLinkState) -> Int,
     mainModifier: Modifier,
     unpairModifier: Modifier,
@@ -141,12 +146,20 @@ private fun CameraRow(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            val unpairOf = stringResource(R.string.camera_unpair_of, camera.number)
-            TextButton(
-                onClick = { confirming = true },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = unpairModifier.semantics { contentDescription = unpairOf },
-            ) { Text(stringResource(R.string.camera_role_unpair)) }
+            if (camera.link == PlayerLinkState.PAIR_AGAIN) {
+                val pairAgainOf = stringResource(R.string.camera_pair_again_of, camera.number)
+                Button(
+                    onClick = { confirming = true },
+                    modifier = unpairModifier.semantics { contentDescription = pairAgainOf },
+                ) { Text(stringResource(R.string.link_pair_again)) }
+            } else {
+                val unpairOf = stringResource(R.string.camera_unpair_of, camera.number)
+                TextButton(
+                    onClick = { confirming = true },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = unpairModifier.semantics { contentDescription = unpairOf },
+                ) { Text(stringResource(R.string.camera_role_unpair)) }
+            }
         }
     }
     if (confirming) {
@@ -158,7 +171,13 @@ private fun CameraRow(
                 TextButton(
                     onClick = {
                         confirming = false
-                        onUnpair(camera.camera)
+                        if (camera.link ==
+                            PlayerLinkState.PAIR_AGAIN
+                        ) {
+                            onPairAgain(camera.camera)
+                        } else {
+                            onUnpair(camera.camera)
+                        }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.camera_role_unpair)) }
