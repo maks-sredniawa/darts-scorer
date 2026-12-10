@@ -1,15 +1,8 @@
 package app.dartsscorer.data
 
 /**
- * **What a launch should do about the database that is already on the phone** (ADR-0001).
- *
- * The guard used to ask one question — "is the file at this build's version?" — and treat every
- * answer of "no" the same way. That is right for a background worker, which must not touch a file it
- * has not been told about, and wrong for a launch: it cannot tell *a version this build must not
- * open* from *a version this build has not opened yet*, and an ordinary upgrade is the second one.
- * The cost of the conflation was total: a user updating across a schema bump met the refusal
- * screen, and the migration the project had tested never ran. It is worth reading twice: the two
- * failing cases look identical from inside the guard, and only one of them is a real problem.
+ * What a launch does about the database already on the phone (ADR-0001). A version this build has
+ * not opened yet is an upgrade, not a refusal.
  */
 enum class SchemaGate {
     /** Open the database. Room applies any registered migration on the way in. */
@@ -23,16 +16,8 @@ enum class SchemaGate {
 }
 
 /**
- * Whether the registered migrations can walk [from] up to [to].
- *
- * Takes plain `start to end` pairs rather than Room's `Migration` objects so the rule is a pure
- * function over integers — testable on the JVM without Room, and honest about being nothing more
- * than reachability. Breadth-first rather than "does every consecutive step exist", because Room
- * itself is allowed to take a migration that skips versions, and a rule that is stricter than Room
- * would refuse a file Room could actually open.
- *
- * Downgrades are never reachable: no migration runs backwards, which is why [from] `>=` [to] is
- * false rather than an error.
+ * Whether the registered migrations can walk [from] up to [to], as Room may, skipping versions; never
+ * downwards.
  */
 fun migrationPathExists(
     from: Int,
@@ -58,17 +43,10 @@ fun migrationPathExists(
 }
 
 /**
- * The launch decision, as one pure function so it can be a truth table in a test rather than a
- * behaviour discovered on a phone.
- *
- * **The order of the branches is the whole design.** `destructiveAllowed` is asked *before* the
- * migrations, because a build takes migrations **or** the fallback and never both (ADR-0001): a debug build has no migration registered at all, so a path that exists on
- * paper is not one that build can walk. Asking about migrations first would send a debug build
- * through `Open` and let Room empty the file with no consent screen — the exact thing ADR-0001
- * forbids.
+ * The launch decision. `destructiveAllowed` is asked before the migrations: a debug build registers
+ * none, and opening first would let Room empty the file with no consent screen (ADR-0001).
  *
  * @param onDiskVersion the `user_version` out of the file header, `0` when there is no file yet.
- * @param steps the migrations this build has actually registered, as `start to end`.
  */
 fun schemaGateDecision(
     onDiskVersion: Int,
@@ -77,7 +55,6 @@ fun schemaGateDecision(
     destructiveAllowed: Boolean = destructiveMigrationAllowed(),
 ): SchemaGate =
     when {
-        // Nothing there, or already this build's shape. The ordinary launch, and much the commonest.
         !schemaMismatchPending(onDiskVersion, appSchemaVersion) -> SchemaGate.Open
         destructiveAllowed -> SchemaGate.Consent
         migrationPathExists(onDiskVersion, appSchemaVersion, steps) -> SchemaGate.Open

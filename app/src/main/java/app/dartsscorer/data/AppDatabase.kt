@@ -6,11 +6,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.dartsscorer.BuildConfig
 
-/**
- * The schema version this build expects. The launch gate reads the file's version out of the SQLite
- * header before Room opens it and compares it with this one, and `scripts/schema-gate.py` refuses a
- * bump that arrives without the five points of `docs/DOD.md` (ADR-0001).
- */
 const val APP_SCHEMA_VERSION = 1
 
 const val APP_DATABASE_FILE = "dartsscorer.db"
@@ -25,10 +20,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun visitDao(): VisitDao
 }
 
-/**
- * A build takes migrations or the destructive fallback, never both, which is why the launch gate asks
- * this before it asks whether a migration path exists. Only a debug build may wipe, and never silently.
- */
+/** A build takes migrations or the destructive fallback, never both (ADR-0001). */
 fun destructiveMigrationAllowed(): Boolean = BuildConfig.DEBUG
 
 /**
