@@ -242,10 +242,16 @@ One upload is one Photo and one labels file, nothing else.
 | `labels.day` | the UTC date of the send | retention and the split |
 | `labels.app` | `versionName`, `versionCode`, the two models' file hashes, the route taken (keypoint or whole-dart second pass, `phase-W.md` §5) | which model read it |
 | `labels.source` | `camera`, `mounted` | `phase-W.md` R4: face-on handheld and mounted read differently |
-| `labels.board` | the first pass's Calibration points in Photo pixels, or `none` | the Board as the app saw it |
+| `labels.board` | the scoring pass's inlier Calibration points in Photo pixels, or `none` | the Board the Darts' points belong to |
 | `labels.read` | the app's reading per Dart: point, bed, Score, confidence, unsure | what the model got wrong is the useful half |
 | `labels.darts` | the Darts as confirmed: point, bed, Score, and how each got there: `kept`, `dragged`, `keypad` (drawn at the bed's centre), `tapped`, `added-keypad`, `removed`, `miss` | `keypad` marks a position that is a bed centre, not a Dart (§0) |
 | `labels.total` | the Visit's Score, and whether it was entered by hand | a Visit with no Board found still teaches the Board pass |
+
+*Amended 2026-12-10, the owner deciding a review finding:* `board` is the Board the Darts were
+scored on: the first pass's on the whole-dart route, which keeps it, and the second pass's on the
+keypoint route, which finds the Board again. Training needs the Board that the Darts' coordinates
+belong to. A Visit with no Board found is sent as `route: "keypoint"`, because only the keypoint
+model ran. Every inlier is sent, up to all 80 Calibration points, so the endpoint accepts 80.
 
 **Not sent**: the phone's model or Android version, the time of day, the language, any identifier
 that outlives the send, the player's name or address, and nothing from other Visits. The endpoint

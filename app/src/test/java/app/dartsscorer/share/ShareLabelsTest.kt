@@ -1,5 +1,6 @@
 package app.dartsscorer.share
 
+import app.dartsscorer.scoring.Board
 import app.dartsscorer.scoring.Homography
 import app.dartsscorer.scoring.Point
 import app.dartsscorer.scoring.ReadRoute
@@ -11,6 +12,7 @@ import app.dartsscorer.ui.visit.PhotoSource
 import app.dartsscorer.ui.visit.ShownDart
 import app.dartsscorer.ui.visit.VisitOrigin
 import app.dartsscorer.ui.visit.VisitPhase
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -98,6 +100,23 @@ class ShareLabelsTest {
         assertEquals("70", labels.obj("total").string("score"))
         assertEquals("false", labels.obj("total").string("byHand"))
         assertEquals("mounted", labels(origin = origin.copy(source = PhotoSource.Mounted)).string("source"))
+    }
+
+    @Test
+    fun `every one of the 80 Calibration points is sent when all of them are inliers`() {
+        val all = Board.CALIBRATION_POINTS.mapIndexed { i, point -> point.name to Point(i.toDouble(), i + 0.5) }.toMap()
+        assertEquals(80, all.size)
+        val board =
+            Json
+                .parseToJsonElement(
+                    labels(origin = origin.copy(calibration = all)).toString(),
+                ).jsonObject
+                .obj("board")
+        assertEquals(all.keys, board.keys)
+        assertEquals(
+            JsonArray(listOf(JsonPrimitive(79.0), JsonPrimitive(79.5))),
+            board[Board.CALIBRATION_POINTS.last().name],
+        )
     }
 
     @Test
