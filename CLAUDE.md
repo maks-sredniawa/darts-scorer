@@ -141,8 +141,9 @@ app/src/main/java/<namespace>/
   tip/         the tip through Play Billing, held by AppContainer so a purchase finishes after its
                screen is gone, and the rule for its one ask on the home screen (ADR-0007)
   ui/          Compose screens + ViewModels, one package per area; ui/visit/ is the home tab,
-               ui/roles/ holds the Hub's screen, the Remote's pairing and the choice between them, and
-               ui/history/ a Remote's History and the Hub's Photos row in Settings
+               ui/roles/ holds the Hub's screen, the Remote's pairing and the choice between them,
+               ui/history/ a Remote's History and the Hub's Photos row in Settings, and
+               ui/scoreboard/ the Scoreboard on a Second screen (`docs/phase-T.md`)
   ui/support/  Help and feedback, Credits and Settings' About rows — shared by every app. Only
                SupportConfig.kt is this app's; the rest, and each strings.xml's shared:support block,
                arrive from android-starter's scripts/sync-support.py, so change them there
@@ -151,7 +152,8 @@ app/src/debug/    the developer-only build: Settings' debug section (R2's thread
                   Visits kept), the timing line, each marked Visit kept for `darts-ml pull-marked`,
                   the camera screen's capture button, the link's address field, its capture
                   button and R2's MulticastLock switch, the seed receiver that sets `visits_scored`
-                  for `edge-to-edge.py`'s scenes, and the debug app name
+                  for `edge-to-edge.py`'s scenes, the Scoreboard's safe-area frame and idle in
+                  seconds, and the debug app name
 app/src/release/  only the no-op half of each seam, so main/ can call it unconditionally
 scripts/          the Python toolchain. project.py is the one place the app's identity lives
 ml/               the data tools for ADR-0008's model, a uv project with its own lockfile; code

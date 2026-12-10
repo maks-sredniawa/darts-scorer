@@ -20,7 +20,9 @@ import app.dartsscorer.scoring.Point
 import app.dartsscorer.scoring.Ring
 import app.dartsscorer.tip.TipJar
 import app.dartsscorer.tip.tipAskDue
-import app.dartsscorer.ui.scoreboard.Scoreboard
+import app.dartsscorer.ui.scoreboard.ScoreboardFeed
+import app.dartsscorer.ui.scoreboard.ScoreboardUi
+import app.dartsscorer.ui.scoreboard.SecondScreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -105,6 +107,7 @@ data class VisitUiState(
     val howToSheetOpen: Boolean = false,
     /** The Visit on screen is the Sample Photo: never counted, kept or sent to a Hub (phase-3.md D5). */
     val sample: Boolean = false,
+    val scoreboard: ScoreboardUi = ScoreboardUi(),
 )
 
 class VisitViewModel(
@@ -118,6 +121,8 @@ class VisitViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val linkPin: Flow<String?> = pairing.cameraPins.map { it.firstOrNull() },
     hub: Flow<HubView?> = flowOf(null),
+    private val scoreboard: ScoreboardFeed = ScoreboardFeed(),
+    secondScreen: Flow<SecondScreen?> = flowOf(null),
 ) : ViewModel() {
     private val visit =
         MutableStateFlow(VisitUiState(phase = if (saved.contains(PHOTO)) VisitPhase.Reading else VisitPhase.Empty))
@@ -150,7 +155,12 @@ class VisitViewModel(
                         tipAskDue(asked, visits, installedAt, Instant.now()),
             )
         }.combine(camera) { visit, camera -> visit.copy(camera = camera) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), visit.value)
+            .combine(combine(preferences.scoreboard, secondScreen) { on, screen -> ScoreboardUi(on, screen != null) }) {
+                visit,
+                board,
+                ->
+                visit.copy(scoreboard = board)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), visit.value)
 
     // phase-1.md §4, The start-up sweep. The handle is read here, on the main thread, because
     // cameraReturned may clear CAMERA before the sweep runs.
@@ -173,7 +183,7 @@ class VisitViewModel(
         }
         saved.get<String>(PHOTO)?.let { photo -> arriving = viewModelScope.launch { show(photo) } }
         // `phase-T.md` §2: a correction reaches the Scoreboard when it is committed, never mid-drag.
-        Scoreboard.follow(
+        scoreboard.follow(
             viewModelScope,
             combine(visit, camera, dragging) { visit, camera, dragging -> Triple(visit.phase, camera, dragging) }
                 .filter { !it.third }
@@ -187,6 +197,11 @@ class VisitViewModel(
                 }
             }
         }
+    }
+
+    /** The chip's *Show the Scoreboard*: the switch on, as Settings' (`phase-T.md` D9). */
+    fun showScoreboard() {
+        viewModelScope.launch { preferences.setScoreboard(true) }
     }
 
     fun answerTipAsk() {
@@ -621,6 +636,8 @@ class VisitViewModel(
                         app.container.visitLinks.link,
                         linkPin = app.container.visitLinks.pin,
                         hub = app.container.visitLinks.hub,
+                        scoreboard = app.container.scoreboard,
+                        secondScreen = app.container.secondScreens.screen,
                     )
                 }
             }

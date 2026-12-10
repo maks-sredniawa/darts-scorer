@@ -16,12 +16,14 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import app.dartsscorer.R
 import app.dartsscorer.scoring.Board
 import app.dartsscorer.scoring.Point
 import app.dartsscorer.scoring.Score
@@ -47,6 +49,10 @@ fun ScoreboardBoard(
     val density = LocalDensity.current
     val numberStyle = with(density) { TextStyle(fontSize = sizes.boardNumber.toSp()) }
     val badgeStyle = with(density) { TextStyle(fontSize = sizes.badge.toSp(), fontWeight = FontWeight.Bold) }
+    val resources = LocalResources.current
+    val badgeText = { dart: ScoreboardDart ->
+        if (dart.unsure) resources.getString(R.string.scoreboard_unsure_badge, dart.number) else "${dart.number}"
+    }
     Canvas(modifier) {
         val scale = size.minDimension / (2 * DRAWN_HALF_MM).toFloat()
         val at = { p: Point -> Offset(center.x + p.x.toFloat() * scale, center.y - p.y.toFloat() * scale) }
@@ -54,7 +60,7 @@ fun ScoreboardBoard(
         drawBeds(colors, scale)
         drawWires(colors, scale, wire)
         drawNumbers(colors, measurer, numberStyle, at)
-        drawDarts(darts, colors, measurer, badgeStyle, sizes, resting, scale, wire, at)
+        drawDarts(darts, colors, measurer, badgeStyle, badgeText, sizes, resting, scale, wire, at)
     }
 }
 
@@ -148,6 +154,7 @@ private fun DrawScope.drawDarts(
     colors: ColorScheme,
     measurer: TextMeasurer,
     style: TextStyle,
+    badgeText: (ScoreboardDart) -> String,
     sizes: ScoreboardSizes,
     resting: Boolean,
     scale: Float,
@@ -183,7 +190,7 @@ private fun DrawScope.drawDarts(
         drawCircle(ink, sizes.dot, centre)
     }
     val badged = placed.sortedWith(compareBy({ !it.badgeOnly }, { it.number }))
-    val texts = badged.map { measurer.measure(if (it.unsure) "${it.number}?" else "${it.number}", style) }
+    val texts = badged.map { measurer.measure(badgeText(it), style) }
     val outers =
         texts.map { text ->
             val height = text.size.height.toFloat()
