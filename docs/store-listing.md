@@ -52,7 +52,7 @@ The line that appears under the name in search results, and the most-read text i
 Take a photo of the board after a visit, and it finds your darts and scores them
 ```
 
-### Full description — 3115/4000
+### Full description — 3251/4000
 
 **No health or safety claims**, here or on any page the listing links to — Play's enforcement reads a
 linked page as part of the listing. Say what the app cannot do instead.
@@ -74,6 +74,7 @@ Darts Scorer reads the score of a visit from a photo of the board. Take a photo 
 
 HOW IT WORKS
 • After a visit, take a photo of the board with the darts still in it, or choose one already on your phone.
+• No board at hand? On first launch, Try a Sample Photo reads a photo of a real board, so you can see a result and try the corrections.
 • The app finds the board and the darts, marks each dart on the photo and shows what it scored: single, double, treble, bull or a miss.
 • A dart it is not sure of is marked Check. Drag it to where it really is, or set it on the keypad.
 • Add a dart it missed, or remove one it should not have found. If it finds no board at all, enter the score yourself.
@@ -112,13 +113,14 @@ Darts Scorer
 Zrób zdjęcie tarczy po podejściu, a aplikacja znajdzie rzutki i policzy wynik
 ```
 
-### Full description — 3355/4000
+### Full description — 3533/4000
 
 ```
 Darts Scorer odczytuje wynik podejścia ze zdjęcia tarczy. Po rzutach zrób zdjęcie, a aplikacja znajdzie każdą rzutkę, zaznaczy ją na tarczy i zsumuje podejście, offline, na Twoim telefonie.
 
 JAK TO DZIAŁA
 • Po podejściu zrób zdjęcie tarczy z rzutkami, które w niej zostały, albo wybierz zdjęcie, które już masz w telefonie.
+• Nie masz tarczy pod ręką? Przy pierwszym uruchomieniu przycisk Wypróbuj na przykładowym zdjęciu odczyta zdjęcie prawdziwej tarczy, więc zobaczysz wynik i wypróbujesz poprawki.
 • Aplikacja znajduje tarczę i rzutki, zaznacza każdą rzutkę na zdjęciu i pokazuje, ile zdobyła: pojedyncze, podwójne, potrójne, bull albo pudło.
 • Rzutka, której aplikacja nie jest pewna, ma oznaczenie Sprawdź. Przeciągnij ją tam, gdzie naprawdę jest, albo ustaw ją na klawiaturze.
 • Dodaj rzutkę, której aplikacja nie znalazła, albo usuń taką, której nie powinna była znaleźć. Jeśli nie znajdzie tarczy, wpisz wynik samodzielnie.

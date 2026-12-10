@@ -32,6 +32,8 @@
     <string name="visit_how_to_check">Po zrobieniu zdjęcia sprawdź na nim każdą rzutkę. Aplikacja wciąż myli się przy niektórych, i to nie tylko przy tych oznaczonych „Sprawdź”. Aby zmienić wynik rzutki, stuknij jej przycisk pod wynikiem albo rzutkę na zdjęciu. Na zdjęciu możesz też przytrzymać znacznik rzutki i przeciągnąć go na rzutkę.</string>
     <string name="visit_how_to_more_phones">Zapasowy telefon na statywie może zrobić zdjęcie za ciebie. Skonfiguruj go w Ustawieniach, Więcej telefonów.</string>
     <string name="visit_check_each">Sprawdź na zdjęciu każdą rzutkę: aplikacja wciąż myli się przy niektórych. Aby zmienić rzutkę, stuknij jej przycisk poniżej albo rzutkę na zdjęciu.</string>
+    <string name="visit_try_sample">Wypróbuj na przykładowym zdjęciu</string>
+    <string name="visit_sample_label">Przykładowe zdjęcie</string>
     <string name="visit_take_another">Zrób nowe zdjęcie</string>
     <string name="visit_next">Następne podejście</string>
     <string name="visit_reading">Odczytywanie zdjęcia…</string>

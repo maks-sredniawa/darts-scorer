@@ -10,6 +10,9 @@ internal object FirstRun {
 
     fun adviceInFull(visitsScored: Int): Boolean = visitsScored < ADVICE_IN_FULL_UNTIL
 
+    /** *Try a Sample Photo* is offered only while no Visit is scored (D5). */
+    fun sampleOffered(visitsScored: Int): Boolean = visitsScored == 0
+
     /**
      * [scoredBefore] is the count when the reading started, never the live one, which this Visit moves.
      * [darts] are the ones read: a *No Darts found* result counts toward the five but shows no line.

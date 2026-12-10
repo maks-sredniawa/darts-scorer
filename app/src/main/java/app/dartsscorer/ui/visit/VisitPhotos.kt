@@ -46,6 +46,12 @@ interface VisitPhotos {
     /** Null when the file is missing or does not decode. */
     suspend fun read(photo: String): PhotoReading?
 
+    /** [read], but on this phone even on a Remote, so the Sample Photo never reaches a Hub (phase-3.md D5). */
+    suspend fun readOnThisPhone(photo: String): PhotoReading? = read(photo)
+
+    /** The bundled Sample Photo, written as a new camera target so it takes a chosen Photo's path from here. */
+    suspend fun sample(): String
+
     /** An ended [visit] and the Darts read on it that the player [removed], before its Photo is deleted. */
     fun keep(
         visit: VisitPhase.Shown,
@@ -61,6 +67,8 @@ interface VisitPhotos {
         visit: VisitPhase.Shown,
     ) = Unit
 }
+
+internal const val SAMPLE_PHOTO = "sample/sample.jpg"
 
 /** What the Visit screen reads through and takes with, by the phone's role (`phase-H.md` §2). */
 interface VisitLinks {

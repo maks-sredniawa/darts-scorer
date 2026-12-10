@@ -192,11 +192,9 @@ fun VisitScreen(
     val photoBeside = photo != null && isShortWindow()
     val emptyBeside = phase == VisitPhase.Empty && isShortWindow()
     // Latched while the empty state is shown, so the advice never folds under the player's eyes (phase-3.md §2).
-    val adviceInFull =
-        remember(
-            phase == VisitPhase.Empty,
-            state.visitsScored != null,
-        ) { state.visitsScored?.let(FirstRun::adviceInFull) }
+    val emptyVisits = remember(phase == VisitPhase.Empty, state.visitsScored != null) { state.visitsScored }
+    val adviceInFull = emptyVisits?.let(FirstRun::adviceInFull)
+    val sampleOffered = emptyVisits?.let(FirstRun::sampleOffered) == true
     val howToFocus = state.focus == VisitFocus.HowTo
     Scaffold(
         modifier = modifier,
@@ -226,6 +224,7 @@ fun VisitScreen(
                         phase,
                         state.readHere,
                         state.checkEach,
+                        state.sample,
                         state.focus,
                         onOpenDart = viewModel::openDart,
                         onRemoveDart = viewModel::removeDart,
@@ -251,6 +250,7 @@ fun VisitScreen(
                             } else {
                                 null
                             },
+                        onTrySample = if (sampleOffered) viewModel::trySample else null,
                     )
                 VisitPhase.Reading -> Unit
                 is VisitPhase.NoBoard ->
@@ -266,10 +266,18 @@ fun VisitScreen(
                         ),
                     )
                 // With a Mounted camera paired, Next Visit would be a guess at which camera: the
-                // player taps the one they want (phase-G.md §5).
+                // player taps the one they want (phase-G.md §5). After the Sample no Visit was scored.
                 is VisitPhase.Shown ->
                     Actions(
-                        stringResource(if (mounted?.takes == true) R.string.visit_take_photo else R.string.visit_next),
+                        stringResource(
+                            if (mounted?.takes == true ||
+                                state.sample
+                            ) {
+                                R.string.visit_take_photo
+                            } else {
+                                R.string.visit_next
+                            },
+                        ),
                         takePhoto,
                         choosePhoto,
                         mounted,
@@ -451,6 +459,7 @@ private fun Actions(
     mounted: MountedAction?,
     enterScore: EnterScoreAction? = null,
     howTo: HowToAction? = null,
+    onTrySample: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.base, vertical = Spacing.tight),
@@ -498,6 +507,11 @@ private fun Actions(
             }
         }
         howTo?.let { FoldedHowTo(it) }
+        onTrySample?.let {
+            TextButton(onClick = it, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.visit_try_sample))
+            }
+        }
     }
 }
 

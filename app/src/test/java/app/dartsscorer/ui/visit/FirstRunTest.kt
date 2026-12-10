@@ -24,5 +24,10 @@ class FirstRunTest {
         assertFalse(FirstRun.checkLine(0, misses))
     }
 
+    @Test
+    fun `the Sample Photo is offered only while no Visit is scored`() {
+        assertEquals(listOf(true, false, false, false), listOf(0, 1, 3, 100).map(FirstRun::sampleOffered))
+    }
+
     private val dart = ShownDart(1, null, Score.BULL)
 }

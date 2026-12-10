@@ -259,7 +259,10 @@ production-access application (D10).
       read on `pixel-api36` at 1.0 and 2.0, portrait and landscape, English and Polish, before the
       short-window split moved from 3:2 to D14's 2:3.
 - [ ] **C:** the Sample Photo, its `CONTEXT.md` term, `SamplePhotoTest` and the `visit-sample` scene
-      (D5 (b)); the store's scored-Visit screenshot from it.
+      (D5 (b)); the store's scored-Visit screenshot from it. Built 2026-12-10: the Sample is the
+      2026-12-09 marked Visit `08780db6` (a training day), which the shipped pair reads as S20, S6
+      and S3, Dart 2 marked *Check* (`assets/sample/sample.json`). `SamplePhotoTest`, the scene and the
+      screenshot wait for a device.
 - [ ] **D:** R1's verdict in the copy: the position line, or none, and the check line made
       permanent under verdict 3.
 - [ ] **Readings R2 to R5**: soft-tip, the cold start at 1.0 and 2.0 (English on both images,

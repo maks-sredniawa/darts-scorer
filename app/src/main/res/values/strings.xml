@@ -55,6 +55,10 @@
     <string name="visit_how_to_more_phones">A spare phone on a stand can take the Photo for you. Set one up in Settings, More phones.</string>
     <!-- Under the Score of the first five scored results, none on No Darts found: an instruction to the player, never a claim the app checked. -->
     <string name="visit_check_each">Check each Dart against the Photo: the app still gets some wrong. Tap a Dart\'s chip below, or the Dart on the Photo, to change it.</string>
+    <!-- The Sample Photo (phase-3.md D5): the empty state's button while no Visit is scored, and the
+         label in the Score heading of its result. Sample Photo is a CONTEXT.md term. -->
+    <string name="visit_try_sample">Try a Sample Photo</string>
+    <string name="visit_sample_label">Sample Photo</string>
     <string name="visit_take_another">Take another Photo</string>
     <string name="visit_next">Next Visit</string>
     <string name="visit_reading">Reading the Photo…</string>
