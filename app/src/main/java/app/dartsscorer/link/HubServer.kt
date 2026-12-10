@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,10 +35,13 @@ data class LastVisit(
     val at: Long,
 )
 
-/** What the Hub does for its Remote: the camera and the reading are the Player's phone's, reused. */
+/** What the Hub does for its Remote: the cameras and the reading are the Player's phone's, reused. */
 interface HubWork {
-    /** This Visit's Photo from the Hub's camera, read; [CaptureRefused] when there is none. */
-    suspend fun take(): HubReading
+    /**
+     * This Visit's Photos from every connected camera, read the main camera's first: the Visit so far
+     * after each ([hubTake]). [CaptureRefused] or [CaptureFailed] when no camera sent one.
+     */
+    fun take(): Flow<HubVisit>
 
     /** A handheld Photo's JPEG, read. */
     suspend fun read(jpeg: ByteArray): HubReading
@@ -195,8 +199,7 @@ class HubServer(
                         session.send(Frame.Pong)
                         session.send(status())
                     }
-                    is Frame.Take ->
-                        launch { reply(session, frame.requestId, frame.visitId, "TAKE", null) { work.take() } }
+                    is Frame.Take -> launch { replyTake(session, frame.requestId, frame.visitId) }
                     is Frame.Read ->
                         launch {
                             Log.i(LINK_TAG, "READ ${frame.requestId}: a Photo of ${frame.jpeg.size} bytes")
@@ -283,10 +286,7 @@ class HubServer(
                     } finally {
                         readings.decrementAndGet()
                     }
-                lastVisitId = visitId
-                val score = read.photo.darts.sumOf { Score(it.ring, it.segment).value }
-                mutableLastVisit.value =
-                    LastVisit(score.takeIf { read.photo.toBoard != null }, System.currentTimeMillis())
+                lastVisitOf(visitId, read.photo)
                 jpeg = handheld ?: read.photo.jpeg
                 Frame.Visit(requestId, visitId, appVersion, read.readMillis, 0, listOf(read.photo))
             } catch (e: CancellationException) {
@@ -294,29 +294,110 @@ class HubServer(
             } catch (e: CaptureRefused) {
                 Frame.Error(requestId, e.code)
             } catch (e: CaptureFailed) {
-                val code =
-                    when (e.failure) {
-                        CaptureFailure.NOT_CONNECTED -> CaptureError.NOT_READY
-                        else -> e.code ?: CaptureError.FAILED
-                    }
-                Frame.Error(requestId, code)
+                Frame.Error(requestId, e.toError())
             } catch (e: Exception) {
                 Log.w(LINK_TAG, "$what $requestId failed", e)
                 Frame.Error(requestId, CaptureError.FAILED)
             }
         val fresh = reply is Frame.Visit && stored("VISIT ${reply.visitId}") { history.read(reply) } == true
-        try {
-            withContext(Dispatchers.IO) { session.send(reply) }
-            Log.i(LINK_TAG, "Answered $what $requestId: ${reply.describe()}")
-        } catch (e: IOException) {
-            Log.i(LINK_TAG, "$what $requestId's answer was dropped: $e")
-        }
+        send(session, reply, "$what $requestId")
         statusChanged()
         if (fresh && reply is Frame.Visit) {
             val photos = listOf(jpeg)
             stored("The Photos of ${reply.visitId}") { history.keepPhotos(reply, photos) }
         }
     }
+
+    /**
+     * The first `VISIT` once a camera's Photo is read, then the same Visit again with each camera that
+     * answers after it (ADR-0010, decision 8). Each Photo is kept as it comes, and a later camera that
+     * takes over the scoring moves the stored Visit to it while the Remote has not corrected it.
+     */
+    private suspend fun replyTake(
+        session: LinkSession,
+        requestId: Int,
+        visitId: String,
+    ) {
+        var sent: Frame.Visit? = null
+        var fresh = false
+        val kept = mutableSetOf<Int>()
+        readings.incrementAndGet()
+        statusChanged()
+        val failure =
+            try {
+                work.take().collect { visit ->
+                    val frame =
+                        Frame.Visit(
+                            requestId,
+                            visitId,
+                            appVersion,
+                            visit.readMillis,
+                            visit.scoring,
+                            visit.photos,
+                            visit.main,
+                            visit.asked,
+                        )
+                    val first = sent == null
+                    val moved =
+                        if (first) {
+                            fresh = stored("VISIT $visitId") { history.read(frame) } == true
+                            true
+                        } else {
+                            fresh && stored("VISIT $visitId's update") { history.rescore(frame) } == true
+                        }
+                    if (moved) lastVisitOf(visitId, frame.photos[frame.scoring])
+                    send(session, frame, "TAKE $requestId")
+                    sent = frame
+                    if (fresh) {
+                        val jpegs = frame.photos.map { photo -> photo.jpeg?.takeIf { kept.add(photo.number) } }
+                        stored("The Photos of $visitId") { history.keepPhotos(frame, jpegs) }
+                    }
+                }
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: CaptureRefused) {
+                Frame.Error(requestId, e.code)
+            } catch (e: CaptureFailed) {
+                Frame.Error(requestId, e.toError())
+            } catch (e: Exception) {
+                Log.w(LINK_TAG, "TAKE $requestId failed", e)
+                Frame.Error(requestId, CaptureError.FAILED)
+            } finally {
+                readings.decrementAndGet()
+            }
+        if (failure != null && sent == null) send(session, failure, "TAKE $requestId")
+        statusChanged()
+    }
+
+    private fun lastVisitOf(
+        visitId: String,
+        photo: VisitPhoto,
+    ) {
+        lastVisitId = visitId
+        val score = photo.darts.sumOf { Score(it.ring, it.segment).value }
+        mutableLastVisit.value = LastVisit(score.takeIf { photo.toBoard != null }, System.currentTimeMillis())
+    }
+
+    /** A dropped answer is logged: the Visit is kept whatever the send did. */
+    private suspend fun send(
+        session: LinkSession,
+        frame: Frame,
+        what: String,
+    ) {
+        try {
+            withContext(Dispatchers.IO) { session.send(frame) }
+            Log.i(LINK_TAG, "Answered $what: ${frame.describe()}")
+        } catch (e: IOException) {
+            Log.i(LINK_TAG, "$what's answer was dropped: $e")
+        }
+    }
+
+    private fun CaptureFailed.toError(): CaptureError =
+        when (failure) {
+            CaptureFailure.NOT_CONNECTED -> CaptureError.NOT_READY
+            else -> code ?: CaptureError.FAILED
+        }
 
     private suspend fun store(edit: Frame.VisitEdit): Frame.Ack {
         val held = history.edit(edit)
@@ -326,7 +407,11 @@ class HubServer(
         Log.i(
             LINK_TAG,
             "VISIT_EDIT ${edit.visitId} revision ${edit.revision}: " +
-                (if (kept) "stored, $total points" else "ignored, revision $held held"),
+                if (kept) {
+                    "stored, $total points, scored by camera ${edit.scoring ?: "unchanged"}"
+                } else {
+                    "ignored, revision $held held"
+                },
         )
         return Frame.Ack(edit.visitId, held)
     }

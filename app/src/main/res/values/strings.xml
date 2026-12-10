@@ -66,6 +66,26 @@
     <string name="visit_take_mounted">Take with the mounted camera</string>
     <string name="visit_taking_photo">Taking the Photo…</string>
     <string name="visit_camera_try_again">Try again</string>
+    <string name="visit_take_mounted_several">Take with the mounted cameras</string>
+    <string name="visit_taking_photos">Taking the Photos…</string>
+    <!-- A segment under the Photo of a Visit taken with several cameras. %2$s is its total, 81, or visit_camera_no_photo / visit_camera_no_board. -->
+    <string name="camera_segment">Camera %1$d · %2$s</string>
+    <!-- The segment spoken. %2$s is visit_points ("81 points"), or visit_camera_no_photo / visit_camera_no_board. -->
+    <string name="camera_description">Camera %1$d, %2$s</string>
+    <string name="visit_camera_no_photo">no Photo</string>
+    <string name="visit_camera_no_board">no Board</string>
+    <!-- The state of the segment whose camera scores the Visit. -->
+    <string name="visit_camera_counts">counts</string>
+    <string name="visit_camera_score_with">Score with this camera</string>
+    <string name="visit_camera_correct_first">To correct these Darts, score with this camera first.</string>
+    <!-- Said when a segment is chosen, followed by visit_camera_counts_sentence or visit_camera_not_counting_sentence. %2$s as in camera_description. -->
+    <string name="visit_camera_showing">Showing Camera %1$d, %2$s.</string>
+    <string name="visit_camera_counts_sentence">Counts.</string>
+    <string name="visit_camera_not_counting_sentence">Does not count.</string>
+    <string name="visit_cameras_disagree">The cameras disagree. Check the Photos.</string>
+    <!-- %1$d is the main camera's number, %2$d the camera that scored instead. -->
+    <string name="visit_camera_fell_back_no_photo">Camera %1$d sent no Photo. Scored with Camera %2$d.</string>
+    <string name="visit_camera_fell_back_no_board">Camera %1$d found no Board. Scored with Camera %2$d.</string>
     <string name="visit_camera_not_found_hint">Is the camera on the same Wi-Fi, with its screen open? Guest networks can keep phones apart; your phone\'s hotspot works instead</string>
     <string name="visit_camera_pair_again_hint">Pair the camera again in Settings, Mounted camera.</string>
     <string name="visit_camera_no_reply">The camera did not answer within 10 seconds.</string>
@@ -273,6 +293,16 @@
     <string name="add_camera_waiting">Waiting for the camera</string>
     <string name="add_camera_paired_header">Paired camera</string>
     <string name="add_camera_just_paired">Camera paired</string>
+    <string name="add_camera_paired_cameras">Paired cameras</string>
+    <string name="add_camera_just_paired_number">Camera %1$d paired</string>
+    <!-- A paired camera's row. %2$s is its link state, link_connected and the like. -->
+    <string name="camera_row">Camera %1$d · %2$s</string>
+    <!-- The radio choosing which camera's Photo scores, and the name of the group of radios. -->
+    <string name="camera_main">Main camera</string>
+    <!-- The radio's spoken name: its visible label first, then the camera. -->
+    <string name="camera_main_of">Main camera, Camera %1$d</string>
+    <string name="camera_unpair_of">Unpair Camera %1$d</string>
+    <string name="camera_unpair_title">Unpair Camera %1$d?</string>
     <string name="mounted_camera_unpair_body">This phone will forget the camera and stop asking it for Photos. To use it again, pair again.</string>
     <string name="link_looking">Looking for the camera</string>
     <string name="link_connected">Connected</string>
@@ -328,13 +358,8 @@
     <string name="hub_unpair_remote_title">Unpair the remote?</string>
     <string name="hub_unpair_remote_body">It will stop controlling this hub. To use it again, pair again.</string>
     <!-- A camera paired to this hub, numbered by pairing order. -->
-    <string name="hub_camera_name">Camera %1$d</string>
-    <!-- %1$s is hub_camera_name, %2$s the camera's state: hub_camera_looking, link_connected, … -->
-    <string name="hub_camera_row">%1$s · %2$s</string>
     <string name="hub_camera_looking">Looking for it</string>
     <string name="hub_camera_not_found">Not found</string>
-    <!-- What TalkBack calls a camera row's Unpair: %1$s is camera_role_unpair, as shown, %2$s is hub_camera_name. -->
-    <string name="hub_unpair_camera">%1$s %2$s</string>
     <!-- %1$d is the Visit's Score, %2$s the time it was read, as the phone formats it. -->
     <string name="hub_last_visit">Last Visit: %1$d, %2$s</string>
     <!-- %1$s is the time the Visit was read, as the phone formats it. -->

@@ -14,6 +14,7 @@ import app.dartsscorer.data.APP_DATABASE_FILE
 import app.dartsscorer.data.AppPreferences
 import app.dartsscorer.data.VisitStore
 import app.dartsscorer.data.buildAppDatabase
+import app.dartsscorer.link.CameraLinks
 import app.dartsscorer.link.CameraServer
 import app.dartsscorer.link.HubServer
 import app.dartsscorer.link.HubWork
@@ -22,6 +23,7 @@ import app.dartsscorer.link.LinkFinder
 import app.dartsscorer.link.LinkIdentity
 import app.dartsscorer.link.LinkService
 import app.dartsscorer.link.MulticastHold
+import app.dartsscorer.link.PlayerCameras
 import app.dartsscorer.link.PlayerLink
 import app.dartsscorer.link.RemoteLink
 import app.dartsscorer.media.MediaFiles
@@ -36,6 +38,7 @@ import app.dartsscorer.ui.visit.RoleVisitLinks
 import app.dartsscorer.ui.visit.VisitLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -81,6 +84,10 @@ class AppContainer(
         PairingStore(PreferenceDataStoreFactory.create { pairingStoreFile(appContext.noBackupFilesDir) })
     }
 
+    init {
+        applicationScope.launch { pairing.orderCameras() }
+    }
+
     /** One per camera screen: it binds to that screen's lifecycle. */
     fun cameraRig() = CameraRig(appContext, media)
 
@@ -95,19 +102,21 @@ class AppContainer(
 
     private fun multicastHold() = MulticastHold(appContext) { LinkDebug.skipMulticastLock.value }
 
+    /** One for every camera link, so their resolves take turns as `resolveService` needs before API 34. */
+    private val cameraFinder by lazy { LinkFinder(appContext, multicastHold(), LinkService.CAMERA) }
+
+    private fun newPlayerLink() =
+        PlayerLink(::linkIdentity, cameraFinder, BuildConfig.VERSION_NAME, LinkDebug.target, LinkDebug.ACCEPTS_LOOPBACK)
+
+    /** *Add a mounted camera*'s pairing link: it pairs, and the camera paired then has its own in [cameraLinks]. */
+    val playerLink by lazy { newPlayerLink() }
+
     /**
-     * One for the app, so the screens that talk to the Mounted camera share one connection and one
-     * state; it runs only while a screen collects it, and the last screen to start it has it.
+     * One link per paired camera for the app, so the screens that talk to the Mounted cameras share
+     * each connection and state; each runs only while a screen collects it, and the last screen to
+     * start it has it.
      */
-    val playerLink by lazy {
-        PlayerLink(
-            ::linkIdentity,
-            LinkFinder(appContext, multicastHold(), LinkService.CAMERA),
-            BuildConfig.VERSION_NAME,
-            LinkDebug.target,
-            LinkDebug.ACCEPTS_LOOPBACK,
-        )
-    }
+    val cameraLinks by lazy { CameraLinks { newPlayerLink() } }
 
     /** One per camera screen: it listens only while that screen is in front. */
     fun cameraServer() =
@@ -151,7 +160,7 @@ class AppContainer(
 
     /** What the Visit screen takes with and reads through, by this phone's role (`phase-H.md` §5). */
     val visitLinks: VisitLinks by lazy {
-        RoleVisitLinks(pairing, playerLink, visitPhotos, remoteLink, visits, applicationScope)
+        RoleVisitLinks(pairing, cameraLinks, visitPhotos, remoteLink, visits, applicationScope)
     }
 
     /** The last Visit the Scoreboard shows, published by the Visit screen (`phase-T.md` §3). */
@@ -160,8 +169,8 @@ class AppContainer(
     /** The presentation display Android offers, for the Scoreboard, Settings and the Visit screen's chip. */
     val secondScreens by lazy { SecondScreens(appContext, applicationScope) }
 
-    /** One per Hub screen: the Player's phone's camera link and reading, done for the Remote. */
-    fun hubWork() = PhoneHubWork(appContext, playerLink, visitPhotos)
+    /** One per Hub screen: the Player's phone's camera links and reading, done for the Remote. */
+    fun hubWork() = PhoneHubWork(appContext, PlayerCameras(pairing.cameras, cameraLinks), visitPhotos)
 
     /** One per Hub screen: it listens only while that screen is in front (ADR-0010, decision 10). */
     fun hubServer(work: HubWork) =

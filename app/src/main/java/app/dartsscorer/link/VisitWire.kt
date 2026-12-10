@@ -11,6 +11,7 @@ fun Located.toVisitPhoto(
     width: Int,
     height: Int,
     jpeg: ByteArray?,
+    number: Int = 0,
 ): VisitPhoto =
     VisitPhoto(
         camera = camera,
@@ -23,6 +24,7 @@ fun Located.toVisitPhoto(
                 val mm = toBoard!!.project(dart.x, dart.y)
                 ReadDart(dart.x, dart.y, mm.x, mm.y, dart.confidence, dart.score.ring, dart.score.number)
             },
+        number = number,
     )
 
 /**

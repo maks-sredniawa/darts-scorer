@@ -237,5 +237,8 @@ internal fun Frame.describe(): String =
     when (this) {
         is Frame.Photo -> "a Photo of ${jpeg.size} bytes, ${width}x$height"
         is Frame.Error -> "error ${code.name}"
+        is Frame.Visit -> "a Visit of cameras ${photos.map {
+            it.number
+        }} of $asked, scored by ${photos[scoring].number}"
         else -> this::class.simpleName ?: "frame"
     }

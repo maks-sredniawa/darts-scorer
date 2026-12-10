@@ -27,7 +27,10 @@ same pull request as this file:**
 - It left the camera open between a network camera, a spare phone and a GoPro, to be chosen on a test
   of each. The owner chose the spare phone on 2026-11-22, without that test (ADR-0009, decision 1).
 - It said one to three cameras, through phase 2's merge. Phase G is **one camera, before phase 2**;
-  two cameras wait for phase 2's merge, and three are not planned.
+  two cameras wait for phase 2's merge, and three are not planned. *2026-12-10:* `phase-H.md`'s
+  checkpoint D brings a second and third camera before phase 2, without a merge: each takes its own
+  Photo, the main camera's scores, and the player can switch which one does (ADR-0010, decision 8).
+  Phase 2 still owns merging them.
 - It named Bluetooth among the permissions, and its *Asks* table carried a Bluetooth row. Nothing in
   this phase uses Bluetooth or location: NSD on the Wi-Fi needs neither (ADR-0009, decision 2).
 - It asked how several cameras are reached at once. With one camera, it is not this phase's question;

@@ -8,11 +8,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,6 +96,9 @@ class RemoteLink(
 
     @Volatile private var session: LinkSession? = null
     private val pending = ConcurrentHashMap<Int, CompletableDeferred<Frame>>()
+
+    /** A `TAKE`'s later `VISIT`s by Visit id, one per other camera's Photo, once its first has come. */
+    private val updates = ConcurrentHashMap<String, Channel<Frame.Visit>>()
     private val requestIds = AtomicInteger()
 
     /** The last Hub that greeted, tried first next time, before NSD has found anything. */
@@ -297,7 +303,14 @@ class RemoteLink(
                 when (val frame = session.read()) {
                     Frame.Pong -> lastPong = clock()
                     is Frame.Status -> mutableStatus.value = frame
-                    is Frame.Visit -> pending.claim(frame, abandonedTakes)?.let { session.send(it) }
+                    is Frame.Visit -> {
+                        val update = updates[frame.visitId]?.takeIf { !pending.containsKey(frame.requestId) }
+                        if (update != null) {
+                            update.trySend(frame)
+                        } else {
+                            pending.claim(frame, abandonedTakes)?.let { session.send(it) }
+                        }
+                    }
                     is Frame.Error -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.HistoryPage -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.Photo -> pending.remove(frame.requestId)?.complete(frame)
@@ -310,6 +323,7 @@ class RemoteLink(
             this@RemoteLink.session = null
             pending.values.forEach { it.completeExceptionally(CaptureFailed(CaptureFailure.LINK_LOST)) }
             pending.clear()
+            updates.values.forEach { it.close() }
         }
     }
 
@@ -385,15 +399,37 @@ class RemoteLink(
         }
 
     /**
-     * This Visit's Photo through the Hub's camera, read on the Hub: the camera's 10 s, then the time
-     * the Hub's reading takes, which its `STATUS` announces (ADR-0010, decision 3).
+     * This Visit's Photos through the Hub's cameras, read on the Hub: the first `VISIT` within the
+     * camera's 10 s and the time the Hub's reading takes, which its `STATUS` announces (ADR-0010,
+     * decision 3), then the same Visit again as each other camera's Photo is read, until every camera
+     * it asked has answered. A failure after the first `VISIT` ends the updates, never the Visit.
      */
-    suspend fun take(): Frame.Visit {
-        val readAllowance = maxOf(MIN_READ_ALLOWANCE_MILLIS, 3L * (status.value?.readMillis ?: 0))
-        val visitId = UUID.randomUUID().toString()
+    fun take(): Flow<Frame.Visit> =
+        flow {
+            val readAllowance = maxOf(MIN_READ_ALLOWANCE_MILLIS, 3L * (status.value?.readMillis ?: 0))
+            val wait = PlayerLink.CAPTURE_TIMEOUT_MILLIS + readAllowance
+            val visitId = UUID.randomUUID().toString()
+            val later = Channel<Frame.Visit>(Channel.UNLIMITED)
+            updates[visitId] = later
+            try {
+                var visit = firstVisit(visitId, wait)
+                emit(visit)
+                while (!visit.complete) {
+                    visit = withTimeoutOrNull(wait) { later.receiveCatching().getOrNull() } ?: break
+                    emit(visit)
+                }
+            } finally {
+                updates.remove(visitId)
+            }
+        }
+
+    private suspend fun firstVisit(
+        visitId: String,
+        wait: Long,
+    ): Frame.Visit {
         abandonedTakes += visitId
         try {
-            val visit = request(PlayerLink.CAPTURE_TIMEOUT_MILLIS + readAllowance) { Frame.Take(it, visitId) }
+            val visit = request(wait) { Frame.Take(it, visitId) }
             abandonedTakes -= visitId
             return visit
         } catch (e: CaptureFailed) {

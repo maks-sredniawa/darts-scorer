@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -48,6 +49,8 @@ class PairingStore(
         val PLAYER_PIN = stringPreferencesKey("player_pin")
         val CAMERA_ASKED = booleanPreferencesKey("camera_asked")
         val CAMERA_PINS = stringSetPreferencesKey("camera_pins")
+        val CAMERA_ORDER = stringPreferencesKey("camera_order")
+        val MAIN_CAMERA = stringPreferencesKey("main_camera")
         val CAMERA_LIGHT = stringPreferencesKey("camera_light")
         val REMOTE_PINS = stringPreferencesKey("remote_pins")
         val HUB_PIN = stringPreferencesKey("hub_pin")
@@ -62,8 +65,14 @@ class PairingStore(
     /** On a Mounted camera, the fingerprint of the Player's phone it answers, or null while unpaired. */
     val playerPin: Flow<String?> = store.data.map { it[Keys.PLAYER_PIN] }
 
-    /** On the Player's phone, the fingerprints of the Mounted cameras it pairs with; one in phase G. */
+    /** On a Hub or Player's phone, the fingerprints of the Mounted cameras it pairs with: the pins the link checks. */
     val cameraPins: Flow<Set<String>> = store.data.map { it[Keys.CAMERA_PINS] ?: emptySet() }
+
+    /** The same cameras in pairing order, with the main one (ADR-0010, decision 4). */
+    val cameras: Flow<PairedCameras> =
+        store.data
+            .map { prefs -> PairedCameras(prefs.cameraOrder(), prefs[Keys.MAIN_CAMERA]) }
+            .distinctUntilChanged()
 
     /**
      * On a Hub, the Remotes it answers: a JSON list of fingerprints, one element while a Hub takes one
@@ -99,13 +108,67 @@ class PairingStore(
         store.edit { it.remove(Keys.PLAYER_PIN) }
     }
 
-    suspend fun pinCamera(fingerprint: String) {
-        store.edit { it[Keys.CAMERA_PINS] = (it[Keys.CAMERA_PINS] ?: emptySet()) + fingerprint }
+    /** Appends the camera to the list; false, and nothing stored, when [MAX_CAMERAS] are paired already. */
+    suspend fun pinCamera(fingerprint: String): Boolean {
+        var pinned = false
+        store.edit { prefs ->
+            val order = prefs.cameraOrder()
+            if (fingerprint in order) {
+                pinned = true
+            } else if (order.size < MAX_CAMERAS) {
+                prefs[Keys.CAMERA_PINS] = (prefs[Keys.CAMERA_PINS] ?: emptySet()) + fingerprint
+                prefs[Keys.CAMERA_ORDER] = Json.encodeToString(order + fingerprint)
+                pinned = true
+            }
+        }
+        return pinned
+    }
+
+    /**
+     * The rest keep their order and close up; unpairing the main camera clears [Keys.MAIN_CAMERA], so
+     * the first in the list is main and the same phone paired again comes back last and not main.
+     */
+    suspend fun unpairCamera(fingerprint: String) {
+        store.edit { prefs ->
+            val pins = (prefs[Keys.CAMERA_PINS] ?: emptySet()) - fingerprint
+            if (pins.isEmpty()) prefs.remove(Keys.CAMERA_PINS) else prefs[Keys.CAMERA_PINS] = pins
+            prefs[Keys.CAMERA_ORDER] = Json.encodeToString(prefs.cameraOrder() - fingerprint)
+            if (prefs[Keys.MAIN_CAMERA] == fingerprint) prefs.remove(Keys.MAIN_CAMERA)
+        }
     }
 
     suspend fun unpairCameras() {
-        store.edit { it.remove(Keys.CAMERA_PINS) }
+        store.edit {
+            it.remove(Keys.CAMERA_PINS)
+            it.remove(Keys.CAMERA_ORDER)
+            it.remove(Keys.MAIN_CAMERA)
+        }
     }
+
+    /** Leaves the list alone, so choosing the main camera never renumbers one. */
+    suspend fun setMainCamera(fingerprint: String) {
+        store.edit { prefs -> if (fingerprint in prefs.cameraOrder()) prefs[Keys.MAIN_CAMERA] = fingerprint }
+    }
+
+    /** At start-up: a phone updated from phase G has its one pin and no list yet. */
+    suspend fun orderCameras() {
+        store.edit { prefs ->
+            val stored = prefs.storedOrder()
+            val order = prefs.cameraOrder()
+            if (stored != order && (stored != null || order.isNotEmpty())) {
+                prefs[Keys.CAMERA_ORDER] = Json.encodeToString(order)
+            }
+        }
+    }
+
+    private fun Preferences.storedOrder(): List<String>? =
+        this[Keys.CAMERA_ORDER]?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }
+
+    private fun Preferences.cameraOrder(): List<String> =
+        cameraOrderOf(
+            storedOrder(),
+            this[Keys.CAMERA_PINS] ?: emptySet(),
+        )
 
     /** One Remote per Hub: pairing another replaces it. */
     suspend fun pinRemote(fingerprint: String) {

@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.data.VisitStore
+import app.dartsscorer.link.CameraLinks
 import app.dartsscorer.link.LinkFinder
 import app.dartsscorer.link.LinkIdentity
 import app.dartsscorer.link.LinkService
@@ -64,9 +65,18 @@ class RemoteSampleTest {
                     files = MediaPhotoFiles(MediaFiles(context, root)),
                 )
             val remote = RemoteLink(noIdentity, finder(LinkService.HUB), "test", MutableStateFlow(null), false)
-            val player = PlayerLink(noIdentity, finder(LinkService.CAMERA), "test", MutableStateFlow(null), false)
+            val cameras =
+                CameraLinks {
+                    PlayerLink(
+                        noIdentity,
+                        finder(LinkService.CAMERA),
+                        "test",
+                        MutableStateFlow(null),
+                        false,
+                    )
+                }
             val base = ReadsHere()
-            val links = RoleVisitLinks(pairing, player, base, remote, visits, scope)
+            val links = RoleVisitLinks(pairing, cameras, base, remote, visits, scope)
             withTimeout(WAIT_MILLIS) { links.hub.first { it != null } }
 
             val reading = withTimeout(WAIT_MILLIS) { links.photos.readOnThisPhone(PHOTO) }

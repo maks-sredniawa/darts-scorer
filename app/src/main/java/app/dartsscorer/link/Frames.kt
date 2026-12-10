@@ -133,7 +133,12 @@ sealed interface Frame {
         val readMillis: Int,
     ) : Frame
 
-    /** A Visit read on the Hub, answering the `TAKE` or `READ` with [requestId]. */
+    /**
+     * A Visit read on the Hub, answering the `TAKE` or `READ` with [requestId]. A `TAKE` is answered
+     * once the main camera's Photo is read and again, same [visitId], as each other camera's is
+     * (ADR-0010, decision 8): [photos] are the cameras that answered so far, by number, [asked] the
+     * numbers of every camera asked, [main] the main camera's number, 0 for a handheld Photo.
+     */
     class Visit(
         val requestId: Int,
         val visitId: String,
@@ -141,14 +146,23 @@ sealed interface Frame {
         val readMillis: Int,
         val scoring: Int,
         val photos: List<VisitPhoto>,
-    ) : Frame
+        val main: Int = 0,
+        val asked: List<Int> = emptyList(),
+    ) : Frame {
+        /** Every camera asked has answered: no update follows. */
+        val complete: Boolean get() = asked.all { number -> photos.any { it.number == number } }
+    }
 
-    /** The Remote's corrected Visit, whole, at [revision]. */
+    /**
+     * The Remote's corrected Visit, whole, at [revision], and the number of the camera whose Photo
+     * [scoring] it, 0 for handheld; null from a 0.7.0 Remote, which never switches cameras.
+     */
     data class VisitEdit(
         val visitId: String,
         val revision: Int,
         val entered: Boolean,
         val darts: List<EditedDart>,
+        val scoring: Int? = null,
     ) : Frame
 
     /**
@@ -221,9 +235,10 @@ class HistoryPhoto(
 )
 
 /**
- * One Photo of a `VISIT`: [camera] is the Mounted camera's fingerprint, null for a handheld Photo, which
- * the Remote already holds and so comes without [jpeg]. [toBoard] is the homography's nine values, null
- * when no Board was found.
+ * One Photo of a `VISIT`: [camera] is the Mounted camera's fingerprint and [number] its *Camera 1* to
+ * *3*, null and 0 for a handheld Photo, which the Remote already holds and so comes without [jpeg]. A
+ * camera without [jpeg] sent no Photo. [toBoard] is the homography's nine values, null when no Board
+ * was found.
  */
 class VisitPhoto(
     val camera: String?,
@@ -232,6 +247,7 @@ class VisitPhoto(
     val jpeg: ByteArray?,
     val toBoard: DoubleArray?,
     val darts: List<ReadDart>,
+    val number: Int = 0,
 )
 
 /** The app's reading of one Dart: in Photo pixels, in Board mm, its confidence and its Score. */
@@ -477,7 +493,49 @@ private fun DataOutputStream.writeVisit(visit: Frame.Visit) {
     writeInt(visit.readMillis)
     writeInt(visit.scoring)
     writeVisitPhotos(visit.photos)
+    writeVisitCameras(visit)
 }
+
+/**
+ * Several cameras' fields, after everything a 0.7.0 phone reads, which ignores what follows: the
+ * main camera's number, the numbers asked, and each Photo's number.
+ */
+private fun DataOutputStream.writeVisitCameras(visit: Frame.Visit) {
+    require(visit.asked.size <= MAX_VISIT_PHOTOS) { "A VISIT asks at most $MAX_VISIT_PHOTOS cameras" }
+    writeInt(visit.main)
+    writeInt(visit.asked.size)
+    visit.asked.forEach(::writeInt)
+    visit.photos.forEach { writeInt(it.number) }
+}
+
+/** A 0.7.0 Hub's `VISIT` ends before them: its one camera is *Camera 1*, main and the only one asked. */
+private fun DataInputStream.readVisitCameras(visit: Frame.Visit): Frame.Visit {
+    val main: Int
+    val asked: List<Int>
+    val photos: List<VisitPhoto>
+    if (available() == 0) {
+        val camera = visit.photos.any { it.camera != null }
+        main = if (camera) 1 else 0
+        asked = if (camera) listOf(1) else emptyList()
+        photos = visit.photos.map { if (it.camera != null) it.numbered(1) else it }
+    } else {
+        main = readInt()
+        asked = List(readCount(MAX_VISIT_PHOTOS)) { readInt() }
+        photos = visit.photos.map { it.numbered(readInt()) }
+    }
+    return Frame.Visit(
+        visit.requestId,
+        visit.visitId,
+        visit.readBy,
+        visit.readMillis,
+        visit.scoring,
+        photos,
+        main,
+        asked,
+    )
+}
+
+private fun VisitPhoto.numbered(number: Int) = VisitPhoto(camera, width, height, jpeg, toBoard, darts, number)
 
 private fun DataOutputStream.writeVisitPhotos(photos: List<VisitPhoto>) {
     writeInt(photos.size)
@@ -530,7 +588,7 @@ private fun DataInputStream.readVisit(): Frame.Visit {
     val scoring = readInt()
     val photos = readVisitPhotos()
     if (scoring !in photos.indices) throw FrameException("A VISIT scored by Photo $scoring of ${photos.size} refused")
-    return Frame.Visit(requestId, visitId, readBy, readMillis, scoring, photos)
+    return readVisitCameras(Frame.Visit(requestId, visitId, readBy, readMillis, scoring, photos))
 }
 
 private fun DataInputStream.readDart(): ReadDart =
@@ -541,13 +599,16 @@ private fun DataOutputStream.writeVisitEdit(edit: Frame.VisitEdit) {
     writeInt(edit.revision)
     writeBoolean(edit.entered)
     writeEditedDarts(edit.darts)
+    edit.scoring?.let(::writeInt)
 }
 
 private fun DataInputStream.readVisitEdit(): Frame.VisitEdit {
     val visitId = readUTF()
     val revision = readInt()
     val entered = readBoolean()
-    return Frame.VisitEdit(visitId, revision, entered, readEditedDarts())
+    val darts = readEditedDarts()
+    val scoring = if (available() > 0) readInt() else null
+    return Frame.VisitEdit(visitId, revision, entered, darts, scoring)
 }
 
 private fun DataOutputStream.writeEditedDarts(darts: List<EditedDart>) {

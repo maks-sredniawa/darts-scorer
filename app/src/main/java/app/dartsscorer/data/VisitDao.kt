@@ -40,6 +40,29 @@ abstract class VisitDao {
         darts: String,
     ): Int
 
+    /** [edit], and the Photo whose reading scores the Visit, chosen on the Remote. */
+    @Query(
+        "UPDATE visit SET darts = :darts, score = :score, entered = :entered, revision = :revision, " +
+            "scoring = :scoring WHERE id = :id AND revision < :revision",
+    )
+    abstract suspend fun editScoring(
+        id: String,
+        revision: Int,
+        entered: Boolean,
+        score: Int,
+        darts: String,
+        scoring: Int,
+    ): Int
+
+    /** Another camera's reading in place of the stored one, only while nothing has corrected it. */
+    @Query("UPDATE visit SET scoring = :scoring, score = :score, darts = :darts WHERE id = :id AND revision = 0")
+    abstract suspend fun rescore(
+        id: String,
+        scoring: Int,
+        score: Int,
+        darts: String,
+    ): Int
+
     @Query("SELECT revision FROM visit WHERE id = :id")
     abstract suspend fun revision(id: String): Int?
 

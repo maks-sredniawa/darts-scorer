@@ -174,11 +174,13 @@ fun VisitScreen(
             visitDrawn()
         }
     }
+    // With several cameras, the one on screen may not be the one that counts (phase-H.md §5).
+    val shown = state.shownPhase
     val photo: (@Composable (beside: Boolean) -> Unit)? =
-        when (phase) {
+        when (shown) {
             is VisitPhase.Scored -> { beside ->
                 BoardPhoto(
-                    phase,
+                    shown,
                     viewModel::openDart,
                     viewModel::addDartAt,
                     viewModel::moveDart,
@@ -186,8 +188,8 @@ fun VisitScreen(
                     onRingHeld = viewModel::ringHeld,
                 )
             }
-            is VisitPhase.NoBoard -> { beside -> WholePhoto(phase.photo, phase.width, phase.height, beside) }
-            is VisitPhase.Entered -> { beside -> WholePhoto(phase.photo, phase.width, phase.height, beside) }
+            is VisitPhase.NoBoard -> { beside -> WholePhoto(shown.photo, shown.width, shown.height, beside) }
+            is VisitPhase.Entered -> { beside -> WholePhoto(shown.photo, shown.width, shown.height, beside) }
             else -> null
         }
     // Beside the Photo in a short window the title would only take height from it; the rail's
@@ -211,8 +213,16 @@ fun VisitScreen(
         val noBoard: @Composable (VisitPhase.NoBoard) -> Unit = {
             NoBoardBanner(it, viewModel::openHowTo, howToFocus, viewModel::focusPlaced)
         }
+        val segments: @Composable () -> Unit = {
+            CameraSegments(
+                state,
+                viewModel::showCamera,
+                viewModel::scoreWithShown,
+                Modifier.padding(top = Spacing.base),
+            )
+        }
         val details: @Composable ColumnScope.() -> Unit = {
-            when (phase) {
+            when (shown) {
                 VisitPhase.Empty ->
                     EmptyVisit(
                         state.showTipAsk,
@@ -221,10 +231,10 @@ fun VisitScreen(
                         adviceInFull == true,
                     )
                 VisitPhase.Reading -> ReadingPhoto(state.focus == VisitFocus.Reading, viewModel::focusPlaced)
-                is VisitPhase.NoBoard -> noBoard(phase)
+                is VisitPhase.NoBoard -> noBoard(shown)
                 is VisitPhase.Shown ->
                     ShownDetails(
-                        phase,
+                        shown,
                         state.readHere,
                         state.checkEach,
                         state.sample,
@@ -233,6 +243,9 @@ fun VisitScreen(
                         onRemoveDart = viewModel::removeDart,
                         onAddDart = viewModel::addDart,
                         onFocusPlaced = viewModel::focusPlaced,
+                        correctable = state.correctable,
+                        extraSummary = resources.cameraSummary(state),
+                        arrival = state.cameras?.arrival ?: shown.photo,
                     )
             }
         }
@@ -299,7 +312,10 @@ fun VisitScreen(
                 }
                 Column(modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     notice()
-                    Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base), content = details)
+                    Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base)) {
+                        segments()
+                        details()
+                    }
                     Spacer(Modifier.weight(1f))
                     scoreboard()
                     actions()
@@ -326,11 +342,12 @@ fun VisitScreen(
             Column(modifier = Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())) {
                 notice()
                 Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base)) {
-                    if (phase is VisitPhase.NoBoard) noBoard(phase)
+                    if (shown is VisitPhase.NoBoard) noBoard(shown)
                     if (photo != null) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { photo(false) }
                     }
-                    if (phase !is VisitPhase.NoBoard) {
+                    segments()
+                    if (shown !is VisitPhase.NoBoard) {
                         Column(
                             modifier = if (photo != null) Modifier.padding(top = Spacing.base) else Modifier,
                             content = details,

@@ -66,7 +66,7 @@ fun scoreboardOf(
     return when {
         phase == VisitPhase.Reading -> ScoreboardState.Reading
         camera?.capturing == true ->
-            ScoreboardState.Taking(camera.hub?.camerasConnected?.coerceAtLeast(1) ?: 1, shown)
+            ScoreboardState.Taking(camera.hub?.camerasConnected?.coerceAtLeast(1) ?: camera.count, shown)
         phase is VisitPhase.NoBoard -> ScoreboardState.NoBoard
         phase is VisitPhase.Scored -> resultOf(phase.darts, phase.toBoard, readAt)
         phase is VisitPhase.Entered -> resultOf(phase.darts, null, readAt)

@@ -56,7 +56,8 @@ fun MountedCameraActions(
             )
         }
         if (!takesWithCamera(camera.link, hub)) return@Column
-        val taking = stringResource(R.string.visit_taking_photo)
+        val several = camera.count > 1
+        val taking = stringResource(if (several) R.string.visit_taking_photos else R.string.visit_taking_photo)
         // Left enabled while capturing, so TalkBack's focus never sits on a control just disabled.
         Button(
             onClick = onTake,
@@ -71,6 +72,8 @@ fun MountedCameraActions(
                         null
                     ) {
                         R.string.visit_camera_try_again
+                    } else if (several) {
+                        R.string.visit_take_mounted_several
                     } else {
                         R.string.visit_take_mounted
                     },

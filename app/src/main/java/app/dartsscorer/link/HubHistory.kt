@@ -8,7 +8,16 @@ interface HubHistory {
      */
     suspend fun read(visit: Frame.Visit): Boolean
 
-    /** Each Photo's files then its row, once the `VISIT` has gone: [jpegs] in [visit]'s Photo order. */
+    /**
+     * A `TAKE`'s later `VISIT`: while the Remote has not corrected the Visit, it moves to the Photo that
+     * now scores, its reading as revision 0. True when it moved.
+     */
+    suspend fun rescore(visit: Frame.Visit): Boolean
+
+    /**
+     * Each Photo's files then its row, once the `VISIT` has gone: [jpegs] in [visit]'s Photo order, null
+     * for a Photo not to keep, already kept or never sent.
+     */
     suspend fun keepPhotos(
         visit: Frame.Visit,
         jpegs: List<ByteArray?>,

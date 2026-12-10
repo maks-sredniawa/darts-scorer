@@ -78,6 +78,8 @@ class ScoreboardStateTest {
         assertEquals(ScoreboardState.Reading, boardOf(VisitPhase.Reading, camera, resultState))
         val hub = camera.copy(hub = HubView(camerasPaired = 3, camerasConnected = 2))
         assertEquals(ScoreboardState.Taking(2, resultState), boardOf(result, hub, resultState))
+        val several = camera.copy(count = 3)
+        assertEquals(ScoreboardState.Taking(3, resultState), boardOf(result, several, resultState))
     }
 
     @Test
