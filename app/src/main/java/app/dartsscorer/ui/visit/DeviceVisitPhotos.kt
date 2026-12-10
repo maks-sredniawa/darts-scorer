@@ -81,6 +81,8 @@ class DeviceVisitPhotos(
 
     override suspend fun read(photo: String): PhotoReading? = readFile(media.resolve(photo))
 
+    override suspend fun readOnThisPhone(photo: String): PhotoReading? = read(photo)
+
     /** Any JPEG on this phone, read as a stored Photo is: a Hub reads its Remote's this way. */
     suspend fun readFile(file: File): PhotoReading? =
         withContext(Dispatchers.Default) {

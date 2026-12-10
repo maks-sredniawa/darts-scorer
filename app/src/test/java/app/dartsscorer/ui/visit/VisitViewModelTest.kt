@@ -616,6 +616,49 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `a Sample's corrections are never sent to a Hub, and a chosen Photo's are`() {
+        photos.next = board(FoundDart(400.0, 194.0, 0.4, Score(Ring.SINGLE, 6)))
+        val visit = viewModel()
+        visit.trySample()
+        visit.stateWhen { it.phase is VisitPhase.Scored && it.sample }
+        visit.removeDart(1)
+        visit.stateWhen { it.removed != null }
+        assertTrue(photos.edits.isEmpty())
+        visit.photoChosen("content://picked/1")
+        visit.stateWhen { it.phase is VisitPhase.Scored && !it.sample }
+        visit.removeDart(1)
+        visit.stateWhen { it.removed != null }
+        assertEquals(2, photos.edits.size)
+    }
+
+    @Test
+    fun `a Photo chosen while the Sample is being written replaces it`() {
+        val hold = CompletableDeferred<Unit>()
+        photos.sampleHold = hold
+        photos.next = board()
+        val visit = viewModel()
+        visit.trySample()
+        visit.photoChosen("content://picked/1")
+        visit.stateWhen { it.phase is VisitPhase.Scored }
+        hold.complete(Unit)
+        assertFalse(visit.stateWhen { it.phase is VisitPhase.Scored }.sample)
+        assertEquals(0, photos.samples)
+    }
+
+    @Test
+    fun `a second tap on the Sample reads it once`() {
+        val hold = CompletableDeferred<Unit>()
+        photos.sampleHold = hold
+        photos.next = board()
+        val visit = viewModel()
+        visit.trySample()
+        visit.trySample()
+        hold.complete(Unit)
+        assertTrue(visit.stateWhen { it.phase is VisitPhase.Scored }.sample)
+        assertEquals(1, photos.samples)
+    }
+
+    @Test
     fun `a stop with no Visit on screen keeps nothing`() {
         viewModel().keepShown()
         assertTrue(photos.kept.isEmpty())
@@ -849,7 +892,22 @@ class VisitViewModelTest {
             keptNoBoard += visit
         }
 
-        override suspend fun sample() = newCameraTarget().also { camera += it }
+        var sampleHold: CompletableDeferred<Unit>? = null
+        var samples = 0
+        val edits = mutableListOf<String>()
+
+        override suspend fun sample(): String {
+            sampleHold?.await()
+            samples++
+            return newCameraTarget().also { camera += it }
+        }
+
+        override fun edited(
+            photo: String,
+            visit: VisitPhase.Shown,
+        ) {
+            edits += photo
+        }
 
         override suspend fun readOnThisPhone(photo: String): PhotoReading? {
             log += "read here $photo"
