@@ -106,6 +106,31 @@ class VisitDaoTest {
         }
 
     @Test
+    fun anotherCameraRescoresOnlyAnUncorrectedVisit() =
+        runTest {
+            dao.insertVisit(visit("v"))
+            assertEquals(1, dao.rescore("v", 1, 60, "[]"))
+            assertEquals(1, dao.visit("v")!!.scoring)
+            assertEquals(60, dao.visit("v")!!.score)
+            assertEquals(1, dao.edit("v", 1, true, 40, "[]"))
+            assertEquals(0, dao.rescore("v", 2, 5, "[]"))
+            assertEquals(1, dao.visit("v")!!.scoring)
+            assertEquals(40, dao.visit("v")!!.score)
+        }
+
+    @Test
+    fun onlyAHigherRevisionMovesTheScoringPhoto() =
+        runTest {
+            dao.insertVisit(visit("v"))
+            assertEquals(1, dao.editScoring("v", 2, false, 60, "[]", 1))
+            assertEquals(0, dao.editScoring("v", 2, false, 5, "[]", 2))
+            assertEquals(0, dao.editScoring("v", 1, false, 5, "[]", 2))
+            assertEquals(1, dao.visit("v")!!.scoring)
+            assertEquals(60, dao.visit("v")!!.score)
+            assertEquals(2, dao.revision("v"))
+        }
+
+    @Test
     fun pagesAreNewestFirstAndLeaveWaitingVisitsOut() =
         runTest {
             dao.insertVisit(visit("old", readAt = 1))
