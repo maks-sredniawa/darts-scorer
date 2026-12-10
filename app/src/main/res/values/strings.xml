@@ -74,7 +74,7 @@
     <string name="camera_description">Camera %1$d, %2$s</string>
     <string name="visit_camera_no_photo">no Photo</string>
     <string name="visit_camera_no_board">no Board</string>
-    <!-- The state of the segment whose camera scores the Visit. -->
+    <!-- Added after camera_description, with a comma, on the segment whose camera scores the Visit. -->
     <string name="visit_camera_counts">counts</string>
     <string name="visit_camera_score_with">Score with this camera</string>
     <string name="visit_camera_correct_first">To correct these Darts, score with this camera first.</string>
@@ -302,6 +302,7 @@
     <!-- The radio's spoken name: its visible label first, then the camera. -->
     <string name="camera_main_of">Main camera, Camera %1$d</string>
     <string name="camera_unpair_of">Unpair Camera %1$d</string>
+    <string name="camera_pair_again_of">Pair again, Camera %1$d</string>
     <string name="camera_unpair_title">Unpair Camera %1$d?</string>
     <string name="mounted_camera_unpair_body">This phone will forget the camera and stop asking it for Photos. To use it again, pair again.</string>
     <string name="link_looking">Looking for the camera</string>

@@ -209,6 +209,7 @@
     <string name="camera_main">Główny aparat</string>
     <string name="camera_main_of">Główny aparat, aparat %1$d</string>
     <string name="camera_unpair_of">Usuń parowanie, aparat %1$d</string>
+    <string name="camera_pair_again_of">Sparuj ponownie, aparat %1$d</string>
     <string name="camera_unpair_title">Usunąć parowanie aparatu %1$d?</string>
     <string name="mounted_camera_unpair_body">Ten telefon zapomni ten aparat i przestanie prosić go o zdjęcia. Aby znów go używać, sparuj go ponownie.</string>
     <string name="link_looking">Szukam aparatu</string>
