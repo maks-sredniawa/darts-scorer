@@ -63,7 +63,7 @@ class VisitStore(
                 readAt = clock().toEpochMilli(),
                 readOn = ReadOn.HUB,
                 readBy = visit.readBy,
-                scoring = visit.scoring,
+                scoring = scoring.position(visit.scoring),
                 score = darts.total(),
                 darts = encodeDarts(darts),
                 revision = 0,
@@ -73,13 +73,20 @@ class VisitStore(
         ) != -1L
     }
 
+    override suspend fun rescore(visit: Frame.Visit): Boolean {
+        val scoring = visit.photos[visit.scoring]
+        val darts = readingDarts(scoring)
+        return open().rescore(visit.visitId, scoring.position(visit.scoring), darts.total(), encodeDarts(darts)) > 0
+    }
+
     override suspend fun keepPhotos(
         visit: Frame.Visit,
         jpegs: List<ByteArray?>,
     ) {
-        visit.photos.forEachIndexed { position, photo ->
-            val jpeg = jpegs.getOrNull(position) ?: return@forEachIndexed
+        visit.photos.forEachIndexed { index, photo ->
+            val jpeg = jpegs.getOrNull(index) ?: return@forEachIndexed
             val kept = files.keep(jpeg)
+            val position = photo.position(index)
             try {
                 open().insertPhoto(photo.row(visit.visitId, position, kept))
             } catch (e: CancellationException) {
@@ -95,7 +102,12 @@ class VisitStore(
         val dao = open()
         val held = dao.revision(edit.visitId) ?: return UNKNOWN_REVISION
         if (!editWins(held, edit.revision)) return held
-        dao.edit(edit.visitId, edit.revision, edit.entered, edit.darts.total(), encodeDarts(edit.darts))
+        val score = edit.darts.total()
+        val darts = encodeDarts(edit.darts)
+        when (val camera = edit.scoring) {
+            null -> dao.edit(edit.visitId, edit.revision, edit.entered, score, darts)
+            else -> dao.editScoring(edit.visitId, edit.revision, edit.entered, score, darts, positionOf(camera))
+        }
         return dao.revision(edit.visitId) ?: UNKNOWN_REVISION
     }
 
@@ -312,6 +324,15 @@ class VisitStore(
         const val TAG = "VisitStore"
     }
 }
+
+/**
+ * Where a Photo sits in its Visit: a camera's Photo at its *Camera 1* to *3* less one, so a `TAKE`'s
+ * Photos keep their places however late each arrives; a handheld Photo at [index].
+ */
+internal fun VisitPhoto.position(index: Int): Int = if (number > 0) positionOf(number) else index
+
+/** The position of camera [number]'s Photo, 0 for a handheld one. */
+internal fun positionOf(number: Int): Int = (number - 1).coerceAtLeast(0)
 
 private fun VisitPhoto.row(
     visitId: String,

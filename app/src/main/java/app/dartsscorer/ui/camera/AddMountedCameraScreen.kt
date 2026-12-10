@@ -5,7 +5,6 @@ import android.content.ClipDescription
 import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
-import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,12 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,17 +29,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -104,12 +96,40 @@ fun AddMountedCameraScreen(
                 )
                 return@Column
             }
-            if (state.paired) SectionHeader(stringResource(R.string.add_camera_paired_header))
-            // One node in both states, so pairing is announced as a change of this live region.
-            LinkStatus(state)
             if (state.paired) {
-                PairedActions(state.link, viewModel::unpair)
-            } else {
+                SectionHeader(
+                    stringResource(
+                        if (state.cameras.size >
+                            1
+                        ) {
+                            R.string.add_camera_paired_cameras
+                        } else {
+                            R.string.add_camera_paired_header
+                        },
+                    ),
+                )
+                Text(
+                    when (val number = state.justPaired) {
+                        null -> ""
+                        1 -> stringResource(R.string.add_camera_just_paired)
+                        else -> stringResource(R.string.add_camera_just_paired_number, number)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier =
+                        Modifier
+                            .padding(horizontal = Spacing.base)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                CameraRows(state.cameras, viewModel::setMain, viewModel::unpair)
+                if (!state.full && !state.adding) {
+                    OutlinedButton(
+                        onClick = viewModel::addCamera,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.base),
+                    ) { Text(stringResource(R.string.mounted_camera_add)) }
+                }
+            }
+            if (!state.paired || state.adding) {
+                LinkStatus(state)
                 state.code?.let {
                     PairingCodeBlock(
                         it,
@@ -118,41 +138,22 @@ fun AddMountedCameraScreen(
                         stringResource(R.string.add_camera_qr_description),
                     )
                 }
+                if (state.adding) {
+                    TextButton(
+                        onClick = viewModel::cancelAdding,
+                        modifier = Modifier.padding(horizontal = Spacing.base),
+                    ) { Text(stringResource(R.string.action_cancel)) }
+                }
             }
             DebugPlayerLink(viewModel::capture)
         }
     }
 }
 
+/** While a camera is being paired: waiting, or the old camera that cannot pair. */
 @Composable
 private fun LinkStatus(state: AddMountedCameraUiState) {
-    val icon: Painter
-    val title: String
-    val subtitle: String?
-    when {
-        state.paired -> {
-            icon = painterResource(R.drawable.ic_videocam)
-            title = stringResource(R.string.settings_mounted_camera)
-            subtitle =
-                stringResource(
-                    if (state.justPaired && state.link == PlayerLinkState.LOOKING) {
-                        R.string.add_camera_just_paired
-                    } else {
-                        state.link.label()
-                    },
-                )
-        }
-        state.link == PlayerLinkState.OUTDATED -> {
-            icon = rememberVectorPainter(Icons.Filled.Warning)
-            title = stringResource(R.string.link_outdated)
-            subtitle = null
-        }
-        else -> {
-            icon = painterResource(R.drawable.ic_hourglass_empty)
-            title = stringResource(R.string.add_camera_waiting)
-            subtitle = null
-        }
-    }
+    val outdated = state.link == PlayerLinkState.OUTDATED
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.base),
@@ -162,34 +163,23 @@ private fun LinkStatus(state: AddMountedCameraUiState) {
                 .padding(horizontal = Spacing.base, vertical = Spacing.snug)
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        val connected = state.paired && state.link == PlayerLinkState.CONNECTED
         Icon(
-            if (connected) rememberVectorPainter(Icons.Filled.CheckCircle) else icon,
+            if (outdated) {
+                rememberVectorPainter(
+                    Icons.Filled.Warning,
+                )
+            } else {
+                painterResource(R.drawable.ic_hourglass_empty)
+            },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.hair)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        Text(
+            stringResource(if (outdated) R.string.link_outdated else R.string.add_camera_waiting),
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
-
-@StringRes
-private fun PlayerLinkState.label(): Int =
-    when (this) {
-        PlayerLinkState.LOOKING -> R.string.link_looking
-        PlayerLinkState.CONNECTED -> R.string.link_connected
-        PlayerLinkState.NOT_FOUND -> R.string.link_not_found
-        PlayerLinkState.PAIR_AGAIN -> R.string.link_pair_again
-        PlayerLinkState.OUTDATED -> R.string.link_outdated
-    }
 
 /** The QR, its text to copy or share, and the caption: a camera's code here, a Remote's on the Hub's screen. */
 @Composable
@@ -297,46 +287,3 @@ private fun qrMatrix(code: String): BitMatrix =
         0,
         mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
     )
-
-@Composable
-private fun PairedActions(
-    link: PlayerLinkState,
-    onUnpair: () -> Unit,
-) {
-    var confirming by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.padding(horizontal = Spacing.base)) {
-        if (link == PlayerLinkState.PAIR_AGAIN) {
-            Button(onClick = { confirming = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.link_pair_again))
-            }
-        } else {
-            TextButton(
-                onClick = { confirming = true },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.camera_role_unpair))
-            }
-        }
-    }
-    if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.camera_role_unpair_title)) },
-            text = { Text(stringResource(R.string.mounted_camera_unpair_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirming = false
-                        onUnpair()
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) {
-                    Text(stringResource(R.string.camera_role_unpair))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
-        )
-    }
-}

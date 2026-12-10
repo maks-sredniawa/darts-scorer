@@ -35,16 +35,21 @@ fun multicastLockNeeded(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
         SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) < 7
 
-/** Held while NSD runs, and only where [multicastLockNeeded]; [skip] is R2's debug switch. */
+/**
+ * Held while NSD runs, and only where [multicastLockNeeded]; [skip] is R2's debug switch. Counted, since
+ * one finder looks for up to three cameras at once and the first to stop must not drop the others' lock.
+ */
 class MulticastHold(
     context: Context,
     private val skip: () -> Boolean,
 ) {
     private val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
     private var lock: WifiManager.MulticastLock? = null
+    private var holders = 0
 
     @Synchronized
     fun acquire() {
+        holders++
         if (lock != null) return
         val needed = multicastLockNeeded()
         if (!needed || skip()) {
@@ -57,6 +62,9 @@ class MulticastHold(
 
     @Synchronized
     fun release() {
+        if (holders == 0) return
+        holders--
+        if (holders > 0) return
         val held = lock ?: return
         held.release()
         lock = null

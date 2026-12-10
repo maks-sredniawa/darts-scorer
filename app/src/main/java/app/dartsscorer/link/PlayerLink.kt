@@ -139,10 +139,16 @@ class PlayerLink(
 
     /**
      * Pairing mode: offers this phone's certificate to every camera found until one answers with a
-     * proof of [token]; returns that camera's fingerprint, the one to pin.
+     * proof of [token]; returns that camera's fingerprint, the one to pin. A camera already [paired]
+     * is never offered it: a pinned phone pairing again without a token unpins itself on the camera
+     * (ADR-0009), so pairing a second camera would drop the first.
      */
-    suspend fun pair(token: String): String =
+    suspend fun pair(
+        token: String,
+        paired: Set<String> = emptySet(),
+    ): String =
         exclusively {
+            val skipped = paired.map { it.fingerprintPrefix() }.toSet()
             val me = identity()
             mutableState.value = PlayerLinkState.LOOKING
             val advertised = dialer.advertised().stateIn(this)
@@ -151,8 +157,11 @@ class PlayerLink(
                 var camera: String? = null
                 while (camera == null) {
                     camera =
-                        race(dialer.targets(advertised.value), { pairWith(me, token, it) }, { it != null })
-                            .firstNotNullOfOrNull { it }
+                        race(
+                            dialer.targets(advertised.value).filter { it.fingerprintPrefix !in skipped },
+                            { pairWith(me, token, it) },
+                            { it != null },
+                        ).firstNotNullOfOrNull { it }
                     if (camera == null) delay(RETRY_MILLIS)
                 }
                 camera

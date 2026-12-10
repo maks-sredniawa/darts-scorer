@@ -1,6 +1,6 @@
 package app.dartsscorer.ui.visit
 
-import app.dartsscorer.link.CameraLink
+import app.dartsscorer.link.MountedCameras
 import app.dartsscorer.scoring.Located
 import kotlinx.coroutines.flow.Flow
 import java.io.File
@@ -72,10 +72,7 @@ internal const val SAMPLE_PHOTO = "sample/sample.jpg"
 
 /** What the Visit screen reads through and takes with, by the phone's role (`phase-H.md` §2). */
 interface VisitLinks {
-    val link: CameraLink
-
-    /** The pin [link] runs on, null while there is nothing to take with. */
-    val pin: Flow<String?>
+    val cameras: MountedCameras
 
     val photos: VisitPhotos
 

@@ -94,6 +94,69 @@ class VisitStoreTest {
             assertEquals(20, dao.visits.getValue("v").score)
         }
 
+    private fun camera(
+        number: Int,
+        board: Boolean = true,
+    ) = VisitPhoto(
+        "cam$number",
+        2048,
+        1536,
+        byteArrayOf(number.toByte()),
+        if (board) DoubleArray(9) { 1.0 } else null,
+        if (board) listOf(treble20.copy(segment = number)) else emptyList(),
+        number,
+    )
+
+    /** A `TAKE`'s `VISIT` as [photos] stand so far, [scoring] by index among them. */
+    private fun take(
+        scoring: Int,
+        vararg photos: VisitPhoto,
+    ) = Frame.Visit(1, "t", "0.8.0", 1200, scoring, photos.toList(), main = 2, asked = listOf(1, 2, 3))
+
+    @Test
+    fun `each camera's Photo keeps its place by camera however late it comes`() =
+        runTest {
+            val first = take(0, camera(2))
+            store.read(first)
+            store.keepPhotos(first, listOf(camera(2).jpeg))
+            val later = take(1, camera(1), camera(2), camera(3))
+            store.keepPhotos(later, listOf(camera(1).jpeg, null, camera(3).jpeg))
+            assertEquals(
+                mapOf("cam1" to 0, "cam2" to 1, "cam3" to 2),
+                dao.photos.values.associate {
+                    it.camera to
+                        it.position
+                },
+            )
+            assertEquals("the main camera scores, at Camera 2's place", 1, dao.visits.getValue("t").scoring)
+            val listed = store.page(Long.MAX_VALUE, 10).single()
+            assertEquals("cam2", listed.photos[listed.scoring].camera)
+        }
+
+    @Test
+    fun `a later camera takes over the scoring only while nothing corrected the Visit`() =
+        runTest {
+            store.read(take(0, camera(2, board = false)))
+            assertTrue(store.rescore(take(0, camera(1), camera(2, board = false))))
+            assertEquals(0, dao.visits.getValue("t").scoring)
+            assertEquals(3, dao.visits.getValue("t").score)
+            store.edit(Frame.VisitEdit("t", 1, false, readingDarts(camera(1)), 1))
+            assertFalse(store.rescore(take(2, camera(1), camera(2, board = false), camera(3))))
+            assertEquals(0, dao.visits.getValue("t").scoring)
+        }
+
+    @Test
+    fun `an edit that names a camera moves the scoring to it, and one that names none leaves it`() =
+        runTest {
+            store.read(take(1, camera(1), camera(2)))
+            store.edit(Frame.VisitEdit("t", 1, false, readingDarts(camera(1)), 1))
+            assertEquals(0, dao.visits.getValue("t").scoring)
+            store.edit(Frame.VisitEdit("t", 2, false, readingDarts(camera(1)), null))
+            assertEquals(0, dao.visits.getValue("t").scoring)
+            store.edit(Frame.VisitEdit("t", 3, false, readingDarts(camera(3)), 3))
+            assertEquals(2, dao.visits.getValue("t").scoring)
+        }
+
     @Test
     fun `an edit of a Visit the Hub does not hold is not taken as stored`() =
         runTest {
@@ -319,6 +382,30 @@ private class FakeVisitDao : VisitDao() {
     ): Int {
         val row = visits[id]?.takeIf { it.revision < revision } ?: return 0
         visits[id] = row.copy(revision = revision, entered = entered, score = score, darts = darts)
+        return 1
+    }
+
+    override suspend fun editScoring(
+        id: String,
+        revision: Int,
+        entered: Boolean,
+        score: Int,
+        darts: String,
+        scoring: Int,
+    ): Int {
+        val row = visits[id]?.takeIf { it.revision < revision } ?: return 0
+        visits[id] = row.copy(revision = revision, entered = entered, score = score, darts = darts, scoring = scoring)
+        return 1
+    }
+
+    override suspend fun rescore(
+        id: String,
+        scoring: Int,
+        score: Int,
+        darts: String,
+    ): Int {
+        val row = visits[id]?.takeIf { it.revision == 0 } ?: return 0
+        visits[id] = row.copy(scoring = scoring, score = score, darts = darts)
         return 1
     }
 

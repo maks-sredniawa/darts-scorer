@@ -83,6 +83,7 @@ import app.dartsscorer.theme.DarkAppTheme
 import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.appViewModelExtras
 import app.dartsscorer.ui.camera.AssistiveActivity
+import app.dartsscorer.ui.camera.CameraRows
 import app.dartsscorer.ui.camera.DimmedWindow
 import app.dartsscorer.ui.camera.KeepScreenOn
 import app.dartsscorer.ui.camera.PairingCodeBlock
@@ -253,7 +254,18 @@ private fun HubControls(
             null -> Unit
         }
         Spacer(Modifier.height(Spacing.section))
-        CameraRows(state.cameras, viewModel, track, side, onUnpaired = { cameraUnpairs++ })
+        CameraRows(
+            state.cameras,
+            onMain = viewModel::setMainCamera,
+            onUnpair = { camera ->
+                viewModel.unpairCamera(camera)
+                cameraUnpairs++
+            },
+            word = { it.cameraWord() },
+            mainModifier = { track(HubControl.MainCamera(it)) },
+            unpairModifier = { track(HubControl.UnpairCamera(it)) },
+            onDialog = viewModel::dialog,
+        )
         if (state.canAddCamera) {
             OutlinedButton(
                 onClick = onAddCamera,
@@ -381,59 +393,6 @@ private fun PairedRemote(
                 viewModel.unpairRemote()
             },
             onDismiss = { confirming = false },
-        )
-    }
-}
-
-/** One row per paired camera, a list so checkpoint D's three need no new shape. */
-@Composable
-private fun CameraRows(
-    cameras: List<HubCameraRow>,
-    viewModel: HubViewModel,
-    track: (HubControl) -> Modifier,
-    modifier: Modifier,
-    onUnpaired: () -> Unit,
-) {
-    var confirming by rememberSaveable { mutableStateOf<Int?>(null) }
-    DisposableEffect(confirming) {
-        val open = confirming != null
-        if (open) viewModel.dialog(true)
-        onDispose { if (open) viewModel.dialog(false) }
-    }
-    for (camera in cameras) {
-        val name = stringResource(R.string.hub_camera_name, camera.number)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
-            modifier = modifier.fillMaxWidth(),
-        ) {
-            Text(
-                stringResource(R.string.hub_camera_row, name, stringResource(camera.link.cameraWord())),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            val unpair = stringResource(R.string.camera_role_unpair)
-            val described = stringResource(R.string.hub_unpair_camera, unpair, name)
-            TextButton(
-                onClick = { confirming = camera.number },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = track(HubControl.UnpairCamera(camera.number)).semantics { contentDescription = described },
-            ) {
-                Text(unpair)
-            }
-        }
-    }
-    confirming?.let { number ->
-        UnpairDialog(
-            title = stringResource(R.string.camera_role_unpair_title),
-            body = stringResource(R.string.mounted_camera_unpair_body),
-            confirm = stringResource(R.string.camera_role_unpair),
-            onConfirm = {
-                confirming = null
-                viewModel.unpairCamera(number)
-                onUnpaired()
-            },
-            onDismiss = { confirming = null },
         )
     }
 }

@@ -1,6 +1,7 @@
 package app.dartsscorer.ui.roles
 
 import app.dartsscorer.link.PlayerLinkState
+import app.dartsscorer.ui.camera.PairedCameraUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +12,7 @@ class HubControlsTest {
     private val paired =
         HubUiState(
             remotePaired = true,
-            cameras = listOf(HubCameraRow(1, PlayerLinkState.CONNECTED)),
+            cameras = listOf(PairedCameraUi("a", 1, PlayerLinkState.CONNECTED, main = true)),
             canAddCamera = false,
         )
 
@@ -20,12 +21,28 @@ class HubControlsTest {
         val shown = presentControls(paired)
         assertTrue(HubControl.UnpairRemote in shown)
         assertTrue(HubControl.UnpairCamera(1) in shown)
+        assertFalse(HubControl.MainCamera(1) in shown)
         assertFalse(HubControl.AddCamera in shown)
         val unpaired = presentControls(HubUiState(remotePaired = false))
         assertFalse(HubControl.UnpairRemote in unpaired)
         assertTrue(HubControl.AddCamera in unpaired)
         assertTrue(HubControl.RemoteHeading in unpaired)
         assertTrue(HubControl.Settings in unpaired && HubControl.Settings in shown)
+    }
+
+    @Test
+    fun `each camera's main radio is a control once there are two`() {
+        val two =
+            paired.copy(
+                cameras =
+                    listOf(
+                        PairedCameraUi("a", 1, PlayerLinkState.CONNECTED, main = true),
+                        PairedCameraUi("b", 2, PlayerLinkState.NOT_FOUND, main = false),
+                    ),
+            )
+        val shown = presentControls(two)
+        assertTrue(HubControl.MainCamera(1) in shown && HubControl.MainCamera(2) in shown)
+        assertEquals(HubControl.MainCamera(2), focusAfterWake(HubControl.MainCamera(2), shown))
     }
 
     @Test

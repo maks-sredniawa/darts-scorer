@@ -203,9 +203,11 @@ class FramesTest {
         jpeg = jpeg,
         toBoard = DoubleArray(9) { it.toDouble() },
         darts = List(darts) { ReadDart(1.0, 2.0, 3.0, 4.0, 0.9, Ring.TREBLE, 20) },
+        number = 2,
     )
 
-    private fun visit(vararg photos: VisitPhoto) = Frame.Visit(7, "visit-1", "0.7.0", 1180, 0, photos.toList())
+    private fun visit(vararg photos: VisitPhoto) =
+        Frame.Visit(7, "visit-1", "0.7.0", 1180, 0, photos.toList(), main = 2, asked = listOf(1, 2, 3))
 
     private val edited =
         EditedDart(
@@ -231,6 +233,7 @@ class FramesTest {
                 2,
                 false,
                 listOf(edited, edited.copy(number = 2, x = null, y = null, read = null)),
+                scoring = 3,
             )
         val input =
             reader(
@@ -258,6 +261,10 @@ class FramesTest {
         assertNull(visit.photos[1].camera)
         assertNull(visit.photos[1].jpeg)
         assertNull(visit.photos[1].toBoard)
+        assertEquals(listOf(2, 0), visit.photos.map { it.number })
+        assertEquals(2, visit.main)
+        assertEquals(listOf(1, 2, 3), visit.asked)
+        assertFalse(visit.complete)
         assertEquals(edit, input.readFrame())
         assertEquals(Frame.Ack("visit-1", 2), input.readFrame())
     }
@@ -271,12 +278,63 @@ class FramesTest {
     fun `a VISIT of more than three Photos is refused`() {
         val four = visit(photo(), photo(), photo())
         val bytes = bytesOf(four)
-        // The count sits after the request id, the two strings and two ints: patch it from 3 to 4.
+        // The count of Photos follows the request id, the two strings and two ints; the count of
+        // cameras asked sits at the end, before the three asked and the three Photos' numbers.
         val countAt = 5 + 4 + (2 + "visit-1".length) + (2 + "0.7.0".length) + 4 + 4
+        val askedAt = bytes.size - 4 - 3 * 4 - 3 * 4
         assertEquals(3, bytes[countAt + 3].toInt())
+        assertEquals(3, bytes[askedAt + 3].toInt())
         bytes[countAt + 3] = 4
         assertThrows(FrameException::class.java) { reader(bytes).readFrame() }
+        val asked = bytesOf(four)
+        asked[askedAt + 3] = 4
+        assertThrows(FrameException::class.java) { reader(asked).readFrame() }
         assertThrows(IllegalArgumentException::class.java) { bytesOf(visit(photo(), photo(), photo(), photo())) }
+    }
+
+    /** [frame]'s bytes without its last [count], as a phone that wrote no more would send them. */
+    private fun cut(
+        frame: Frame,
+        count: Int,
+    ): ByteArray {
+        val bytes = bytesOf(frame)
+        val out = ByteArrayOutputStream()
+        DataOutputStream(out).use {
+            it.writeInt(bytes.size - 5 - count)
+            it.write(bytes, 4, bytes.size - 4 - count)
+        }
+        return out.toByteArray()
+    }
+
+    @Test
+    fun `a 0_7_0 hub's VISIT, without the cameras' fields, reads as its one camera, Camera 1`() {
+        val old = visit(photo())
+        val read = reader(cut(old, 4 + 4 + 3 * 4 + 4)).readFrame() as Frame.Visit
+        assertEquals(1, read.main)
+        assertEquals(listOf(1), read.asked)
+        assertEquals(1, read.photos.single().number)
+        assertTrue(read.complete)
+        val handheld =
+            Frame.Visit(
+                7,
+                "visit-1",
+                "0.7.0",
+                1180,
+                0,
+                listOf(VisitPhoto(null, 1, 1, null, null, emptyList())),
+            )
+        val readHandheld = reader(cut(handheld, 4 + 4 + 4)).readFrame() as Frame.Visit
+        assertEquals(0, readHandheld.main)
+        assertEquals(emptyList<Int>(), readHandheld.asked)
+        assertEquals(0, readHandheld.photos.single().number)
+    }
+
+    @Test
+    fun `a 0_7_0 remote's VISIT_EDIT names no camera, and one that names none is written as 0_7_0 wrote it`() {
+        val named = Frame.VisitEdit("visit-1", 2, false, listOf(edited), scoring = 2)
+        val unnamed = named.copy(scoring = null)
+        assertEquals(unnamed, reader(cut(named, 4)).readFrame())
+        assertArrayEquals(cut(named, 4), bytesOf(unnamed))
     }
 
     @Test
@@ -288,7 +346,8 @@ class FramesTest {
     @Test
     fun `a Photo declared longer than its frame is refused before it is allocated`() {
         val bytes = bytesOf(visit(photo()))
-        val jpegSizeAt = 5 + 4 + (2 + "visit-1".length) + (2 + "0.7.0".length) + 4 + 4 + 4 + (2 + 64) + 4 + 4
+        val jpegSizeAt =
+            5 + 4 + (2 + "visit-1".length) + (2 + "0.7.0".length) + 4 + 4 + 4 + (2 + 64) + 4 + 4
         assertEquals(2, bytes[jpegSizeAt + 3].toInt())
         bytes[jpegSizeAt] = 0x7F
         assertThrows(FrameException::class.java) { reader(bytes).readFrame() }

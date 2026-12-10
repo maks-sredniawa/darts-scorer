@@ -8,6 +8,10 @@ sealed interface HubControl {
 
     data object UnpairRemote : HubControl
 
+    data class MainCamera(
+        val number: Int,
+    ) : HubControl
+
     data class UnpairCamera(
         val number: Int,
     ) : HubControl
@@ -24,7 +28,10 @@ fun presentControls(state: HubUiState): Set<HubControl> =
         add(HubControl.Heading)
         if (state.remotePaired != null) add(HubControl.RemoteHeading)
         if (state.remotePaired == true) add(HubControl.UnpairRemote)
-        state.cameras.forEach { add(HubControl.UnpairCamera(it.number)) }
+        state.cameras.forEach {
+            if (state.cameras.size > 1) add(HubControl.MainCamera(it.number))
+            add(HubControl.UnpairCamera(it.number))
+        }
         if (state.canAddCamera) add(HubControl.AddCamera)
         add(HubControl.Stop)
         add(HubControl.Settings)

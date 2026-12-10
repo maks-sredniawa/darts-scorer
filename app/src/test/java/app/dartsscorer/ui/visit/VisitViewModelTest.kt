@@ -6,9 +6,11 @@ import androidx.lifecycle.SavedStateHandle
 import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.data.AppPreferences
 import app.dartsscorer.link.CameraLink
+import app.dartsscorer.link.CameraLinks
 import app.dartsscorer.link.CaptureError
 import app.dartsscorer.link.CaptureFailed
 import app.dartsscorer.link.CaptureFailure
+import app.dartsscorer.link.PlayerCameras
 import app.dartsscorer.link.PlayerLinkState
 import app.dartsscorer.link.ReceivedPhoto
 import app.dartsscorer.scoring.Board
@@ -70,6 +72,10 @@ class VisitViewModelTest {
     private val tipJar by lazy { TipJar(scope) { NoBilling } }
     private val photos = FakePhotos()
     private val link = FakeLink()
+    private val links = mutableMapOf(PIN to link)
+    private val cameras by lazy {
+        PlayerCameras(pairing.cameras, CameraLinks { camera -> links.getOrPut(camera) { FakeLink() } })
+    }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -80,7 +86,7 @@ class VisitViewModelTest {
     }
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) =
-        VisitViewModel(preferences, pairing, tipJar, Instant.EPOCH, photos, saved, link, dispatcher)
+        VisitViewModel(preferences, pairing, tipJar, Instant.EPOCH, photos, saved, cameras, dispatcher)
 
     /** The state once it shows [settled]: `state` is shared while watched, so its first value may be stale. */
     private fun VisitViewModel.stateWhen(settled: (VisitUiState) -> Boolean): VisitUiState =
@@ -110,7 +116,7 @@ class VisitViewModelTest {
         val saved = SavedStateHandle(mapOf(VisitViewModel.CAMERA to "content://camera/pending.jpg"))
         photos.camera += "content://camera/pending.jpg"
         photos.next = board()
-        val visit = VisitViewModel(preferences, pairing, tipJar, Instant.EPOCH, photos, saved, link, io)
+        val visit = VisitViewModel(preferences, pairing, tipJar, Instant.EPOCH, photos, saved, cameras, io)
         visit.cameraReturned(taken = true)
         io.scheduler.advanceUntilIdle()
         visit.scored()
@@ -854,7 +860,7 @@ class VisitViewModelTest {
         link.state.value = PlayerLinkState.CONNECTED
         photos.next = board()
         val io = StandardTestDispatcher()
-        val visit = VisitViewModel(preferences, pairing, tipJar, Instant.EPOCH, photos, SavedStateHandle(), link, io)
+        val visit = VisitViewModel(preferences, pairing, tipJar, Instant.EPOCH, photos, SavedStateHandle(), cameras, io)
         io.scheduler.advanceUntilIdle()
         visit.takeWithMountedCamera()
         assertEquals(VisitFocus.Reading, visit.stateWhen { it.phase == VisitPhase.Reading }.focus)
@@ -865,12 +871,151 @@ class VisitViewModelTest {
         io.scheduler.advanceUntilIdle()
     }
 
+    private val two = "B2".repeat(32)
+    private val three = "C3".repeat(32)
+
+    /** Three cameras paired and connected, *Camera 1* main unless a test says otherwise. */
+    private fun threeCameras(): List<FakeLink> {
+        runBlocking { listOf(PIN, two, three).forEach { pairing.pinCamera(it) } }
+        return listOf(PIN, two, three).map { camera ->
+            links.getOrPut(camera) { FakeLink() }.also { it.state.value = PlayerLinkState.CONNECTED }
+        }
+    }
+
+    private fun dart(score: Score) = FoundDart(400.0, 400.0, 0.9, score)
+
+    @Test
+    fun `a tap asks every connected camera, and the main camera's Photo scores with the others beside it`() {
+        val (one, second, third) = threeCameras()
+        photos.readings += listOf(board(dart(Score(Ring.TREBLE, 20))), board(dart(Score(Ring.SINGLE, 20))), null)
+        val visit = viewModel()
+        visit.startLink()
+        visit.takeWithMountedCamera()
+        val state = visit.stateWhen { it.cameras?.photos?.size == 3 }
+        assertEquals(listOf(1, 1, 1), listOf(one, second, third).map { it.captures })
+        assertEquals(1, state.cameras!!.counting)
+        assertEquals(60, (state.phase as VisitPhase.Scored).darts.total)
+        assertEquals(listOf(1, 2, 3), state.cameraPhotos.map { it.number })
+        assertNull(state.cameraPhotos[2].phase)
+        assertNull(state.cameras!!.fellBackFrom)
+        assertTrue(state.camerasDisagree)
+        assertEquals(3, state.camera!!.count)
+    }
+
+    @Test
+    fun `the main camera sending nothing leaves the next camera that found a Board scoring, and says so`() {
+        val (one, _, _) = threeCameras()
+        one.failure = CaptureFailed(CaptureFailure.TIMED_OUT)
+        photos.readings += listOf(board(dart(Score(Ring.SINGLE, 5))), board(dart(Score(Ring.SINGLE, 1))))
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        val cameras = visit.stateWhen { it.cameras?.photos?.size == 3 }.cameras!!
+        assertEquals(2, cameras.counting)
+        assertEquals(1, cameras.fellBackFrom)
+        assertTrue(cameras.mainSentNothing)
+        assertNull(
+            visit.state.value.camera!!
+                .failure,
+        )
+    }
+
+    @Test
+    fun `the main camera finding no Board hands the Visit to the next camera that found one`() {
+        threeCameras()
+        photos.readings += listOf(PhotoReading(800, 800, Located(null)), null, board(dart(Score(Ring.DOUBLE, 20))))
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        val state = visit.stateWhen { it.cameras?.photos?.size == 3 && it.cameras.counting == 3 }
+        assertEquals(40, (state.phase as VisitPhase.Scored).darts.total)
+        assertEquals(1, state.cameras!!.fellBackFrom)
+        assertFalse(state.cameras.mainSentNothing)
+        assertEquals(3, state.cameras.shown)
+    }
+
+    @Test
+    fun `the main camera is the chosen one, not the first paired`() {
+        threeCameras()
+        runBlocking { pairing.setMainCamera(three) }
+        photos.readings += listOf(board(dart(Score(Ring.SINGLE, 3))), board(dart(Score(Ring.SINGLE, 1))), board())
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        val state = visit.stateWhen { it.cameras?.photos?.size == 3 }
+        assertEquals(3, state.cameras!!.counting)
+        assertEquals(3, (state.phase as VisitPhase.Scored).darts.total)
+    }
+
+    @Test
+    fun `one camera stopped mid-capture leaves a Visit of two`() {
+        val (_, _, third) = threeCameras()
+        third.failure = CaptureFailed(CaptureFailure.LINK_LOST)
+        photos.readings += listOf(board(dart(Score(Ring.SINGLE, 20))), board(dart(Score(Ring.SINGLE, 20))))
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        val state = visit.stateWhen { it.cameras?.photos?.size == 3 }
+        assertEquals(2, state.cameraPhotos.count { it.phase is VisitPhase.Scored })
+        assertEquals(1, state.cameras!!.counting)
+        assertFalse(state.camerasDisagree)
+    }
+
+    @Test
+    fun `another camera is shown without counting, takes no correction, and scores only when chosen`() {
+        threeCameras()
+        photos.readings += listOf(board(dart(Score(Ring.TREBLE, 20))), board(dart(Score(Ring.SINGLE, 20))), board())
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        visit.stateWhen { it.cameras?.photos?.size == 3 }
+        visit.showCamera(2)
+        val shown = visit.stateWhen { it.cameras?.shown == 2 }
+        assertFalse(shown.correctable)
+        assertTrue(shown.cameras!!.switched)
+        assertEquals(20, (shown.shownPhase as VisitPhase.Scored).darts.total)
+        assertEquals(60, (shown.phase as VisitPhase.Scored).darts.total)
+        visit.openDart(1)
+        assertNull(visit.state.value.keypad)
+        visit.scoreWithShown()
+        val chosen = visit.stateWhen { it.cameras?.counting == 2 }
+        assertTrue(chosen.correctable)
+        assertEquals(20, (chosen.phase as VisitPhase.Scored).darts.total)
+        assertEquals(60, (chosen.cameraPhotos.first { it.number == 1 }.phase as VisitPhase.Scored).darts.total)
+        visit.openDart(1)
+        assertTrue(visit.state.value.keypad != null)
+    }
+
+    @Test
+    fun `no camera sending a Photo fails the tap with the main camera's reason`() {
+        val (one, second, third) = threeCameras()
+        one.failure = CaptureFailed(CaptureFailure.CAMERA_ERROR, CaptureError.BUSY)
+        second.failure = CaptureFailed(CaptureFailure.TIMED_OUT)
+        third.failure = CaptureFailed(CaptureFailure.TIMED_OUT)
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        assertEquals(CameraFailure.Busy, visit.stateWhen { it.camera?.failure != null }.camera!!.failure)
+        assertEquals(VisitPhase.Empty, visit.state.value.phase)
+    }
+
+    @Test
+    fun `the next Visit deletes every camera's Photo of the last one`() {
+        threeCameras()
+        photos.readings += listOf(board(), board(), board())
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        visit.stateWhen { it.cameras?.photos?.size == 3 }
+        assertEquals(3, photos.stored.size)
+        photos.next = board()
+        visit.photoChosen("content://picked/1")
+        visit.stateWhen { it.phase is VisitPhase.Scored && it.cameras == null }
+        assertEquals(1, photos.stored.size)
+    }
+
     private fun board(vararg darts: FoundDart) = PhotoReading(800, 800, Located(BOARD, darts = darts.toList()))
 
     private class FakePhotos : VisitPhotos {
         val stored = mutableListOf<String>()
         val camera = mutableListOf<String>()
         var next: PhotoReading? = null
+
+        /** Read in turn before [next], one a Photo: a Visit taken with several cameras. */
+        val readings = ArrayDeque<PhotoReading?>()
         var failPersist = false
         var readFailure: Throwable? = null
         val kept = mutableListOf<Pair<VisitPhase.Shown, List<ShownDart>>>()
@@ -937,7 +1082,7 @@ class VisitViewModelTest {
 
         override suspend fun read(photo: String): PhotoReading? {
             readFailure?.let { throw it }
-            return next
+            return if (readings.isEmpty()) next else readings.removeFirst()
         }
 
         override fun keep(

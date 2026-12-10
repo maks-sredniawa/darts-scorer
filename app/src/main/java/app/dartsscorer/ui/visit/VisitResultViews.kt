@@ -255,6 +255,9 @@ internal fun ShownDetails(
     onRemoveDart: (Int) -> Unit,
     onAddDart: () -> Unit,
     onFocusPlaced: () -> Unit,
+    correctable: Boolean = true,
+    extraSummary: List<String> = emptyList(),
+    arrival: Any = shown.photo,
 ) {
     val resources = LocalResources.current
     val chips = remember { mutableMapOf<Int, FocusRequester>() }
@@ -281,14 +284,13 @@ internal fun ShownDetails(
             heading()
             liveRegion = LiveRegionMode.Polite
             contentDescription =
-                resources
-                    .summary(shown)
-                    .let { if (readHere) "$it $readHereLine" else it }
+                (listOf(resources.summary(shown)) + listOfNotNull(readHereLine.takeIf { readHere }) + extraSummary)
+                    .joinToString(" ")
                     .let { if (sample) "$sampleLabel. $it" else it }
         }
     Column(
         modifier =
-            if (shown is VisitPhase.Scored) heading.focusOnArrival(shown.photo) else heading.focusableWithRing(),
+            if (shown is VisitPhase.Scored) heading.focusOnArrival(arrival) else heading.focusableWithRing(),
     ) {
         if (sample) {
             Text(
@@ -351,7 +353,7 @@ internal fun ShownDetails(
             DartChip(
                 dart,
                 onOpen = { onOpenDart(dart.number) },
-                onRemove = { onRemoveDart(dart.number) },
+                onRemove = if (correctable) ({ onRemoveDart(dart.number) }) else null,
                 modifier =
                     Modifier
                         .focusRequester(
@@ -359,7 +361,7 @@ internal fun ShownDetails(
                         ).focusableInTouchMode(),
             )
         }
-        if (Correction.canAdd(shown.darts)) {
+        if (correctable && Correction.canAdd(shown.darts)) {
             AddDartButton(onAddDart, Modifier.focusRequester(addDart).focusableInTouchMode())
         }
     }
@@ -373,7 +375,7 @@ internal fun ShownDetails(
 private fun DartChip(
     dart: ShownDart,
     onOpen: () -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -388,7 +390,8 @@ private fun DartChip(
             modifier.semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = description
-                customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove().let { true } })
+                customActions =
+                    listOfNotNull(onRemove?.let { CustomAccessibilityAction(removeLabel) { it().let { true } } })
             },
     ) {
         Row(

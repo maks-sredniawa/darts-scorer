@@ -11,18 +11,21 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.dartsscorer.MainApplication
 import app.dartsscorer.camera.DimSlot
 import app.dartsscorer.camera.DimTimer
+import app.dartsscorer.camera.MAX_CAMERAS
 import app.dartsscorer.camera.PairingKind
 import app.dartsscorer.camera.PairingPayload
 import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.data.AppPreferences
+import app.dartsscorer.link.CameraLinks
 import app.dartsscorer.link.HubServer
 import app.dartsscorer.link.LINK_TAG
 import app.dartsscorer.link.LastVisit
 import app.dartsscorer.link.LinkIdentity
-import app.dartsscorer.link.PlayerLink
 import app.dartsscorer.link.PlayerLinkState
 import app.dartsscorer.link.freshToken
+import app.dartsscorer.ui.camera.PairedCameraUi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -32,17 +35,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.random.Random
-
-/** One paired camera on the Hub's screen, numbered by pairing order; checkpoint D adds the main camera's radio. */
-data class HubCameraRow(
-    val number: Int,
-    val link: PlayerLinkState,
-)
 
 data class HubUiState(
     /** Null until the pairing store has been read, so neither block shows before it is known. */
@@ -50,7 +48,7 @@ data class HubUiState(
     val remoteConnected: Boolean = false,
     /** The QR's payload for a Remote, while none is paired and this screen is in front. */
     val code: String? = null,
-    val cameras: List<HubCameraRow> = emptyList(),
+    val cameras: List<PairedCameraUi> = emptyList(),
     val canAddCamera: Boolean = true,
     val lastVisit: LastVisit? = null,
     val dimmed: Boolean = false,
@@ -70,13 +68,14 @@ private data class HubLocal(
 
 /**
  * The Hub's screen (`phase-H.md` §5, *The hub's screen*; ADR-0010, decision 10): it serves its Remote
- * and holds its camera's link only while in front, shows a Remote's pairing code until one is paired,
+ * and holds its cameras' links only while in front, shows a Remote's pairing code until one is paired,
  * and dims 30 s after the last touch, except while that code or a dialog is open.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HubViewModel(
     private val pairing: PairingStore,
     preferences: AppPreferences,
-    private val cameraLink: PlayerLink,
+    private val links: CameraLinks,
     private val work: PhoneHubWork,
     private val server: HubServer,
     private val identity: suspend () -> LinkIdentity,
@@ -90,8 +89,12 @@ class HubViewModel(
     private var serving: Job? = null
 
     private val cameras =
-        combine(pairing.cameraPins, cameraLink.state) { pins, link ->
-            pins.toList().mapIndexed { index, _ -> HubCameraRow(index + 1, link) }
+        pairing.cameras.flatMapLatest { paired ->
+            links.states(paired.order).map { states ->
+                paired.order.mapIndexed { i, camera ->
+                    PairedCameraUi(camera, i + 1, states[i], camera == paired.mainCamera)
+                }
+            }
         }
 
     val state: StateFlow<HubUiState> =
@@ -136,20 +139,14 @@ class HubViewModel(
             viewModelScope.launch {
                 coroutineScope {
                     launch { server.serve() }
+                    launch { work.cameras.run() }
                     launch {
-                        pairing.cameraPins
-                            .map { it.firstOrNull() }
-                            .distinctUntilChanged()
-                            .collectLatest { pin -> if (pin != null) cameraLink.run(pin) }
-                    }
-                    launch {
-                        pairing.cameraPins.collect {
-                            work.camerasPaired = it.size
-                            work.camera = it.firstOrNull()
+                        cameras.collect { rows ->
+                            work.camerasPaired = rows.size
+                            work.camerasConnected = rows.count { it.link == PlayerLinkState.CONNECTED }
                             server.statusChanged()
                         }
                     }
-                    launch { cameraLink.state.collect { server.statusChanged() } }
                     launch { pairing.remotePins.collectLatest { pins -> offerCode(pins.isEmpty()) } }
                 }
             }
@@ -182,13 +179,16 @@ class HubViewModel(
         }
     }
 
-    /** One camera until checkpoint D, so unpairing one unpairs it. */
-    @Suppress("UNUSED_PARAMETER")
-    fun unpairCamera(number: Int) {
+    fun unpairCamera(camera: String) {
         viewModelScope.launch {
-            pairing.unpairCameras()
-            Log.i(LINK_TAG, "Unpaired the Mounted camera")
+            pairing.unpairCamera(camera)
+            Log.i(LINK_TAG, "Unpaired the Mounted camera ${camera.take(8)}")
         }
+    }
+
+    /** *Main camera* (ADR-0010, decision 4): leaves the numbers alone. */
+    fun setMainCamera(camera: String) {
+        viewModelScope.launch { pairing.setMainCamera(camera) }
     }
 
     /** Suspends until the role is written, so the screen leaving cannot cancel it. Pins stay, as the camera's do. */
@@ -231,9 +231,6 @@ class HubViewModel(
     }
 
     companion object {
-        /** ADR-0010, decision 1. Pairing more than one is checkpoint D's. */
-        const val MAX_CAMERAS = 1
-
         val Factory: ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
@@ -242,7 +239,7 @@ class HubViewModel(
                     HubViewModel(
                         container.pairing,
                         container.preferences,
-                        container.playerLink,
+                        container.cameraLinks,
                         work,
                         container.hubServer(work),
                         container::linkIdentity,

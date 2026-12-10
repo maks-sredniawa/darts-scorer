@@ -21,7 +21,8 @@ import java.io.File
 /**
  * `phase-G.md`, *Tests*: the store is under `noBackupFilesDir`, never under `filesDir`, whose
  * `datastore/` both backup rule files include whole. Fails toward a restored phone coming back in the
- * camera role with stale pins.
+ * camera role with stale pins. `phase-H.md`, *Tests*: the camera list and the main camera fail toward
+ * the main camera changing silently.
  */
 class PairingStoreTest {
     @get:Rule val folder = TemporaryFolder()
@@ -96,13 +97,15 @@ class PairingStoreTest {
         }
 
     @Test
-    fun `the Player's phone pins cameras as a list, and unpairing clears it`() =
+    fun `the Player's phone pins cameras, and unpairing them all clears the pins, the list and the main camera`() =
         runBlocking {
             assertEquals(emptySet<String>(), store.cameraPins.first())
             store.pinCamera("AB".repeat(32))
             assertEquals(setOf("AB".repeat(32)), store.cameraPins.first())
             store.unpairCameras()
             assertEquals(emptySet<String>(), store.cameraPins.first())
+            assertEquals(PairedCameras(), store.cameras.first())
+            assertNull(dataStore.data.first()[PairingStore.Keys.MAIN_CAMERA])
         }
 
     @Test
@@ -135,4 +138,95 @@ class PairingStoreTest {
             store.setRole(PhoneRole.REMOTE)
             assertEquals(PhoneRole.REMOTE, store.role.first())
         }
+
+    private val one = "A1".repeat(32)
+    private val two = "B2".repeat(32)
+    private val three = "C3".repeat(32)
+
+    @Test
+    fun `cameras are numbered by pairing order and the first is main until one is chosen`() =
+        runBlocking {
+            assertTrue(store.pinCamera(two))
+            assertTrue(store.pinCamera(one))
+            val cameras = store.cameras.first()
+            assertEquals(listOf(two, one), cameras.order)
+            assertEquals(two, cameras.mainCamera)
+            assertEquals("[\"$two\",\"$one\"]", dataStore.data.first()[PairingStore.Keys.CAMERA_ORDER])
+        }
+
+    @Test
+    fun `choosing a main camera renumbers none`() =
+        runBlocking {
+            listOf(one, two, three).forEach { store.pinCamera(it) }
+            store.setMainCamera(three)
+            val cameras = store.cameras.first()
+            assertEquals(listOf(one, two, three), cameras.order)
+            assertEquals(three, cameras.mainCamera)
+            assertEquals(3, cameras.numberOf(three))
+        }
+
+    @Test
+    fun `unpairing a camera that is not main leaves the main camera where it was`() =
+        runBlocking {
+            listOf(one, two, three).forEach { store.pinCamera(it) }
+            store.setMainCamera(three)
+            store.unpairCamera(one)
+            val cameras = store.cameras.first()
+            assertEquals(listOf(two, three), cameras.order)
+            assertEquals(three, cameras.mainCamera)
+            assertEquals(setOf(two, three), store.cameraPins.first())
+        }
+
+    @Test
+    fun `unpairing the main camera and pairing the same phone again leaves it last and not main`() =
+        runBlocking {
+            listOf(one, two, three).forEach { store.pinCamera(it) }
+            store.setMainCamera(two)
+            store.unpairCamera(two)
+            assertNull(dataStore.data.first()[PairingStore.Keys.MAIN_CAMERA])
+            assertEquals(one, store.cameras.first().mainCamera)
+            store.pinCamera(two)
+            val cameras = store.cameras.first()
+            assertEquals(listOf(one, three, two), cameras.order)
+            assertEquals(one, cameras.mainCamera)
+        }
+
+    @Test
+    fun `a fourth camera is refused and nothing of it is stored`() =
+        runBlocking {
+            listOf(one, two, three).forEach { assertTrue(store.pinCamera(it)) }
+            assertFalse(store.pinCamera("D4".repeat(32)))
+            assertEquals(setOf(one, two, three), store.cameraPins.first())
+            assertTrue(store.cameras.first().full)
+        }
+
+    @Test
+    fun `a phone updated from phase G gets its one camera as Camera 1 and main, without a new pairing`() =
+        runBlocking {
+            dataStore.edit { it[PairingStore.Keys.CAMERA_PINS] = setOf(one) }
+            store.orderCameras()
+            assertEquals("[\"$one\"]", dataStore.data.first()[PairingStore.Keys.CAMERA_ORDER])
+            assertEquals(PairedCameras(listOf(one)), store.cameras.first())
+            assertEquals(one, store.cameras.first().mainCamera)
+        }
+
+    @Test
+    fun `nothing paired writes no list`() =
+        runBlocking {
+            store.orderCameras()
+            assertNull(dataStore.data.first()[PairingStore.Keys.CAMERA_ORDER])
+        }
+
+    @Test
+    fun `the list follows the pins the link checks, never naming a camera that is not pinned`() {
+        assertEquals(listOf(two, one), cameraOrderOf(listOf(two, three, one), setOf(one, two)))
+        assertEquals(listOf(two, one, three), cameraOrderOf(listOf(two), setOf(three, one, two)))
+        assertEquals(emptyList<String>(), cameraOrderOf(null, emptySet()))
+    }
+
+    @Test
+    fun `a main camera no longer in the list falls back to the first`() {
+        assertEquals(one, PairedCameras(listOf(one, two), main = three).mainCamera)
+        assertNull(PairedCameras().mainCamera)
+    }
 }
