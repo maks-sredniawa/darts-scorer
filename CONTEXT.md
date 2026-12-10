@@ -16,6 +16,7 @@ user-facing word genuinely differ, both are written here with the difference sta
 | **Dart** | one dart stuck in the board, as found in the photos | arrow, throw, hit |
 | **Visit** | the darts one player throws in a turn, usually three, and their total | turn, round, throw |
 | **Photo** | one picture of the board after a Visit; a Visit may need several | image, shot, frame |
+| **Sample Photo** | the bundled Photo of the owner's Board a new player can try the app on, offered while no Visit is scored (docs/phase-3.md D5); never counted, kept or sent to a Hub | demo, example, test photo |
 | **Angle** | the direction a Photo is taken from. *Another angle* is what the app asks for when it is unsure | view, side |
 | **Entry point** | where a Dart's shaft enters the Board; the only point that is scored | tip, hit point |
 | **Rear point** | where a Dart's flight meets its shaft, on the Dart's axis: the end opposite its Entry point, which the whole-dart model finds beside it (ADR-0008, 2026-12-08). Label files call it `back` | back, tail, flight end, a flight's corner |

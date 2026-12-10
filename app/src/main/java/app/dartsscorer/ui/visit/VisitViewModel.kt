@@ -102,6 +102,8 @@ data class VisitUiState(
     /** Whether the result on screen carries the check line: decided when its reading started (phase-3.md §2). */
     val checkEach: Boolean = false,
     val howToSheetOpen: Boolean = false,
+    /** The Visit on screen is the Sample Photo: never counted, kept or sent to a Hub (phase-3.md D5). */
+    val sample: Boolean = false,
 )
 
 class VisitViewModel(
@@ -179,7 +181,9 @@ class VisitViewModel(
         )
         viewModelScope.launch {
             visit.map { it.phase }.distinctUntilChanged().collect { phase ->
-                if (phase is VisitPhase.Shown) saved.get<String>(PHOTO)?.let { photos.edited(it, phase) }
+                if (phase is VisitPhase.Shown && !visit.value.sample) {
+                    saved.get<String>(PHOTO)?.let { photos.edited(it, phase) }
+                }
             }
         }
     }
@@ -227,6 +231,21 @@ class VisitViewModel(
 
     fun photoChosen(source: String?) {
         if (source != null) arrive(source, cameraTarget = null)
+    }
+
+    fun trySample() {
+        viewModelScope.launch {
+            // The sweep deletes every camera target it finds, so the Sample is written after it.
+            swept.join()
+            val target =
+                try {
+                    photos.sample()
+                } catch (e: IOException) {
+                    visit.update { it.copy(notice = VisitNotice.Unreadable) }
+                    return@launch
+                }
+            arrive(target, cameraTarget = target, sample = true)
+        }
     }
 
     /** The link is held only while the Visit screen is in front: nothing runs in the background. */
@@ -297,17 +316,20 @@ class VisitViewModel(
         source: String,
         cameraTarget: String?,
         linked: Boolean = false,
+        sample: Boolean = false,
     ) {
         arriving?.cancel()
         if (!linked) capture.update { it.copy(failure = null) }
         val before = visit.value.phase.takeUnless { it == VisitPhase.Reading } ?: VisitPhase.Empty
         val ended = marked(before)
+        val wasSample = visit.value.sample
         visit.update {
             it.copy(
                 phase = VisitPhase.Reading,
                 readHere = false,
                 checkEach = false,
                 howToSheetOpen = false,
+                sample = sample,
                 notice = null,
                 keypad = null,
                 removed = null,
@@ -328,11 +350,14 @@ class VisitViewModel(
                     }
                 withContext(io) { cameraTarget?.let(photos::discardCameraTarget) }
                 if (photo == null) {
-                    visit.update { it.copy(phase = before, notice = VisitNotice.Unreadable, focus = null) }
+                    visit.update {
+                        it.copy(phase = before, sample = wasSample, notice = VisitNotice.Unreadable, focus = null)
+                    }
                     return@launch
                 }
                 val previous = saved.get<String>(PHOTO)
                 saved[PHOTO] = photo
+                saved[SAMPLE] = sample
                 previous?.let { old ->
                     withContext(io) {
                         ended?.let { (shown, removed) -> photos.keep(shown, removed) }
@@ -421,7 +446,7 @@ class VisitViewModel(
                 removed = null,
                 focus = committed?.let { VisitFocus.Chip(it) },
             )
-        if (shown is VisitPhase.Entered && darts.isNotEmpty()) {
+        if (shown is VisitPhase.Entered && darts.isNotEmpty() && !before.sample) {
             saved.get<String>(PHOTO)?.let { viewModelScope.launch { preferences.incrementVisitsScored(it) } }
         }
     }
@@ -497,10 +522,13 @@ class VisitViewModel(
         photo: String,
         keepNoBoard: Boolean = false,
     ) {
-        val reading = readOrNull(photo)
+        val sample = saved.get<Boolean>(SAMPLE) == true
+        val reading = readOrNull(photo, sample)
         if (reading == null) {
             forget(photo)
-            visit.update { it.copy(phase = VisitPhase.Empty, notice = VisitNotice.Unreadable, focus = null) }
+            visit.update {
+                it.copy(phase = VisitPhase.Empty, notice = VisitNotice.Unreadable, focus = null, sample = false)
+            }
             return
         }
         val phase = phaseOf(photos.resolve(photo), reading)
@@ -512,23 +540,28 @@ class VisitViewModel(
                 readHere = reading.readHere,
                 checkEach = FirstRun.checkLine(scoredBefore, readDarts),
                 focus = null,
+                sample = sample,
             )
         }
         if (phase is VisitPhase.NoBoard && keepNoBoard) {
             withContext(io) { photos.keepNoBoard(phase) }
         }
-        if (phase is VisitPhase.Scored) preferences.incrementVisitsScored(photo)
+        if (phase is VisitPhase.Scored && !sample) preferences.incrementVisitsScored(photo)
     }
 
     private fun marked(phase: VisitPhase): Pair<VisitPhase.Shown, List<ShownDart>>? {
+        if (visit.value.sample) return null
         val shown = (phase as? VisitPhase.Shown)?.takeIf { it is VisitPhase.Scored || it.darts.isNotEmpty() }
         return shown?.let { it to readDarts.filter { read -> it.darts.none { dart -> dart.read == read.read } } }
     }
 
     // A model that will not load or run, or a Photo too big for memory, is an unreadable Photo, not a crash.
-    private suspend fun readOrNull(photo: String): PhotoReading? =
+    private suspend fun readOrNull(
+        photo: String,
+        sample: Boolean,
+    ): PhotoReading? =
         try {
-            photos.read(photo)
+            if (sample) photos.readOnThisPhone(photo) else photos.read(photo)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -541,6 +574,7 @@ class VisitViewModel(
 
     private suspend fun forget(photo: String) {
         saved.remove<String>(PHOTO)
+        saved.remove<Boolean>(SAMPLE)
         withContext(io) { photos.delete(photo) }
     }
 
@@ -556,6 +590,9 @@ class VisitViewModel(
     companion object {
         internal const val PHOTO = "photo"
         internal const val CAMERA = "camera"
+
+        /** Whether the Photo in [PHOTO] is the Sample Photo, so a restored one is still neither counted nor kept. */
+        internal const val SAMPLE = "sample"
 
         /** `visits_scored` when the Photo on screen started reading, which its own count then moves. */
         internal const val SCORED_BEFORE = "scored_before"

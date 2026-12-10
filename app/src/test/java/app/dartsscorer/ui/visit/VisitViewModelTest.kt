@@ -590,6 +590,32 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `the Sample Photo is read on this phone with the check line, and is never counted or kept`() {
+        photos.next = board(FoundDart(400.0, 194.0, 0.4, Score(Ring.SINGLE, 6)))
+        val visit = viewModel()
+        visit.trySample()
+        val sample = visit.stateWhen { it.phase is VisitPhase.Scored }
+        assertTrue(sample.sample)
+        assertTrue(sample.checkEach)
+        assertEquals(listOf("read here photos/1.jpg"), photos.log)
+        visit.keepShown()
+        visit.photoChosen("content://picked/1")
+        assertFalse(visit.stateWhen { it.phase is VisitPhase.Scored && !it.sample }.sample)
+        assertTrue(photos.kept.isEmpty())
+        assertEquals(1, visitsScored())
+    }
+
+    @Test
+    fun `a Sample Photo restored after process death is still not counted`() {
+        photos.stored += "photos/sample.jpg"
+        photos.next = board(FoundDart(400.0, 194.0, 0.9, Score(Ring.SINGLE, 20)))
+        val saved =
+            SavedStateHandle(mapOf(VisitViewModel.PHOTO to "photos/sample.jpg", VisitViewModel.SAMPLE to true))
+        assertTrue(viewModel(saved).stateWhen { it.phase is VisitPhase.Scored }.sample)
+        assertEquals(0, visitsScored())
+    }
+
+    @Test
     fun `a stop with no Visit on screen keeps nothing`() {
         viewModel().keepShown()
         assertTrue(photos.kept.isEmpty())
@@ -821,6 +847,13 @@ class VisitViewModelTest {
 
         override fun keepNoBoard(visit: VisitPhase.NoBoard) {
             keptNoBoard += visit
+        }
+
+        override suspend fun sample() = newCameraTarget().also { camera += it }
+
+        override suspend fun readOnThisPhone(photo: String): PhotoReading? {
+            log += "read here $photo"
+            return read(photo)
         }
 
         override fun cameraTargets() = camera.toList()

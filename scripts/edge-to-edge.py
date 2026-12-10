@@ -1393,6 +1393,9 @@ SCENES = [
     Scene("visit", "tab", []),
     # phase-3.md §2: the sheet opens from the folded button, which needs three Visits scored.
     Scene("visit-how-to", "sheet", [("tap", "How to take the Photo")], seed="folded"),
+    # phase-3.md D5: the plain fixture has no Visit scored, so the Sample is offered; its result is the
+    # store's scored-Visit shot, and the wait covers its reading.
+    Scene("visit-sample", "tab", [("tap", "Try a Sample Photo"), ("wait", "4")]),
     Scene("settings", "tab", [("tap", "Settings")]),
     Scene("settings-bottom", "tab", [("tap", "Settings"), ("swipe_end", "")]),
 

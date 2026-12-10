@@ -249,6 +249,7 @@ internal fun ShownDetails(
     shown: VisitPhase.Shown,
     readHere: Boolean,
     checkEach: Boolean,
+    sample: Boolean,
     focus: VisitFocus?,
     onOpenDart: (Int) -> Unit,
     onRemoveDart: (Int) -> Unit,
@@ -274,17 +275,28 @@ internal fun ShownDetails(
     }
 
     val readHereLine = stringResource(R.string.visit_read_here)
+    val sampleLabel = stringResource(R.string.visit_sample_label)
     val heading =
         Modifier.semantics(mergeDescendants = true) {
             heading()
             liveRegion = LiveRegionMode.Polite
             contentDescription =
-                resources.summary(shown).let { if (readHere) "$it $readHereLine" else it }
+                resources
+                    .summary(shown)
+                    .let { if (readHere) "$it $readHereLine" else it }
+                    .let { if (sample) "$sampleLabel. $it" else it }
         }
     Column(
         modifier =
             if (shown is VisitPhase.Scored) heading.focusOnArrival(shown.photo) else heading.focusableWithRing(),
     ) {
+        if (sample) {
+            Text(
+                text = sampleLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(
             text = stringResource(R.string.visit_score_label),
             style = MaterialTheme.typography.titleMedium,

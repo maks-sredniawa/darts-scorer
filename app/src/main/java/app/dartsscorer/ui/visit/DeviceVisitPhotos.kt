@@ -55,6 +55,9 @@ class DeviceVisitPhotos(
             uriOf(file)
         }
 
+    override suspend fun sample(): String =
+        receive(withContext(Dispatchers.IO) { appContext.assets.open(SAMPLE_PHOTO).use { it.readBytes() } })
+
     override fun cameraTargets(): List<String> = cameraDir.listFiles()?.map(::uriOf).orEmpty()
 
     override fun discardCameraTarget(target: String) {
