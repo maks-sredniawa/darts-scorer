@@ -158,7 +158,7 @@ class PlayerLink(
                 while (camera == null) {
                     camera =
                         race(
-                            dialer.targets(advertised.value).filter { it.fingerprintPrefix !in skipped },
+                            dialer.targets(advertised.value).filter { it.mayPair(skipped) },
                             { pairWith(me, token, it) },
                             { it != null },
                         ).firstNotNullOfOrNull { it }
@@ -169,6 +169,10 @@ class PlayerLink(
                 coroutineContext.cancelChildren()
             }
         }
+
+    /** A target that names no fingerprint, the debug address, could be a paired camera: only while none is. */
+    private fun LinkTarget.mayPair(skipped: Set<String>): Boolean =
+        if (fingerprintPrefix == null) skipped.isEmpty() else fingerprintPrefix !in skipped
 
     private suspend fun pairWith(
         me: LinkIdentity,

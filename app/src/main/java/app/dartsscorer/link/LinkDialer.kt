@@ -50,13 +50,20 @@ internal class LinkDialer(
 
     fun advertised(): Flow<Map<String, NsdServiceInfo>> = finder.advertised()
 
+    /**
+     * The debug address first, then what NSD found: with several cameras, one may sit behind an
+     * `adb forward` while the others are found on the shared Wi-Fi (`phase-H.md` §7).
+     */
     suspend fun targets(advertised: Map<String, NsdServiceInfo>): List<LinkTarget> {
-        debugTarget.value?.let { address ->
-            return listOf(
-                LinkTarget("debug ${address.hostString}:${address.port}", address.address, address.port, null, null),
-            )
-        }
-        return advertised.values.mapNotNull { service ->
+        val debug =
+            debugTarget.value?.let { address ->
+                LinkTarget("debug ${address.hostString}:${address.port}", address.address, address.port, null, null)
+            }
+        return listOfNotNull(debug) + found(advertised)
+    }
+
+    private suspend fun found(advertised: Map<String, NsdServiceInfo>): List<LinkTarget> =
+        advertised.values.mapNotNull { service ->
             val found = finder.resolve(service) ?: return@mapNotNull null
             if (found.version != null && found.version != finder.kind.version) {
                 Log.w(LINK_TAG, "The $peer ${found.name} advertises link version ${found.version}")
@@ -67,7 +74,6 @@ internal class LinkDialer(
             }
             LinkTarget(found.name, found.address, found.port, found.network, found.fingerprintPrefix)
         }
-    }
 
     fun allowed(address: InetAddress) = isLocalPeer(address) || (acceptsLoopback && address.isLoopbackAddress)
 
