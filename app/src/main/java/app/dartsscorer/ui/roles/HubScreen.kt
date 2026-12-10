@@ -212,6 +212,17 @@ private fun HubControls(
             focusedSwaps = state.pairingSwaps
         }
     }
+    var cameraUnpairs by rememberSaveable { mutableIntStateOf(0) }
+    var focusedUnpairs by rememberSaveable { mutableIntStateOf(cameraUnpairs) }
+    val current by rememberUpdatedState(state)
+    LaunchedEffect(cameraUnpairs) {
+        if (cameraUnpairs != focusedUnpairs) {
+            snapshotFlow { window.isWindowFocused }.first { it }
+            delay(DIALOG_SETTLE_MILLIS)
+            runCatching { focus[focusAfterWake(HubControl.AddCamera, presentControls(current))].requestFocus() }
+            focusedUnpairs = cameraUnpairs
+        }
+    }
     val side = Modifier.padding(horizontal = Spacing.base)
     Column(
         modifier =
@@ -235,7 +246,7 @@ private fun HubControls(
             null -> Unit
         }
         Spacer(Modifier.height(Spacing.section))
-        CameraRows(state.cameras, viewModel, track, side)
+        CameraRows(state.cameras, viewModel, track, side, onUnpaired = { cameraUnpairs++ })
         if (state.canAddCamera) {
             OutlinedButton(
                 onClick = onAddCamera,
@@ -368,6 +379,7 @@ private fun CameraRows(
     viewModel: HubViewModel,
     track: (HubControl) -> Modifier,
     modifier: Modifier,
+    onUnpaired: () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf<Int?>(null) }
     DisposableEffect(confirming) {
@@ -406,6 +418,7 @@ private fun CameraRows(
             onConfirm = {
                 confirming = null
                 viewModel.unpairCamera(number)
+                onUnpaired()
             },
             onDismiss = { confirming = null },
         )
@@ -430,7 +443,8 @@ private fun LastVisitLine(
     val context = LocalContext.current
     val time = remember(last.at, context) { DateFormat.getTimeFormat(context).format(Date(last.at)) }
     Text(
-        stringResource(R.string.hub_last_visit, last.score, time),
+        last.score?.let { stringResource(R.string.hub_last_visit, it, time) }
+            ?: stringResource(R.string.hub_last_visit_no_board, time),
         style = MaterialTheme.typography.titleMedium,
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )

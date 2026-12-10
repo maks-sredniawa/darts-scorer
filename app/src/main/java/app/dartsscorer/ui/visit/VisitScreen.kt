@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +39,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -394,11 +399,34 @@ private fun Actions(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.base, vertical = Spacing.tight),
         verticalArrangement = Arrangement.spacedBy(Spacing.tight),
     ) {
-        if (mounted != null) MountedCameraActions(mounted.camera, mounted.onTake)
-        if (mounted?.takes == true) {
-            OutlinedButton(onClick = onTake, modifier = Modifier.fillMaxWidth()) { Text(takeLabel) }
-        } else {
-            Button(onClick = onTake, modifier = Modifier.fillMaxWidth()) { Text(takeLabel) }
+        val mountedTakes = mounted?.takes == true
+        val takesNow by rememberUpdatedState(mountedTakes)
+        var mountedHeldFocus by remember { mutableStateOf(false) }
+        val takeFocus = remember { FocusRequester() }
+        LaunchedEffect(mountedTakes) {
+            if (!mountedTakes && mountedHeldFocus) {
+                mountedHeldFocus = false
+                withFrameNanos {}
+                runCatching { takeFocus.requestFocus() }
+            }
+        }
+        if (mounted != null) {
+            MountedCameraActions(
+                mounted.camera,
+                mounted.onTake,
+                // A focus loss from the button going is ignored, so the effect above still sees it held.
+                Modifier.onFocusChanged { if (takesNow) mountedHeldFocus = it.isFocused },
+            )
+        }
+        // One node whose emphasis changes in place, so focus on it survives the swap (phase-H.md §5).
+        Button(
+            onClick = onTake,
+            modifier = Modifier.fillMaxWidth().focusRequester(takeFocus).focusableInTouchMode(),
+            colors = if (mountedTakes) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors(),
+            elevation = if (mountedTakes) null else ButtonDefaults.buttonElevation(),
+            border = if (mountedTakes) ButtonDefaults.outlinedButtonBorder() else null,
+        ) {
+            Text(takeLabel)
         }
         OutlinedButton(onClick = onChoose, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.visit_choose_photo))

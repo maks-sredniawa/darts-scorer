@@ -168,6 +168,7 @@ fun NoticeBanner(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
+    liveRegion: LiveRegionMode = LiveRegionMode.Polite,
     action: (@Composable () -> Unit)? = null,
 ) {
     Surface(
@@ -177,7 +178,7 @@ fun NoticeBanner(
         modifier =
             modifier
                 .fillMaxWidth()
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                .semantics(mergeDescendants = true) { this.liveRegion = liveRegion },
     ) {
         Row(modifier = Modifier.padding(Spacing.base), horizontalArrangement = Arrangement.spacedBy(Spacing.snug)) {
             Icon(Icons.Filled.Warning, contentDescription = null)
