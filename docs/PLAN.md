@@ -97,9 +97,10 @@ was extracted from and the first app built from it settled on exactly this split
   offline app cannot be. It adds CONTEXT.md terms for the Scoreboard and the Second screen, with
   *TV*, *monitor*, *cast* and *display* in the Not column. It ships in 1.0.0; the door moved (owner,
   2026-12-09), so it reaches testers mid-test, which costs nothing since it asks for nothing. Its
-  gate, read before any of its code: a presentation display from the owner's phone to the owner's TV.
-  Its readings are taken on a real Second screen, over Miracast and, where a phone has video out, a
-  cable, with four platform facts read before the release: what the Second screen shows while the
+  real-hardware gate was waived by the owner on 2026-12-10: it is built on the emulator's simulated
+  secondary display, and its readings are taken on the released version, on a real Second screen,
+  over Miracast and, where a phone has video out, a cable, with four platform facts: what the
+  Second screen shows while the
   system camera is in front, Miracast against the local link, the TV's overscan, and a sleeping phone.
   With a Hub, whichever phone has the Second screen drives it
 - [ ] **Phase S** — Sending a Photo to help train the model, by choice ([`phase-S.md`](phase-S.md),

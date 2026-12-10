@@ -569,6 +569,9 @@ arrive as §2 says, with the lines A's verdicts added, and `CLAUDE.md`'s layout 
   phone and a Remote (whose Visit screen feeds it), and Settings' *Second screen* section shows on
   those two roles only; C adds the Hub.
 - **The Sleep line is phase H's `hub_last_visit`**, which phase H's B landed first.
+- **The screen is kept on through the decor view's `keepScreenOn`**, not `FLAG_KEEP_SCREEN_ON` on
+  the window as above. The window ORs the view's flag with its own, so turning the Scoreboard's off
+  never clears the flag the camera role sets on the same window; still not `WAKE_LOCK`.
 - **The chip opens the Settings tab**, where *Second screen* is the section after *Language*; it
   does not scroll to it.
 - R2's and R3's help-text lines are not added: R2 read verdict 1 on the emulator and R3 is unread.
