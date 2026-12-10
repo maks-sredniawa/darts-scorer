@@ -130,7 +130,6 @@ class HubViewModel(
         scheduleDim()
     }
 
-    /** Serves only while the screen is in front: nothing runs in the background (ADR-0010, decision 10). */
     fun start() {
         if (serving?.isActive == true) return
         serving =

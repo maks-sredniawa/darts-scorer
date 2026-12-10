@@ -17,7 +17,6 @@ sealed interface HubControl {
     data object Stop : HubControl
 }
 
-/** The controls the undimmed screen shows in [state]. */
 fun presentControls(state: HubUiState): Set<HubControl> =
     buildSet {
         add(HubControl.Heading)
@@ -28,7 +27,6 @@ fun presentControls(state: HubUiState): Set<HubControl> =
         add(HubControl.Stop)
     }
 
-/** Back to the control that held focus before the dim, if it is still there, else to the heading. */
 fun focusAfterWake(
     held: HubControl,
     present: Set<HubControl>,

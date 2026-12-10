@@ -41,7 +41,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object CameraRole : NavKey
 
-/** Settings' *Hub and remote*, the Remote's pairing, and the Hub's screen (ADR-0010; `phase-H.md` §5). */
 @Serializable data object HubAndRemote : NavKey
 
 @Serializable data object RemotePairing : NavKey
