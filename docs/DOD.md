@@ -169,6 +169,26 @@ asked for E, B, C and D to be built at once (`phase-H.md` §1).
       camera leg and three cameras, the update from 0.5.0, mixed versions. R8's one-camera half is
       needed before D merges; its three-camera half only with phones enough for it.
 
+## Phase 3 — safe to hand to a stranger
+
+[`phase-3.md`](phase-3.md). Inline first-run hints, no onboarding screen (D1). B, and C if D5 is
+taken, ship before the production-access application (D10).
+
+- [ ] **Answer D1 to D12** at the top of `phase-3.md`, then the design review of its visual rows
+      (D2 to D6) before B is built.
+- [ ] **The gate (A):** 15 Visits photographed by hand from the four positions, R1's verdict written
+      in before D's copy.
+- [ ] **B:** the tips and their fold, *How to take the Photo* and its sheet, the check line, *No
+      Board found*'s steel-tip line, the translator brief's §1, §2 and §5 rows, `onboarding_done`
+      deleted, the `visit-how-to` scene, in English and Polish. The sheet's *More phones* line once
+      phase H's B has renamed the section.
+- [ ] **C:** the Sample Photo, its `CONTEXT.md` term, `SamplePhotoTest` and the `visit-sample` scene
+      (D5 (b) only); the store's scored-Visit screenshot from it.
+- [ ] **D:** R1's verdict in the copy: the position line, or none, and the check line made
+      permanent under verdict 3.
+- [ ] **Readings R2 to R5**: soft-tip, the cold start in both languages at 1.0 and 2.0, TalkBack
+      through a first Visit, an update at 0, 4 and 12 Visits. R6, the hand-over, only if it happens.
+
 ## Before the first upload
 
 - [x] **Delete what the app does not need.** Phase 0: reminders, the custom backup and sharing, the
