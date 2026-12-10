@@ -84,7 +84,8 @@ ADR-0009's screen decisions and `phase-G.md`'s screen sections as its brief.
   database can be read on emulators, which share one virtual Wi-Fi from API 33 up (`phase-G.md` §4's
   verdict); whether a Hub is faster than the phone in the hand, whether the owner's Wi-Fi holds a
   link for an hour, and what three hours on a shelf do to a phone, only on real phones. So the gate
-  is read on the owner's two phones before any of it reaches a tester.
+  was to be read on the owner's two phones before any of it reached a tester; the owner waived that
+  on 2026-12-10, and R1 to R4 are read on the released build instead (§1).
 
 ## What is in, and what is deliberately not
 
