@@ -19,8 +19,9 @@ import kotlin.math.hypot
 
 /**
  * Phase 1's gate (phase-1.md §1), and phase W's when `expected.json` names a whole-dart run
- * (phase-W.md §1): then the app's route (phase-W.md §5) picks the second pass, as Python's did. Driven by `darts-ml phone-parity`, which pushes the Photos and Python's results into
- * the app's external files and runs one method at a time. Without them both methods are skipped, so
+ * (phase-W.md §1): then the app's route (phase-W.md §5) picks the second pass, as Python's did.
+ * Driven by `darts-ml phone-parity`, which pushes the Photos and Python's results into the app's
+ * external files and runs one method at a time. Without them both methods are skipped, so
  * CI's instrumented legs stay green with no `DARTS_DATA`.
  */
 @RunWith(AndroidJUnit4::class)

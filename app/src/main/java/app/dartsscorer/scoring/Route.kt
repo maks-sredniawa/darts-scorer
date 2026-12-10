@@ -6,10 +6,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * Which second pass reads a Photo's Darts: a Board seen face-on goes to the keypoint pass, because the
- * whole-dart model cannot see a Dart photographed end-on (phase-W.md R4, §5). `ml/`'s `route.py`.
- */
+/** Which second pass reads a Photo's Darts, ADR-0008's 2026-12-10 decision. `ml/`'s `route.py`. */
 object Route {
     const val FACE_ON_CUTOFF = 0.95
     private const val RING_MM = 170.0
