@@ -101,7 +101,12 @@ class VisitStore(
 
     override suspend fun push(push: Frame.VisitPush): Int {
         val dao = open()
-        dao.revision(push.visitId)?.let { return it }
+        dao.revision(push.visitId)?.let { held ->
+            if (editWins(held, push.revision)) {
+                dao.edit(push.visitId, push.revision, push.entered, push.darts.total(), encodeDarts(push.darts))
+            }
+            return dao.revision(push.visitId) ?: held
+        }
         val kept = push.photos.map { photo -> photo.jpeg?.let { files.keep(it) } }
         val visit =
             VisitEntity(
