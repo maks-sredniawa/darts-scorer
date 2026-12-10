@@ -120,7 +120,9 @@ class HistoryVisitViewModel(
         }
     }
 
-    override fun onCleared() = history.closed()
+    override fun onCleared() {
+        mutableState.value.item?.let(history::closed)
+    }
 
     companion object {
         fun factory(visitId: String) =
