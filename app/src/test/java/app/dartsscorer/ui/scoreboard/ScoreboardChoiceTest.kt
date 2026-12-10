@@ -40,4 +40,14 @@ class ScoreboardChoiceTest {
         assertNull(scoreboardNews(ScoreboardUi(false, true), on))
         assertNull(scoreboardNews(on, ScoreboardUi(false, true)))
     }
+
+    @Test
+    fun `the switch turned on is announced only when the chip turned it on`() {
+        val off = ScoreboardUi(on = false, connected = true)
+        val on = ScoreboardUi(on = true, connected = true)
+        assertEquals(ScoreboardNews.TurnedOn, scoreboardNews(off, on, shownFromChip = true))
+        assertNull(scoreboardNews(off, on, shownFromChip = false))
+        assertNull(scoreboardNews(null, on, shownFromChip = true))
+        assertNull(scoreboardNews(on, on, shownFromChip = true))
+    }
 }
