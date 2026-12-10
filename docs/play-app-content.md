@@ -192,8 +192,10 @@ The answer rests on one fact per route data could take:
    its test or gate.
 2. **Photos and Visits are processed only on the player's own phones.** Picked or taken, a Photo is
    re-encoded by `media/MediaFiles.kt` with its metadata — GPS included — stripped, and stored in
-   the app's private storage, which no backup takes it out of (point 3). A Player's phone and a
-   Remote keep a Photo only until the next Visit's arrives. **A Hub keeps each Photo with its Visit
+   the app's private storage, which no backup takes it out of (point 3). A Player's phone keeps a
+   Photo only until the next Visit's arrives, and a Remote likewise, except a Visit read in fallback:
+   the Remote keeps it with its Photo until its Hub acknowledges it, then deletes both (ADR-0010,
+   decision 9; `phase-H.md` §6). **A Hub keeps each Photo with its Visit
    for 30 days**, then deletes the files and keeps the Visit (ADR-0010, decision 7; `phase-H.md`
    D3): the Visits a Hub stores, and those a Remote holds until its Hub has them, are data *processed
    locally* on the player's own phone. A Mounted camera encodes its Photo the same way into memory,
