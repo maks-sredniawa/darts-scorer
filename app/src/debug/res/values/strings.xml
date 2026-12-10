@@ -46,4 +46,19 @@
     <string name="debug_scoreboard_safe_area_hint" translatable="false">The 5% inset as a thin frame (R4)</string>
     <string name="debug_scoreboard_idle_seconds" translatable="false">Debug: idle in seconds</string>
     <string name="debug_scoreboard_idle_seconds_hint" translatable="false">Rest at 12 s and Sleep at 60 s instead of 2 and 10 min</string>
+    <string name="debug_share_send" translatable="false">Send (staging)</string>
+    <string name="debug_share_sending" translatable="false">Sending to staging…</string>
+    <string name="debug_share_sent" translatable="false">Sent to staging, with Score %1$d · %2$s</string>
+    <string name="debug_share_delete" translatable="false">Delete</string>
+    <string name="debug_share_delete_pending" translatable="false">Deleted · not sent until you leave the screen</string>
+    <string name="debug_share_undo" translatable="false">Undo</string>
+    <string name="debug_share_deleting" translatable="false">Deleting %1$s…</string>
+    <string name="debug_share_deleted" translatable="false">Deleted from staging · %1$s</string>
+    <string name="debug_share_not_sent" translatable="false">Not sent: %1$s</string>
+    <string name="debug_share_unconfirmed" translatable="false">Not confirmed as sent · %1$s</string>
+    <string name="debug_share_try_again" translatable="false">Try again</string>
+    <string name="debug_share_not_deleted" translatable="false">Not deleted · %1$s: %2$s</string>
+    <string name="debug_share_not_taken" translatable="false">Send (staging): only Photos taken in the app</string>
+    <string name="debug_share_read_elsewhere" translatable="false">Send (staging): read by the Hub, whose route this phone does not have</string>
+    <string name="debug_share_no_score" translatable="false">Send (staging): no Score yet</string>
 </resources>

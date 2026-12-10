@@ -2,6 +2,7 @@ package app.dartsscorer.ui.visit
 
 import app.dartsscorer.link.MountedCameras
 import app.dartsscorer.scoring.Located
+import app.dartsscorer.scoring.ReadRoute
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
@@ -14,6 +15,8 @@ data class PhotoReading(
     val height: Int,
     val located: Located,
     val readHere: Boolean = false,
+    /** Null where another phone read it: a Remote's Hub says nothing of its route. */
+    val route: ReadRoute? = null,
 )
 
 /**

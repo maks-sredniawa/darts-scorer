@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-0011 decision 4: no cleartext anywhere, which minSdk 26 would otherwise allow below API 28. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

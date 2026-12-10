@@ -14,6 +14,14 @@ interface DartModel {
     fun run(input: FloatArray): Tensor3
 }
 
+/** The second pass a Photo's Darts were read by, named as a Sent Photo's labels name it (`phase-S.md` §2). */
+enum class ReadRoute(
+    val token: String,
+) {
+    Keypoint("keypoint"),
+    WholeDart("whole-dart"),
+}
+
 /** A Dart's Entry point in Photo pixels, and the Score it lands on through the Board found. */
 data class FoundDart(
     val x: Double,
@@ -57,18 +65,24 @@ class PhotoReader(
         val first = Warp.letterbox(photo.width, photo.height, size)
         val board = located(first, model.run(Warp.input(photo, first, size)))
         val toBoard = board.toBoard ?: return Located(null)
+        if (darts == null || routeOf(toBoard) == ReadRoute.Keypoint) {
+            val second = Warp.framing(toBoard.inverse(), size)
+            return located(second, model.run(Warp.input(photo, second, size)))
+        }
+        val framed = Warp.framing(toBoard.inverse(), darts.inputSize, Warp.WHOLE_DART_FILL)
+        return withDarts(board, framed, darts.run(Warp.input(photo, framed, darts.inputSize)))
+    }
+
+    /** Which model reads the Darts on a Board found with [toBoard]; with no Board, only the keypoint model ran. */
+    fun routeOf(toBoard: Homography?): ReadRoute {
+        if (toBoard == null || darts == null) return ReadRoute.Keypoint
         val wholeDarts =
             when (pass) {
                 SecondPass.Routed -> !Route.faceOn(toBoard)
                 SecondPass.WholeDarts -> true
                 SecondPass.Points -> false
             }
-        if (darts == null || !wholeDarts) {
-            val second = Warp.framing(toBoard.inverse(), size)
-            return located(second, model.run(Warp.input(photo, second, size)))
-        }
-        val framed = Warp.framing(toBoard.inverse(), darts.inputSize, Warp.WHOLE_DART_FILL)
-        return withDarts(board, framed, darts.run(Warp.input(photo, framed, darts.inputSize)))
+        return if (wholeDarts) ReadRoute.WholeDart else ReadRoute.Keypoint
     }
 
     companion object {

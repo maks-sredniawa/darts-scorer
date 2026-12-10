@@ -232,7 +232,7 @@ fun VisitScreen(
                     )
                 VisitPhase.Reading -> ReadingPhoto(state.focus == VisitFocus.Reading, viewModel::focusPlaced)
                 is VisitPhase.NoBoard -> noBoard(shown)
-                is VisitPhase.Shown ->
+                is VisitPhase.Shown -> {
                     ShownDetails(
                         shown,
                         state.readHere,
@@ -247,6 +247,8 @@ fun VisitScreen(
                         extraSummary = resources.cameraSummary(state),
                         arrival = state.cameras?.arrival ?: shown.photo,
                     )
+                    if (state.correctable) DebugShare(shown, state.origin)
+                }
             }
         }
         val mounted = state.camera?.let { MountedAction(it, viewModel::takeWithMountedCamera) }

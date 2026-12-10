@@ -94,7 +94,7 @@ class DeviceVisitPhotos(
                 val started = System.nanoTime()
                 val located = reader.read(image)
                 logReadTime((System.nanoTime() - started) / 1_000_000, threads, pass)
-                PhotoReading(image.width, image.height, located)
+                PhotoReading(image.width, image.height, located, route = reader.routeOf(located.toBoard))
             }
         }
 
