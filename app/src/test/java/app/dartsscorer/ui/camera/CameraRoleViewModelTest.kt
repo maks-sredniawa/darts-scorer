@@ -10,6 +10,7 @@ import app.dartsscorer.camera.CameraLight
 import app.dartsscorer.camera.DimTimer
 import app.dartsscorer.camera.PairingPayload
 import app.dartsscorer.camera.PairingStore
+import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.camera.Rig
 import app.dartsscorer.data.AppPreferences
 import app.dartsscorer.link.CameraLinkState
@@ -112,6 +113,26 @@ class CameraRoleViewModelTest {
             vm.capture()
             idle()
             assertTrue(vm.state.value.dimmed)
+        }
+
+    @Test
+    fun `leaving the camera role makes the phone the Player's phone again`() =
+        screen {
+            val vm = camera()
+            assertEquals(PhoneRole.MOUNTED_CAMERA, pairing.role.first())
+            vm.stop()
+            assertEquals(PhoneRole.PLAYER, pairing.role.first())
+        }
+
+    @Test
+    fun `a Remote that leaves the camera role is still a Remote`() =
+        screen {
+            pairing.pinHub("0123456789ABCDEF".repeat(4))
+            pairing.setRole(PhoneRole.REMOTE)
+            val vm = camera()
+            assertEquals(PhoneRole.MOUNTED_CAMERA, pairing.role.first())
+            vm.stop()
+            assertEquals(PhoneRole.REMOTE, pairing.role.first())
         }
 
     @Test

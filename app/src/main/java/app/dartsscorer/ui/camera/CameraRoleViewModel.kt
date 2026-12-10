@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -213,8 +214,11 @@ class CameraRoleViewModel(
         log("Pinned the Player's phone ${payload.fingerprint} from $route")
     }
 
-    /** Suspends until the role is written, so the screen leaving cannot cancel it. */
-    suspend fun stop() = pairing.setRole(PhoneRole.PLAYER)
+    /**
+     * Suspends until the role is written, so the screen leaving cannot cancel it. A Remote stays one:
+     * only *Unpair* ends that role (`phase-H.md` §5).
+     */
+    suspend fun stop() = pairing.setRole(if (pairing.hubPin.first() != null) PhoneRole.REMOTE else PhoneRole.PLAYER)
 
     fun inputActive(active: Boolean) {
         timer = timer.input(active, clock())
