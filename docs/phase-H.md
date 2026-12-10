@@ -303,7 +303,8 @@ A. The Hub's screen reuses the camera role's shell and `DimTimer`, without a pre
 
 Fable's recommendation, 2026-12-09, taken into this plan as written except where noted. The English
 copy is final for B, with D1's words; Polish follows the translator brief, which gains *Remote* =
-*pilot* and leaves the Hub's word to the translator (*baza* is the review's suggestion).
+*pilot* and leaves the Hub's word to the translator (*baza* is the review's suggestion, and E took
+it, with its reason in `translator-brief.md` §5).
 
 ### The words (D1)
 
