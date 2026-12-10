@@ -1,0 +1,62 @@
+name = "darts-scorer-share"
+main = "src/index.ts"
+account_id = "5ff216b7669942495772ffdd9d141ac1"
+compatibility_date = "2026-11-20"
+keep_vars = true
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "share.maksforge.com", custom_domain = true }]
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "darts-scorer-sent"
+jurisdiction = "eu"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "Limits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limits"]
+
+[[analytics_engine_datasets]]
+binding = "REFUSALS"
+dataset = "darts_scorer_share_refusals"
+
+[env.staging]
+name = "darts-scorer-share-staging"
+workers_dev = true
+preview_urls = false
+routes = []
+
+[env.staging.observability]
+enabled = false
+
+[env.staging.observability.logs]
+enabled = false
+invocation_logs = false
+
+[[env.staging.r2_buckets]]
+binding = "BUCKET"
+bucket_name = "darts-scorer-sent-staging"
+jurisdiction = "eu"
+
+[[env.staging.durable_objects.bindings]]
+name = "LIMITS"
+class_name = "Limits"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limits"]
+
+[[env.staging.analytics_engine_datasets]]
+binding = "REFUSALS"
+dataset = "darts_scorer_share_refusals_staging"
