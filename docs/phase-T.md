@@ -353,13 +353,16 @@ markers and rows are cleared, three squares step in turn, and stand still with a
   fill, its badge `2?` in `tertiaryContainer`, its row's Score with `?`, and *Check Dart 2*. The
   badge carries the number alone, where the phone's carries *n · Score?*: the rows beside it carry
   the Score at a size the room can read.
-- **A Dart corrected on the keypad**: its badge alone at its Bed's centre, no dot, as on the phone.
-  A dragged ring keeps its dot.
+- **A Dart corrected on the keypad**: its badge alone, no dot, as on the phone: at a single's centre,
+  and just off a treble, a double or the bull into the wide Bed beside it, so the narrow Bed's fill
+  shows. A badge that would land on another badge turns about the Board's centre to the nearest
+  clear spot at the same reach (`badgeRects`). A dragged ring keeps its dot.
 - **A Miss**: the drawn area runs out to about 225 mm from the centre, past the number ring. A Miss
   that landed in the number ring is drawn where it landed, with no Bed filled; one further out is
   held at the square's edge, on its own direction; a Miss with no place (filled, or added with no
   tap) has its row only.
-- **Entered by hand**: every Dart a badge at its Bed's centre, and *Entered by hand* under the rows.
+- **Entered by hand**: every Dart a badge placed as a keypad correction's is, and *Entered by hand*
+  under the rows.
 
 ### Every state
 
