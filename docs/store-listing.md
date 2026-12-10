@@ -283,3 +283,21 @@ Photos of the board taken straight on, from in front of it, are read better agai
 ```
 Zdjęcia tarczy zrobione na wprost, sprzed niej, są znów odczytywane lepiej: od wersji 0.4.0 aplikacja nie znajdowała na nich wielu rzutek. Zdjęcia zrobione z boku są odczytywane tak jak dotąd.
 ```
+
+### 0.7.0 — the hub and the remote
+
+Phase H's checkpoint B: Settings' *Hub and remote*, the Hub's screen, the Remote's pairing and its
+Visit screen with the fallback. Written for B alone; checkpoint C, if it ships in the same release,
+adds the history to these lines.
+
+**English** — 462/500:
+
+```
+New in Settings: Hub and remote. Leave a second phone by the board on a charger as the hub, and the phone you hold becomes its remote: the hub reads your photos and takes them with its mounted camera, while the remote shows the result and takes your corrections. If the hub cannot be reached, the remote reads the photo itself. Pair them once, by scanning the code on the hub or pasting it. The photos go only between your own phones, encrypted, over your Wi-Fi.
+```
+
+**Polish** — 461/500:
+
+```
+Nowość w Ustawieniach: Baza i pilot. Zostaw drugi telefon przy tarczy na ładowarce jako bazę, a telefon, który trzymasz, stanie się jej pilotem: baza odczytuje twoje zdjęcia i robi je swoim aparatem przy tarczy, a pilot pokazuje wynik i przyjmuje twoje poprawki. Gdy baza jest niedostępna, pilot sam odczytuje zdjęcie. Sparuj je raz, skanując kod na bazie albo wklejając go. Zdjęcia trafiają tylko między twoimi telefonami, zaszyfrowane, przez twoją sieć Wi-Fi.
+```
