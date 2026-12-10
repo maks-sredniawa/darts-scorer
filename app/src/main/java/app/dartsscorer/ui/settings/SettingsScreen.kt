@@ -125,7 +125,7 @@ fun SettingsScreen(
 
 /** `phase-T.md` §2, *The phone*: the switch, its status line as a polite live region, and the help text. */
 @Composable
-private fun SecondScreenSection(
+internal fun SecondScreenSection(
     on: Boolean,
     screen: String?,
     onChange: (Boolean) -> Unit,
