@@ -313,9 +313,15 @@ A `ModalBottomSheet`, as `KeypadSheet` is, with no *don't ask again*:
   waits on a send.
 - **The receipt is written before the request**, marked **unconfirmed**: the id and the token go
   into DataStore before the upload starts, and the receipt becomes *sent* only on the endpoint's
-  `201`. A definite refusal removes it: a `4xx`, or the Worker's own `503` (the kill switch or the
-  global cap, §7), each answered before anything is written. Anything else (a timeout, a lost
-  connection, another `5xx`) keeps it unconfirmed, so a Photo that arrived while its answer was lost
+  `201`. A definite refusal (a `4xx`, or the Worker's own `503`: the kill switch or the global cap,
+  §7) removes it **only when it answers the receipt's first attempt**: the Worker refuses before
+  anything is written, so a first attempt it refused never arrived. A refusal to a later attempt
+  (*Try again*, a batch resent) keeps it unconfirmed, since an earlier attempt with that id could
+  still have arrived, and so could one still in flight. The receipt counts its attempts, the count
+  written before each request, and the client never retries on its own (§4). A refusal is the
+  Worker's only when it carries the Worker's refusal header (§5); any other answer, a timeout, a
+  lost connection, or a `4xx` or `5xx` without that header (Cloudflare's own error page, a proxy, a
+  captive portal), keeps the receipt unconfirmed, so a Photo that arrived while its answer was lost
   is always deletable; deleting one that never arrived answers `204` all the same (§5). An
   unconfirmed receipt is never shown or counted as sent: not in the slot, not in the row subtitle's
   {n}, and in *Photos you sent* only as *Not confirmed as sent*, with its *Delete*, once its Visit is
@@ -328,10 +334,15 @@ A `ModalBottomSheet`, as `KeypadSheet` is, with no *don't ask again*:
   *Deleted · Undo* (D6). *Sent*, not *Thank you*, and no celebration.
 - **A pending delete** is a flag on the receipt, written at the tap, so it outlives the screen.
   *Undo* clears it. Leaving the screen (navigating away, or the app going to the background) or the
-  next Visit starting sends the `DELETE` in `AppContainer`'s scope; there is no timer. On `204` the
-  receipt is removed; on a failure it stays, marked *not deleted*, and its row reads *Not deleted.
-  Check your connection and try again.* with *Try again*, which sends at once. A process that dies
-  with a delete pending shows the row as *Deleted · Undo* again when the screen next opens.
+  next Visit starting sends the `DELETE` in `AppContainer`'s scope; there is no timer. The flag
+  becomes **sending** before the request goes, and from then on *Undo* is not offered, since the
+  `DELETE` may already have landed: the row reads *Deleting…*. On `204` the receipt is removed; on a
+  failure it stays, marked *not deleted*, and its row reads *Not deleted. Check your connection and
+  try again.* with *Try again*, which sends at once. **A process that dies** with a receipt pending
+  or sending leaves the flag in DataStore, and `AppContainer` sends that `DELETE` at the next app
+  start, before any screen asks: the player had left the screen, which is what a pending delete
+  waits for. A `DELETE` sent twice is harmless, since the second meets an unknown id and answers
+  `204` (§5).
 
 ### Turning it on: the Settings row
 
@@ -391,8 +402,9 @@ Photo**, a scrolling strip of whole Photos, each removable, not only a count, an
 **Send {count} Photos for training** (plurals), one batch ID for the selection. A selection is capped
 at 10, *Up to 10 Photos at a time.*, half of §7's 20 an hour from one address, so a full selection
 leaves room for a second one, or for another player behind the same mobile network's shared address.
-A `429` part way stops the batch: the Photos already sent keep their receipts, the rest lose theirs,
-and the sheet says *Too many Photos sent from this network for now. Try again later.* Photos picked
+A `429` part way stops the batch: the Photos already sent keep their receipts, the refused one
+follows §3's rule (removed only on its first attempt, otherwise kept unconfirmed), the ones not yet
+tried get none, and the sheet says *Too many Photos sent from this network for now. Try again later.* Photos picked
 from the gallery, and rows from before schema version 2, cannot be selected (§0, D3).
 
 **On a Hub's own screen**: nothing. The Hub holds no controls (ADR-0010); the Remote sends what it
@@ -525,7 +537,9 @@ your connection and try again.* · the footer above · the four row subtitles ·
 - **`share/` package** (app side): `ShareClient` over the platform's `HttpsURLConnection`, no
   library, as the link takes `SSLSocket` (ADR-0009). One constant, `ShareEndpoint.URL`, the only
   URL in the app; the client refuses any other. Multipart `POST /v1/photos`; `DELETE
-  /v1/photos/{id}` with the token in a header. Ordinary certificate validation against the system's
+  /v1/photos/{id}` with the token in a header. The `POST` streams in fixed-length mode, so the
+  connection cannot replay it on its own: every attempt is one the receipt counted (§3). Ordinary
+  certificate validation against the system's
   trust store, **no pinning**: Cloudflare rotates its edge certificates, and a pin that breaks
   silently breaks deletion with it.
 - **Cleartext off**: a `network_security_config.xml` with `cleartextTrafficPermitted="false"` in its
@@ -559,19 +573,34 @@ your connection and try again.* · the footer above · the four row subtitles ·
 - **Objects are keyed by id**, `photos/{id}.jpg` and `labels/{id}.json`, so a delete that carries
   only the id reads one key and lists nothing; the day lives inside the labels (§2), for retention
   and the split.
-- **`POST /v1/photos`**: checks §7's limits, writes `photos/{id}.jpg` and `labels/{id}.json` (the
-  labels with `deleteHash`), answers `201` with the id. Nothing else is stored: no IP, no user agent,
-  no headers. Workers' own logs stay off. An id already stored with the same `deleteHash` answers
-  `201` again without writing, so *Try again* on an unconfirmed receipt (§3) makes no second copy;
-  the same id with another hash, or an id with a tombstone, answers `409`. A refusal (`4xx`, or the
-  `503` of §7) is always answered before anything is written, which is what lets the app drop the
-  receipt on one.
+- **`POST /v1/photos`**, in this order: the size check of §7 (a retry's body is the first
+  attempt's, so it passed once already); then **the id, before the kill switch and every other
+  limit**: the labels part's id is looked up, and an id already stored with the same `deleteHash`
+  answers `201` again without writing, while the same id with another hash, or an id with a
+  tombstone, answers `409`. So a Photo that arrived always gets its `201` on *Try again*, even with
+  the kill switch on, the global cap reached or the IP over its hour, and the lookup (one Class B
+  read) does not count against the per-IP limit. Only a new id goes on to the kill switch, §7's
+  limits and the writes: `photos/{id}.jpg` and `labels/{id}.json` (the labels with `deleteHash`),
+  then a second look for a tombstone, deleting its own two objects if a `DELETE` wrote one
+  meanwhile, then `201` with the id. Nothing else is stored: no IP, no user agent, no headers.
+  Workers' own logs stay off. A refusal (`4xx`, or the `503` of §7) is always answered before
+  anything is written.
+- **The refusal header**: every refusal the Worker makes carries `Darts-Share-Refusal` with one
+  word, `paused` (the kill switch), `full` (the global cap), `rate` (the per-IP limit), `conflict`
+  (a `409`) or `invalid` (§7's shape and size checks), and the same word as the JSON body
+  `{"refusal": "…"}`. The app trusts the header alone: a `503` or `429` without it is not the
+  Worker's (Cloudflare's own error page, a proxy, a captive portal), reads the connection line, and
+  keeps the receipt unconfirmed (§3).
 - **`DELETE /v1/photos/{id}`**: reads `labels/{id}.json`, compares SHA-256 of the presented token
   with its `deleteHash`, deletes both objects, and writes the tombstone `deleted/{id}`, one object
   per id holding only the day it was deleted, which the pull lists (§9). R2 has no append, so one
   object per id is what keeps two deletes in flight at once (a *Delete all*, or two players) from
-  losing either. The tombstone holds no Photo and no labels. Answers `204`; an unknown id answers
-  `204` too, so the endpoint does not confirm which ids exist. The Worker keeps no undo state: the
+  losing either. The tombstone holds no Photo and no labels. Answers `204`. **An unknown id writes
+  the tombstone too** and answers `204`, so the endpoint does not confirm which ids exist, and an
+  unconfirmed receipt deleted before its upload arrived (an attempt still in flight, or one resent
+  later) is refused `409` when it does come, rather than landing after its own deletion. Since such
+  a `DELETE` writes without a token that can be checked, unknown-id deletes have their own per-IP
+  limit, 100 an hour, answered `429` with `rate`. The Worker keeps no undo state: the
   app holds a row's `DELETE` until the player has left the screen (D6), so every `DELETE` that
   arrives is meant.
 - **A deletion request by mail** (D6) is done by the owner with `darts-ml shared delete --code
@@ -619,9 +648,15 @@ written:
   many phones behind one shared address, so on mobile data the 20 can be shared with strangers;
   that is accepted while Sent Photos are few, the `429` line says *this network* rather than blaming
   the player, and R10 counts `429`s before the limit is raised.
-- **Kill switch**: a Worker variable that makes every `POST` answer `503`, flipped from the dashboard
-  without a deploy, and kept by the next deploy through `keep_vars` (§5; R3 reads it). Deletes always
-  work.
+- **Where refusals are counted**: Workers' logs are off and the bucket stores nothing about a
+  request, so the Worker writes one data point per refusal to a **Workers Analytics Engine**
+  binding: the refusal word of §5 and the UTC day, no IP, no id, no header. R10 reads its counts
+  with the Analytics Engine SQL API. If B finds the binding is not on the account's plan, a
+  Durable Object holding one counter per word and day takes its place; either is a count, not a
+  log.
+- **Kill switch**: a Worker variable that makes every `POST` of a new id answer `503`, flipped
+  from the dashboard without a deploy, and kept by the next deploy through `keep_vars` (§5; R3
+  reads it). An id already stored still gets its `201` (§5), and deletes always work.
 - **Quarantine by default**: nothing in the bucket is served anywhere. A Sent Photo is seen only by
   the owner, on the owner's computer, after `pull-shared`.
 - **Review before training**: `darts-ml shared review` shows each new Sent Photo beside its labels;
@@ -771,10 +806,10 @@ its test here.
 | `ShareGateTest` | `maySend` is true only with the current consent version, the 18+ tick, a Photo taken in the app, a Score shown and a tap token for this Photo; false for a picked Photo, a *NoBoard* Visit with no Score entered (D18), an older consent, consent withdrawn | a Photo sent without consent, or one the player did not pick |
 | `SharePayloadTest` | the labels carry exactly §2's fields, no others (an allowlist, not a denylist); the photo bytes have no APP1 segment, read from a Photo that had GPS EXIF before `MediaFiles` | a field or metadata leaving that the policy does not name |
 | `ShareEndpointTest` | the one URL is `https` on ADR-0011's host; the client refuses another | a second destination appearing |
-| `ShareReceiptsTest` | *Photos you sent* survives a write and a read of the DataStore key; the receipt is written unconfirmed before the request, becomes sent only on a `201`, stays unconfirmed on a timeout, a lost answer or a `5xx` other than the Worker's `503`, and is removed on a `4xx` or that `503`; an unconfirmed receipt is never counted or shown as sent; *Try again* reuses its id and token; a row's *Delete* only marks the receipt pending, *Undo* clears the mark, and the `DELETE` is sent on leaving the screen or the next Visit, never by a timer; the entry is removed only on the endpoint's `204`; *Restore default settings* leaves the receipts and the consent alone | a player losing the way to delete, a mis-tap deleting for good, or an unconfirmed Photo counted as sent |
+| `ShareReceiptsTest` | *Photos you sent* survives a write and a read of the DataStore key; the receipt is written unconfirmed before the request, becomes sent only on a `201`, stays unconfirmed on a timeout, a lost answer, or any status without the Worker's refusal header (a bare `503` or `429` included), and is removed on a refusal carrying the header only when it answers the first attempt, kept unconfirmed when it answers a later one; an unconfirmed receipt is never counted or shown as sent; *Try again* reuses its id and token; a row's *Delete* only marks the receipt pending, *Undo* clears the mark, and the `DELETE` is sent on leaving the screen or the next Visit, never by a timer; the mark becomes *sending* before the request, after which *Undo* is not offered; a receipt left pending or sending by a dead process has its `DELETE` sent at the next app start; the entry is removed only on the endpoint's `204`; *Restore default settings* leaves the receipts and the consent alone | a player losing the way to delete, a mis-tap deleting for good, an *Undo* for a Photo already deleted, or an unconfirmed Photo counted as sent |
 | `isLocalPeer`'s test (phase G) | unchanged | the link reaching a non-local peer |
 | `BackupRulesTest` (phase 0) | unchanged: the receipts are a DataStore key, so already inside the include; no photo directory is | a Sent Photo's copy in the backup |
-| `share/` (Worker), `node --test` | §7's refusals: size, a PNG, an APP1 segment, an unknown field, a bad schema; objects keyed by id; the delete's hash check; the tombstone written as its own object, and two deletes in flight at once leaving both tombstones; a repeated `POST` with the same id and hash answering `201` without a second write, and `409` for another hash or a tombstoned id; the 21st upload from one IP in an hour answering `429`; the kill switch answering `503` to `POST` and not to `DELETE`; no object written by any refusal; nothing stored beyond the two objects | junk accepted, a delete by someone without the token, or a deletion lost on its way to `DARTS_DATA` |
+| `share/` (Worker), `node --test` | §7's refusals: size, a PNG, an APP1 segment, an unknown field, a bad schema; objects keyed by id; the delete's hash check; the tombstone written as its own object, and two deletes in flight at once leaving both tombstones; a repeated `POST` with the same id and hash answering `201` without a second write, and doing so with the kill switch on, the global cap reached and the IP over its hour, without counting against that hour; `409` for another hash or a tombstoned id; a `DELETE` of an unknown id writing a tombstone, so that id's later `POST` answers `409`, and its 101st in an hour from one IP answering `429`; a `POST` whose tombstone appears during its writes leaving no object; every refusal carrying `Darts-Share-Refusal` and its JSON body, and writing one Analytics Engine point with its word and day and nothing else; the 21st upload from one IP in an hour answering `429`; the kill switch answering `503` to a new id's `POST` and not to `DELETE`; no object written by any refusal; nothing stored beyond the two objects | junk accepted, a delete by someone without the token, or a deletion lost on its way to `DARTS_DATA` |
 | `ml/` `test_shared.py` | a tombstoned id leaves every manifest; an unreviewed Sent Photo is refused by training; a pHash match to `phone-captures` is dropped; near-duplicates (pHash, or the same Calibration points) and a batch form one cluster, and a cluster never straddles the split, including one that grows at a later pull | a deleted Photo trained on, or the fence opened |
 
 ## Documents this phase amends
@@ -834,11 +869,11 @@ with the app running is the app's.
 | --- | --- | --- | --- |
 | R1 | A Photo sent from the debug build arrives within 10 s of the tap, on Wi-Fi and on mobile data, its labels matching the screen | the staging send; `darts-ml pull-shared --staging`; compare with the screen | |
 | R2 | With sharing never turned on, an evening of 20 Visits makes no DNS query and no connection beyond the local network; with it on and one Photo sent, the only external host is the share endpoint, and only after the tap | the UID from `adb shell cmd package list packages -U <applicationId>`, then `adb shell dumpsys netstats detail` read for that UID before and after; `emulator -avd <aosp-avd> -tcpdump base.pcap` with the app stopped and `-tcpdump s.pcap` with it running, each through `tshark -r <pcap> -Y 'dns or tcp.flags.syn==1' -T fields -e ip.dst -e dns.qry.name`, and the hosts only in `s.pcap` listed | |
-| R3 | The endpoint refuses a PNG, a 5 MB JPEG, a JPEG with EXIF, a labels file with an extra field, the 21st upload in an hour from one IP, and every `POST` with the kill switch on; a deploy from `share-deploy.yml` with the switch on keeps it on | `curl --form-string` cases in `share/README.md`; the switch on in the dashboard, the workflow run, the `POST` case again | |
+| R3 | The endpoint refuses a PNG, a 5 MB JPEG, a JPEG with EXIF, a labels file with an extra field, the 21st upload in an hour from one IP, and every `POST` of a new id with the kill switch on, each with its `Darts-Share-Refusal` word, while a repeat of an already stored id still answers `201`; a deploy from `share-deploy.yml` with the switch on keeps it on | `curl --form-string` cases in `share/README.md`; the switch on in the dashboard, the workflow run, the `POST` case again | |
 | R4 | A delete from the phone removes both objects as soon as the player leaves the screen, *Undo* before that leaves them in place, and the next pull removes the local copy and a training run refuses the id | the debug *Delete*, once undone and once followed by leaving the screen; `wrangler r2 object get … --jurisdiction eu`; `darts-ml pull-shared --staging`; `darts-ml train --dry-run` | |
 | R5 | The object in the bucket has no metadata, from a Photo taken with location on | `exiftool -a -G1 <object>.jpg` | |
 | R6 | Every screen of §3, against its *Accessibility* brief from Fable's design review: *Send for training* through each state, the send sheet, the consent screen, the *Help train the model* screen and *Photos you sent*, a row's *Delete*, *Delete all* and its dialog, the withdraw dialog, and the multi-select if built. With TalkBack: every line read, focus never dropped, each status announced, each *Delete* named by its row, the tick box and *I agree*'s state announced. At font scale 2.0 and the largest display size: every button reachable, no copy clipped. With a keyboard, or switch access: every control reached in order | the release-shaped build, on the owner's phone; the font and display size from Settings; an emulator's hardware keyboard | |
 | R7 | The privacy policy is live, re-dated, before D merges | `curl -s https://maksforge.com/darts-scorer/privacy-policy \| grep 'Last updated'` | |
 | R8 | The Console's Data safety matches `play-app-content.md`, sent with D's upload | the Console, read back | |
 | R9 | The tip still works on the first build carrying the share client: prices and the purchase sheet | the internal-track build | |
-| R10 | A month after D: the bucket's size and operations against the free tier, and how many Sent Photos arrived, `unrelated` included | the R2 dashboard; `darts-ml shared review --stats` | |
+| R10 | A month after D: the bucket's size and operations against the free tier, how many Sent Photos arrived, `unrelated` included, and how many refusals of each word, `rate` (the `429`s) first, before the per-IP limit is raised | the R2 dashboard; `darts-ml shared review --stats`; the Analytics Engine SQL API, refusals grouped by word and day (§7) | |
