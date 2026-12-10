@@ -33,15 +33,22 @@ class ScoreboardStateTest {
     private val t20 = Score(Ring.TREBLE, 20)
     private val t20At = Board.bedCentre(t20)!!
 
+    private fun boardOf(
+        phase: VisitPhase,
+        camera: MountedCameraUi?,
+        last: ScoreboardState,
+        now: Long = READ_AT,
+    ) = scoreboardOf(phase, camera, last, now)
+
     private fun scored(vararg darts: ShownDart) =
         VisitPhase.Scored(photo, 400, 400, Crop(0.0, 0.0, 400.0, 400.0), identity, darts.toList())
 
     private val result = scored(ShownDart(1, t20At, t20), ShownDart(2, t20At, t20), ShownDart(3, t20At, t20))
-    private val resultState = scoreboardOf(result, null, ScoreboardState.Ready)
+    private val resultState = boardOf(result, null, ScoreboardState.Ready)
 
     @Test
     fun `no Visit since the app opened is Ready`() {
-        assertEquals(ScoreboardState.Ready, scoreboardOf(VisitPhase.Empty, null, ScoreboardState.Ready))
+        assertEquals(ScoreboardState.Ready, boardOf(VisitPhase.Empty, null, ScoreboardState.Ready))
     }
 
     @Test
@@ -59,36 +66,61 @@ class ScoreboardStateTest {
 
     @Test
     fun `reading clears the last Visit`() {
-        assertEquals(ScoreboardState.Reading, scoreboardOf(VisitPhase.Reading, null, resultState))
+        assertEquals(ScoreboardState.Reading, boardOf(VisitPhase.Reading, null, resultState))
     }
 
     @Test
     fun `taking with the Mounted camera is its own state, and reading wins over it`() {
         val camera = MountedCameraUi(capturing = true)
-        assertEquals(ScoreboardState.Taking(1), scoreboardOf(result, camera, resultState))
-        assertEquals(ScoreboardState.Reading, scoreboardOf(VisitPhase.Reading, camera, resultState))
+        assertEquals(ScoreboardState.Taking(1, resultState), boardOf(result, camera, resultState))
+        assertEquals(ScoreboardState.Reading, boardOf(VisitPhase.Reading, camera, resultState))
         val hub = camera.copy(hub = HubView(camerasPaired = 3, camerasConnected = 2))
-        assertEquals(ScoreboardState.Taking(2), scoreboardOf(result, hub, resultState))
+        assertEquals(ScoreboardState.Taking(2, resultState), boardOf(result, hub, resultState))
     }
 
     @Test
     fun `a camera error, a cancelled Photo and Next Visit keep the last Visit`() {
         val failed = MountedCameraUi(capturing = false)
-        assertEquals(resultState, scoreboardOf(result, failed, ScoreboardState.Taking(1)))
-        assertEquals(resultState, scoreboardOf(result, null, resultState))
-        assertEquals(resultState, scoreboardOf(VisitPhase.Empty, null, resultState))
-        val noBoard = scoreboardOf(VisitPhase.NoBoard(photo, 400, 400), null, resultState)
-        assertEquals(noBoard, scoreboardOf(VisitPhase.Empty, null, noBoard))
+        assertEquals(resultState, boardOf(result, failed, ScoreboardState.Taking(1, resultState)))
+        assertEquals(resultState, boardOf(result, null, resultState))
+        assertEquals(resultState, boardOf(VisitPhase.Empty, null, resultState))
+        val noBoard = boardOf(VisitPhase.NoBoard(photo, 400, 400), null, resultState)
+        assertEquals(noBoard, boardOf(VisitPhase.Empty, null, noBoard))
+    }
+
+    @Test
+    fun `a camera error after the app reopened on an Empty Visit goes back to the last Visit, not Ready`() {
+        val capturing = MountedCameraUi(capturing = true)
+        val taking = boardOf(VisitPhase.Empty, capturing, resultState)
+        assertEquals(ScoreboardState.Taking(1, resultState), taking)
+        assertEquals(resultState, boardOf(VisitPhase.Empty, MountedCameraUi(capturing = false), taking))
+        val noBoard = boardOf(VisitPhase.NoBoard(photo, 400, 400), null, resultState)
+        assertEquals(noBoard, boardOf(VisitPhase.Empty, null, boardOf(VisitPhase.Empty, capturing, noBoard)))
+        val fromReady = boardOf(VisitPhase.Empty, capturing, ScoreboardState.Reading)
+        assertEquals(ScoreboardState.Ready, boardOf(VisitPhase.Empty, null, fromReady))
+    }
+
+    @Test
+    fun `a Visit keeps the time it was read through corrections, a capture and a later show`() {
+        val later = READ_AT + 60_000
+        assertEquals(READ_AT, (resultState as ScoreboardState.Result).readAt)
+        val corrected = boardOf(scored(ShownDart(1, t20At, t20, corrected = true)), null, resultState, later)
+        assertEquals(READ_AT, (corrected as ScoreboardState.Result).readAt)
+        val taking = boardOf(result, MountedCameraUi(capturing = true), resultState, later)
+        assertEquals(resultState, boardOf(result, null, taking, later))
+        assertEquals(resultState, boardOf(VisitPhase.Empty, null, resultState, later))
+        val next = boardOf(result, null, boardOf(VisitPhase.Reading, null, resultState, later), later)
+        assertEquals(later, (next as ScoreboardState.Result).readAt)
     }
 
     @Test
     fun `an Empty Visit after a reading is Ready, not the Visit before it`() {
-        assertEquals(ScoreboardState.Ready, scoreboardOf(VisitPhase.Empty, null, ScoreboardState.Reading))
+        assertEquals(ScoreboardState.Ready, boardOf(VisitPhase.Empty, null, ScoreboardState.Reading))
     }
 
     @Test
     fun `no Board found, then entered by hand`() {
-        assertEquals(ScoreboardState.NoBoard, scoreboardOf(VisitPhase.NoBoard(photo, 400, 400), null, resultState))
+        assertEquals(ScoreboardState.NoBoard, boardOf(VisitPhase.NoBoard(photo, 400, 400), null, resultState))
         val entered =
             VisitPhase.Entered(
                 photo,
@@ -96,7 +128,7 @@ class ScoreboardStateTest {
                 400,
                 listOf(ShownDart(1, null, t20, corrected = true), ShownDart(2, null, Score.MISS)),
             )
-        val state = scoreboardOf(entered, null, ScoreboardState.NoBoard) as ScoreboardState.Result
+        val state = boardOf(entered, null, ScoreboardState.NoBoard) as ScoreboardState.Result
         assertTrue(state.enteredByHand)
         assertEquals(60, state.score)
         assertEquals(Board.bedCentre(t20), state.darts[0].onBoard)
@@ -108,7 +140,7 @@ class ScoreboardStateTest {
     @Test
     fun `no Darts found is Score 0 and says so`() {
         val filled = (1..3).map { ShownDart(it, null, Score.MISS, unsure = true, filled = true) }
-        val state = scoreboardOf(scored(*filled.toTypedArray()), null, ScoreboardState.Ready) as ScoreboardState.Result
+        val state = boardOf(scored(*filled.toTypedArray()), null, ScoreboardState.Ready) as ScoreboardState.Result
         assertEquals(0, state.score)
         assertTrue(state.noDartsFound)
         state.darts.forEach { assertNull("a filled Miss has no place", it.onBoard) }
@@ -117,9 +149,9 @@ class ScoreboardStateTest {
     @Test
     fun `an unsure Dart stays unsure until it is corrected`() {
         val unsure = ShownDart(2, t20At, t20, unsure = true)
-        val state = scoreboardOf(scored(unsure), null, ScoreboardState.Ready) as ScoreboardState.Result
+        val state = boardOf(scored(unsure), null, ScoreboardState.Ready) as ScoreboardState.Result
         assertTrue(state.darts.single().unsure)
-        val corrected = scoreboardOf(scored(unsure.copy(corrected = true)), null, state) as ScoreboardState.Result
+        val corrected = boardOf(scored(unsure.copy(corrected = true)), null, state) as ScoreboardState.Result
         assertFalse(corrected.darts.single().unsure)
     }
 
@@ -128,7 +160,7 @@ class ScoreboardStateTest {
         val near = Point(0.0, 140.0)
         val keypad = ShownDart(1, near, Score(Ring.SINGLE, 5), corrected = true)
         val dragged = ShownDart(2, near, Board.score(near), corrected = true, moved = true)
-        val state = scoreboardOf(scored(keypad, dragged), null, ScoreboardState.Ready) as ScoreboardState.Result
+        val state = boardOf(scored(keypad, dragged), null, ScoreboardState.Ready) as ScoreboardState.Result
         assertTrue(state.darts[0].badgeOnly)
         assertEquals(Board.bedCentre(Score(Ring.SINGLE, 5), near), state.darts[0].onBoard)
         assertFalse(state.darts[1].badgeOnly)
@@ -139,7 +171,7 @@ class ScoreboardStateTest {
     fun `a Miss is drawn where it landed in the number ring, with no Bed`() {
         val landed = Point(0.0, 190.0)
         val state =
-            scoreboardOf(
+            boardOf(
                 scored(ShownDart(1, landed, Score.MISS)),
                 null,
                 ScoreboardState.Ready,
@@ -230,5 +262,9 @@ class ScoreboardStateTest {
         assertEquals(5, states.size)
         states.forEach { walk(it, it.simpleName) }
         assertTrue("the walk reached the Darts", ScoreboardDart::class.java in seen)
+    }
+
+    private companion object {
+        const val READ_AT = 1_765_000_000_000L
     }
 }

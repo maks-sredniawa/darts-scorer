@@ -80,11 +80,10 @@ fun ScoreboardScreen(
         ) {
             val sizes = ScoreboardSizes.of(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             val (stage, move) = idleOf(state, timing, keepScreenOn)
-            val resultAt = remember(state as? ScoreboardState.Result) { System.currentTimeMillis() }
             val summary = LocalResources.current.summary(state)
             Box(Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = summary }) {
                 if (stage == IdleStage.Sleep) {
-                    Sleeping(state, resultAt, sizes, move)
+                    Sleeping(state, sizes, move)
                 } else {
                     val (dx, dy) = if (stage == IdleStage.Rest) restShift(move, sizes.shift) else 0f to 0f
                     Awake(state, sizes, stage == IdleStage.Rest, Offset(dx, dy))
@@ -198,12 +197,13 @@ private fun Result(
             Line(stringResource(R.string.visit_no_darts), sizes.row, resting)
             return
         }
+        val row = sizes.rowFor(state.darts.size)
         state.darts.forEach { dart ->
             Row(horizontalArrangement = Arrangement.spacedBy(sizes.steps.base.toDp())) {
                 val score = resources.shortName(dart.score).let { if (dart.unsure) "$it?" else it }
-                Cell("${dart.number}", sizes.rowNumberWidth, sizes, resting, TextAlign.Start)
-                Cell(score, sizes.rowScoreWidth, sizes, resting, TextAlign.Start)
-                Cell("${dart.score.value}", sizes.rowValueWidth, sizes, resting, TextAlign.End)
+                Cell("${dart.number}", row * ScoreboardSizes.NUMBER_EM, row, resting, TextAlign.Start)
+                Cell(score, row * ScoreboardSizes.SCORE_EM, row, resting, TextAlign.Start)
+                Cell("${dart.score.value}", row * ScoreboardSizes.VALUE_EM, row, resting, TextAlign.End)
             }
         }
         Spacer(Modifier.height(sizes.steps.tight.toDp()))
@@ -220,7 +220,7 @@ private fun Result(
 private fun Cell(
     text: String,
     width: Float,
-    sizes: ScoreboardSizes,
+    size: Float,
     resting: Boolean,
     align: TextAlign,
 ) {
@@ -230,8 +230,8 @@ private fun Cell(
             modifier = Modifier.width(width.toDp()),
             style =
                 TextStyle(
-                    fontSize = sizes.row.toSp(),
-                    lineHeight = (sizes.row * ScoreboardSizes.TEXT_LINE).toSp(),
+                    fontSize = size.toSp(),
+                    lineHeight = (size * ScoreboardSizes.TEXT_LINE).toSp(),
                     fontFeatureSettings = "tnum",
                     textAlign = align,
                 ),
@@ -306,18 +306,14 @@ private fun ReadingSquares(sizes: ScoreboardSizes) {
 private fun scaleIn(state: ScoreboardState): Float {
     val arriving = state is ScoreboardState.Result
     val animated = remember { ValueAnimator.areAnimatorsEnabled() }
-    var previous by remember { mutableStateOf<ScoreboardState?>(null) }
-    val fresh = arriving && previous !is ScoreboardState.Result
-    val scale = remember(fresh, arriving) { Animatable(if (fresh && animated) SCALE_FROM else 1f) }
+    val scale = remember(arriving) { Animatable(if (arriving && animated) SCALE_FROM else 1f) }
     LaunchedEffect(scale) { scale.animateTo(1f, tween(SCALE_MS)) }
-    LaunchedEffect(state) { previous = state }
     return scale.value
 }
 
 @Composable
 private fun Sleeping(
     state: ScoreboardState,
-    resultAt: Long,
     sizes: ScoreboardSizes,
     move: Long,
 ) {
@@ -328,7 +324,7 @@ private fun Sleeping(
                 stringResource(
                     R.string.scoreboard_last_visit,
                     state.score,
-                    DateFormat.getTimeFormat(context).format(Date(resultAt)),
+                    DateFormat.getTimeFormat(context).format(Date(state.readAt)),
                 )
             ScoreboardState.NoBoard -> stringResource(R.string.visit_no_board_title)
             else -> stringResource(R.string.scoreboard_ready)

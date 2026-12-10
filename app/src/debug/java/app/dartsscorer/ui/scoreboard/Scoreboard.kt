@@ -49,7 +49,11 @@ object Scoreboard {
         scope: CoroutineScope,
         visit: Flow<Pair<VisitPhase, MountedCameraUi?>>,
     ) {
-        scope.launch { visit.collect { (phase, camera) -> feed.update { scoreboardOf(phase, camera, it) } } }
+        scope.launch {
+            visit.collect { (phase, camera) ->
+                feed.update { scoreboardOf(phase, camera, it, System.currentTimeMillis()) }
+            }
+        }
     }
 
     /** Shows the Scoreboard while the switch is on and a Second screen is there, through the Activity's stops. */
@@ -89,8 +93,10 @@ object Scoreboard {
             ScoreboardPresentation(activity, display, screen) { keepScreenOn ->
                 val state by feed.collectAsStateWithLifecycle()
                 val materialYou by app.preferences.materialYou.collectAsStateWithLifecycle(initialValue = false)
-                val seconds by ScoreboardDebug.idleSeconds(activity).collectAsStateWithLifecycle(initialValue = false)
-                val safeArea by ScoreboardDebug.safeArea(activity).collectAsStateWithLifecycle(initialValue = false)
+                val seconds by remember { ScoreboardDebug.idleSeconds(activity) }
+                    .collectAsStateWithLifecycle(initialValue = false)
+                val safeArea by remember { ScoreboardDebug.safeArea(activity) }
+                    .collectAsStateWithLifecycle(initialValue = false)
                 DarkAppTheme(dynamicColor = materialYou) {
                     ScoreboardScreen(
                         state,

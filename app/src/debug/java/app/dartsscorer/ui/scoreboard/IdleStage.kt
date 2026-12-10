@@ -43,7 +43,6 @@ data class IdleClock(
         timing: IdleTiming,
     ): Long = (now - since).coerceAtLeast(0) / timing.moveMillis
 
-    /** How long until [stage] or [move] can next change. */
     fun untilNextChange(
         now: Long,
         timing: IdleTiming,
