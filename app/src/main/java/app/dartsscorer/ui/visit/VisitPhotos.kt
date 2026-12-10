@@ -61,10 +61,13 @@ interface VisitPhotos {
     /** A Mounted camera's Photo on which no Board was found: the Photos gate A most needs (`phase-G.md` §2). */
     fun keepNoBoard(visit: VisitPhase.NoBoard)
 
-    /** The Visit on [photo] as it now stands, after each correction: a Remote sends it to its Hub. */
+    /**
+     * The Visit on [photo] as it now stands, after each correction or switch of camera, a camera with
+     * no Board included: a Remote sends it to its Hub.
+     */
     fun edited(
         photo: String,
-        visit: VisitPhase.Shown,
+        visit: VisitPhase,
     ) = Unit
 }
 

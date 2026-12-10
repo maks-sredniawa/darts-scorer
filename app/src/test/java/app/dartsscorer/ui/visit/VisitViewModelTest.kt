@@ -933,6 +933,21 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `a first Photo this phone cannot read counts as missed, and the next camera's starts the Visit`() {
+        threeCameras()
+        photos.readings += listOf(null, board(dart(Score(Ring.SINGLE, 5))), board(dart(Score(Ring.SINGLE, 1))))
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        val state = visit.stateWhen { it.cameras?.photos?.size == 3 }
+        assertEquals(2, state.cameras!!.counting)
+        assertNull(state.cameraPhotos.first { it.number == 1 }.phase)
+        assertEquals(5, (state.phase as VisitPhase.Scored).darts.total)
+        assertEquals(1, state.cameras.fellBackFrom)
+        assertNull(state.notice)
+        assertNull(visit.stateWhen { it.camera?.capturing == false }.camera!!.failure)
+    }
+
+    @Test
     fun `the main camera is the chosen one, not the first paired`() {
         threeCameras()
         runBlocking { pairing.setMainCamera(three) }
@@ -982,6 +997,20 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `scoring with a camera that found no Board still tells the Hub`() {
+        threeCameras()
+        photos.readings += listOf(board(dart(Score(Ring.TREBLE, 20))), PhotoReading(800, 800, Located(null)), board())
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        visit.stateWhen { it.cameras?.photos?.size == 3 }
+        visit.showCamera(2)
+        visit.stateWhen { it.cameras?.shown == 2 }
+        visit.scoreWithShown()
+        visit.stateWhen { it.cameras?.counting == 2 }
+        assertTrue(photos.edits.last() is VisitPhase.NoBoard)
+    }
+
+    @Test
     fun `no camera sending a Photo fails the tap with the main camera's reason`() {
         val (one, second, third) = threeCameras()
         one.failure = CaptureFailed(CaptureFailure.CAMERA_ERROR, CaptureError.BUSY)
@@ -1020,6 +1049,7 @@ class VisitViewModelTest {
         var readFailure: Throwable? = null
         val kept = mutableListOf<Pair<VisitPhase.Shown, List<ShownDart>>>()
         val keptNoBoard = mutableListOf<VisitPhase.NoBoard>()
+        val edits = mutableListOf<VisitPhase>()
         var received = 0
         var failReceive = false
         val log = mutableListOf<String>()
@@ -1039,7 +1069,6 @@ class VisitViewModelTest {
 
         var sampleHold: CompletableDeferred<Unit>? = null
         var samples = 0
-        val edits = mutableListOf<String>()
 
         override suspend fun sample(): String {
             sampleHold?.await()
@@ -1047,16 +1076,16 @@ class VisitViewModelTest {
             return newCameraTarget().also { camera += it }
         }
 
-        override fun edited(
-            photo: String,
-            visit: VisitPhase.Shown,
-        ) {
-            edits += photo
-        }
-
         override suspend fun readOnThisPhone(photo: String): PhotoReading? {
             log += "read here $photo"
             return read(photo)
+        }
+
+        override fun edited(
+            photo: String,
+            visit: VisitPhase,
+        ) {
+            edits += visit
         }
 
         override fun cameraTargets() = camera.toList()

@@ -252,7 +252,7 @@ class VisitViewModel(
         )
         viewModelScope.launch {
             visit.map { it.phase }.distinctUntilChanged().collect { phase ->
-                if (phase is VisitPhase.Shown && !visit.value.sample) {
+                if ((phase is VisitPhase.Shown || phase is VisitPhase.NoBoard) && !visit.value.sample) {
                     saved.get<String>(PHOTO)?.let { photos.edited(it, phase) }
                 }
             }
@@ -368,6 +368,8 @@ class VisitViewModel(
     /** The take's failure, the main camera's first, when no camera's Photo started a Visit. */
     private suspend fun collect(take: CameraTake): Capture {
         var started = false
+        // A first Photo this phone could not store or read already says so in the Visit's notice.
+        var tried = false
         var failure: Capture? = null
         val missed = mutableListOf<CameraPhoto>()
         playerChose = false
@@ -393,24 +395,30 @@ class VisitViewModel(
                 target == null -> missed += CameraPhoto(shot.number, null)
                 started -> addCameraPhoto(shot.number, target)
                 else -> {
-                    started = true
                     capture.value = Capture()
-                    startCameraVisit(take, shot.number, target, missed)
+                    started = startCameraVisit(take, shot.number, target, missed)
+                    if (!started) {
+                        capture.value = Capture(capturing = true)
+                        missed += CameraPhoto(shot.number, null)
+                        tried = true
+                    }
                 }
             }
             if (started) choose(take)
         }
-        return if (started) Capture() else failure ?: Capture(failure = CameraFailure.Failed)
+        if (started) return Capture()
+        return failure ?: if (tried) Capture() else Capture(failure = CameraFailure.Failed)
     }
 
+    /** False, the Photo counted as missed, when it could not be stored or read: the next camera's starts the Visit. */
     private suspend fun startCameraVisit(
         take: CameraTake,
         number: Int,
         target: String,
         missed: List<CameraPhoto>,
-    ) {
+    ): Boolean {
         arriving?.cancel()
-        val photo = arriveNow(target, cameraTarget = target, linked = true) ?: return
+        val photo = arriveNow(target, cameraTarget = target, linked = true) ?: return false
         cameraFiles = mapOf(number to photo)
         visit.update {
             it.copy(
@@ -424,8 +432,13 @@ class VisitViewModel(
             )
         }
         show(photo, keepNoBoard = true)
+        if (visit.value.cameras == null) {
+            cameraFiles = emptyMap()
+            return false
+        }
         cameraReads = mapOf(number to readDarts)
         visit.update { state -> state.copy(cameras = state.cameras?.copy(photos = state.cameraPhotos)) }
+        return true
     }
 
     private suspend fun addCameraPhoto(
@@ -441,7 +454,8 @@ class VisitViewModel(
                 null
             }
         withContext(io) { photos.discardCameraTarget(target) }
-        val phase = photo?.let { stored -> readOrNull(stored, sample = false)?.let { phaseOf(photos.resolve(stored), it) } }
+        val phase =
+            photo?.let { stored -> readOrNull(stored, sample = false)?.let { phaseOf(photos.resolve(stored), it) } }
         if (photo != null) {
             if (phase == null) {
                 withContext(io) { photos.delete(photo) }
