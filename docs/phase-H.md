@@ -234,7 +234,7 @@ the Mounted camera, all on the shared Wi-Fi; `urgent-api26` through the debug ad
 `adb forward`, as in phase G):
 
 - A Remote pairs to the Hub by the pasted text; the Hub is found by NSD on the new service
-  type; a 0.5.0-shaped Player's phone (the debug build forced to version 1 by a debug flag) browsing
+  type; a 0.5.0 Player's phone (0.5.0's APK, installed from its tag) browsing
   `_dartsscorer._tcp` does not see the Hub.
 - A handheld Photo on the Remote is read on the Hub; a capture through the camera is read on the
   Hub; both show their Darts on the Remote; a correction on the Remote shows in the Hub's log as
