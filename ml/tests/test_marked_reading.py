@@ -20,6 +20,7 @@ from darts_ml.images import open_srgb, to_display_p3
 from darts_ml import locate as locate_module
 from darts_ml.locate import Located
 from darts_ml.marked_reading import NOTE, marked_visits, read_marked, three_darts
+from darts_ml.route import FACE_ON_CUTOFF, face_on
 from darts_ml.training_batches import TRAINING
 from darts_ml.model import KeypointNet
 from darts_ml import whole_dart_train
@@ -402,6 +403,13 @@ class WholeDartStepTest(unittest.TestCase):
         np.testing.assert_array_equal(framed[0], self.both.to_board)
         np.testing.assert_array_equal(framed[1], self.first.to_board)
         self.assertIn(f"whole-dart run {self.whole.name}, best.pt", out)
+        faced = int(face_on(self.first.to_board))
+        route = (f"The app's route (phase-W.md §5): {faced} face-on Boards (axis ratio >= {FACE_ON_CUTOFF}) to the "
+                 f"shipped second pass, {1 - faced} to the whole-dart model:")
+        self.assertIn(route, out.splitlines())
+        routed = out.split(route)[1].split(NOTE)[0].strip()
+        picked = shipped if faced else out.split(headings[2])[1].split(route)[0]
+        self.assertEqual(routed, picked.strip())
         self.assertTrue(out.rstrip().endswith(NOTE))
 
     def test_a_whole_dart_run_as_the_board_finder_is_refused(self):

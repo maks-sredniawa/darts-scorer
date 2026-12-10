@@ -15,6 +15,7 @@ from darts_ml.homography import project
 from darts_ml.images import as_srgb, display_p3, to_display_p3
 from darts_ml.locate import Located
 from darts_ml.model import ENTRY_POINT, Heads
+from darts_ml.route import FACE_ON_CUTOFF
 from darts_ml.phone import (DEVICE_DIR, DISPLAY_P3_SOURCE, EXPECTED, FIXTURES, PHOTOS_LONG_EDGE, REPORT,
                             WHOLE_DART_CASES, as_stored, as_stored_samples, device_name, display_p3_copies,
                             expected_record, from_sparse, heads_case, heads_from_record, located_record,
@@ -271,9 +272,12 @@ class ParityTest(unittest.TestCase):
                        lambda paths: [Located(None) for _ in paths], lambda _: None, "whole")
             expected = json.loads((root / "out" / EXPECTED).read_text(encoding="utf-8"))
             self.assertEqual(expected["whole_dart"], "whole")
+            self.assertEqual(expected["face_on_cutoff"], FACE_ON_CUTOFF)
             run_parity(FakePhone(), [("a.jpg", root / "in.jpg")], root / "out", "run",
                        lambda paths: [Located(None) for _ in paths], lambda _: None)
-            self.assertNotIn("whole_dart", json.loads((root / "out" / EXPECTED).read_text(encoding="utf-8")))
+            keypoint_only = json.loads((root / "out" / EXPECTED).read_text(encoding="utf-8"))
+            self.assertNotIn("whole_dart", keypoint_only)
+            self.assertNotIn("face_on_cutoff", keypoint_only)
 
     def test_manifest_name_is_a_flat_jpg_name(self):
         self.assertEqual(manifest_name(SimpleNamespace(id="mount/chunk-001/12")), "mount__chunk-001__12.jpg")

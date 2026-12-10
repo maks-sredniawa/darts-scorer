@@ -21,6 +21,7 @@ from .homography import invert, project
 from .images import as_srgb, open_srgb, to_display_p3
 from .locate import Located, _board
 from .model import BOARD_OFFSETS, CALIBRATION_CHANNELS, ENTRY_HEAT, ENTRY_OFFSETS, Heads
+from .route import FACE_ON_CUTOFF
 from .training_data import Sample
 
 REPO = Path(__file__).resolve().parents[3]
@@ -266,7 +267,8 @@ def run_parity(device, sources: list[tuple[str, Path]], folder: Path, run: str,
         raise DartsMlError(f"the phone wrote {len(written)} of {len(sources)} Photos; see `adb logcat`")
     say(f"locating the {len(written)} written Photos in Python ...")
     located = locate_written(written)
-    expected = {"run": run, **({"whole_dart": whole_dart} if whole_dart else {}),
+    route = {"whole_dart": whole_dart, "face_on_cutoff": FACE_ON_CUTOFF} if whole_dart else {}
+    expected = {"run": run, **route,
                 "photos": [expected_record(p.name, found) for p, found in zip(written, located, strict=True)]}
     (folder / EXPECTED).write_text(json.dumps(expected, indent=1), encoding="utf-8")
     device.push(folder / EXPECTED, f"{DEVICE_DIR}/{EXPECTED}")
