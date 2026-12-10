@@ -190,6 +190,25 @@ test days stay unread.
 - [ ] **Readings R3 to R6**: real Visits with the released build, timing, two or three Mounted
       cameras (only with phones enough), TalkBack.
 
+## Phase T — the Scoreboard on a Second screen
+
+[`phase-T.md`](phase-T.md). Planned 2026-12-10 from Fable's design review; it asks for nothing, and
+nothing reaches a release build before A's readings.
+
+- [ ] **Answer D15**, the TV and the phones for the readings, then **D1 to D14**, Fable's design
+      questions, at the top of `phase-T.md`.
+- [ ] **The gate (R1)**, before any code: `dumpsys display` lists a presentation display from the
+      owner's phone cast to the TV, and over a cable where a phone has video out. The verdict
+      written in `phase-T.md` §1.
+- [ ] **A**, debug build only: the Scoreboard behind the debug seam, `CONTEXT.md`'s two words,
+      accepted on the emulators' simulated secondary display; then the four platform facts, R2 to
+      R5, read on real hardware and their verdicts written in §1 before B.
+- [ ] **B**, released: Settings' *Second screen* section, the chip, the screen kept on, Polish, the
+      privacy-policy and listing lines, phase H's *Last Visit* string (B adds it if phase H's B has
+      not landed); R6 to R8 on the TV.
+- [ ] **C**, with a Hub, once phase H's B is released (its several-camera half after phase H's D);
+      R9.
+
 ## Phase 3 — safe to hand to a stranger
 
 [`phase-3.md`](phase-3.md). Nothing in it is decided yet: it recommends inline first-run hints
