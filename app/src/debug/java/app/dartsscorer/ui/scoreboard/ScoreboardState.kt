@@ -1,0 +1,160 @@
+package app.dartsscorer.ui.scoreboard
+
+import app.dartsscorer.scoring.Board
+import app.dartsscorer.scoring.Homography
+import app.dartsscorer.scoring.Point
+import app.dartsscorer.scoring.Ring
+import app.dartsscorer.scoring.Score
+import app.dartsscorer.ui.visit.MountedCameraUi
+import app.dartsscorer.ui.visit.ShownDart
+import app.dartsscorer.ui.visit.VisitPhase
+import app.dartsscorer.ui.visit.total
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+
+/**
+ * What the Scoreboard draws (`phase-T.md` §3). No field of it can hold a Photo, a file or pixels:
+ * the Board is drawn, and each Dart reaches here already in Board millimetres.
+ */
+sealed interface ScoreboardState {
+    data object Ready : ScoreboardState
+
+    data class Taking(
+        val cameras: Int,
+    ) : ScoreboardState
+
+    data object Reading : ScoreboardState
+
+    data class Result(
+        val score: Int,
+        val darts: List<ScoreboardDart>,
+        val enteredByHand: Boolean,
+        val noDartsFound: Boolean = false,
+    ) : ScoreboardState
+
+    data object NoBoard : ScoreboardState
+}
+
+/**
+ * [onBoard] is where the Dart is drawn, in Board millimetres: its Entry point, its Bed's centre when
+ * [badgeOnly], or null for a Miss with no place, which has its row only. [bedOf] is the Bed filled,
+ * null for a Miss.
+ */
+data class ScoreboardDart(
+    val number: Int,
+    val score: Score,
+    val onBoard: Point?,
+    val bedOf: Score?,
+    val unsure: Boolean,
+    val badgeOnly: Boolean,
+)
+
+/** The Visit's state seen by the Scoreboard, keeping [last] through everything that is not a new Visit. */
+fun scoreboardOf(
+    phase: VisitPhase,
+    camera: MountedCameraUi?,
+    last: ScoreboardState,
+): ScoreboardState =
+    when {
+        phase == VisitPhase.Reading -> ScoreboardState.Reading
+        camera?.capturing == true -> ScoreboardState.Taking(camera.hub?.camerasConnected?.coerceAtLeast(1) ?: 1)
+        phase is VisitPhase.NoBoard -> ScoreboardState.NoBoard
+        phase is VisitPhase.Scored -> resultOf(phase.darts, phase.toBoard)
+        phase is VisitPhase.Entered -> resultOf(phase.darts, null)
+        else -> last.takeIf { it is ScoreboardState.Result || it is ScoreboardState.NoBoard } ?: ScoreboardState.Ready
+    }
+
+private fun resultOf(
+    darts: List<ShownDart>,
+    toBoard: Homography?,
+): ScoreboardState.Result =
+    ScoreboardState.Result(
+        score = darts.total,
+        darts = darts.map { it.onScoreboard(toBoard) },
+        enteredByHand = toBoard == null,
+        noDartsFound = darts.isNotEmpty() && darts.all { it.filled },
+    )
+
+private fun ShownDart.onScoreboard(toBoard: Homography?): ScoreboardDart {
+    val mm = toBoard?.let { at?.let(it::project) }
+    val badgeOnly = toBoard == null || (corrected && !moved)
+    val miss = score.ring == Ring.MISS
+    val onBoard =
+        when {
+            miss -> mm?.let(::missPlacement)
+            badgeOnly -> Board.bedCentre(score, mm)
+            else -> mm
+        }
+    return ScoreboardDart(number, score, onBoard, score.takeUnless { miss }, unsure && !corrected, badgeOnly)
+}
+
+/** Half the drawn square's side: the Board, its number ring and room for a Miss beyond it. */
+const val DRAWN_HALF_MM = 225.0
+
+/** The centre line of the segment numbers. */
+const val NUMBER_RADIUS_MM = 196.0
+
+/** The number ring's outer edge: a Miss inside it is drawn where it landed. */
+const val NUMBER_RING_OUTER_MM = 212.0
+
+/** A Miss's dot is held this far inside the square, so it is drawn whole. */
+private const val EDGE_MARGIN_MM = 10.0
+
+/** A Miss called on the keypad inside a Bed is drawn just outside the double ring, never on a Bed. */
+private const val CLEAR_OF_BEDS_MM = 4.0
+
+/**
+ * Where a Miss is drawn: inside the number ring at its own point (pushed off the Beds if it was
+ * called a Miss inside them), beyond it on the square's edge in its own direction.
+ */
+fun missPlacement(mm: Point): Point {
+    val radius = hypot(mm.x, mm.y)
+    if (radius == 0.0) return Point(0.0, Board.OUTER_DOUBLE.outerMm + CLEAR_OF_BEDS_MM)
+    val least = Board.OUTER_DOUBLE.outerMm + CLEAR_OF_BEDS_MM
+    if (radius < least) return Point(mm.x * least / radius, mm.y * least / radius)
+    if (radius <= NUMBER_RING_OUTER_MM) return mm
+    val edge = (DRAWN_HALF_MM - EDGE_MARGIN_MM) / max(abs(mm.x), abs(mm.y))
+    return Point(mm.x * edge, mm.y * edge)
+}
+
+/** One Bed as an annular sector: radii in millimetres, angles clockwise from the 20, a full ring for the bulls. */
+data class BedShape(
+    val innerMm: Double,
+    val outerMm: Double,
+    val fromDegrees: Double,
+    val sweepDegrees: Double,
+)
+
+/** The Bed [score] names, the single nearer [at] where there are two; null for a Miss. */
+fun bedShape(
+    score: Score,
+    at: Point?,
+): BedShape? {
+    val sector = { inner: Double, outer: Double -> segmentBed(score.number, inner, outer) }
+    return when (score.ring) {
+        Ring.MISS -> null
+        Ring.BULL -> BedShape(0.0, Board.BULL_RING.centreMm, 0.0, 360.0)
+        Ring.OUTER_BULL -> BedShape(Board.BULL_RING.centreMm, Board.OUTER_BULL_RING.centreMm, 0.0, 360.0)
+        Ring.TREBLE -> sector(Board.INNER_TREBLE.centreMm, Board.OUTER_TREBLE.centreMm)
+        Ring.DOUBLE -> sector(Board.INNER_DOUBLE.centreMm, Board.OUTER_DOUBLE.centreMm)
+        Ring.SINGLE -> {
+            val inner = at?.let { hypot(it.x, it.y) < Board.INNER_TREBLE.centreMm } ?: false
+            if (inner) {
+                sector(Board.OUTER_BULL_RING.centreMm, Board.INNER_TREBLE.centreMm)
+            } else {
+                sector(Board.OUTER_TREBLE.centreMm, Board.INNER_DOUBLE.centreMm)
+            }
+        }
+    }
+}
+
+/** The part of [number]'s segment between two radii. */
+fun segmentBed(
+    number: Int,
+    innerMm: Double,
+    outerMm: Double,
+): BedShape {
+    val centre = Board.SEGMENT_DEGREES * Board.SEGMENTS.indexOf(number)
+    return BedShape(innerMm, outerMm, centre - Board.SEGMENT_DEGREES / 2, Board.SEGMENT_DEGREES)
+}

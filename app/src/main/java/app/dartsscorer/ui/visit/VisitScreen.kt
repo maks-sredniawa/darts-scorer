@@ -181,6 +181,7 @@ fun VisitScreen(
                     viewModel::addDartAt,
                     viewModel::moveDart,
                     beside,
+                    onRingHeld = viewModel::ringHeld,
                 )
             }
             is VisitPhase.NoBoard -> { beside -> WholePhoto(phase.photo, phase.width, phase.height, beside) }

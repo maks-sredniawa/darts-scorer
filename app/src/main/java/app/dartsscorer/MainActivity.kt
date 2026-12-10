@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dartsscorer.theme.AppTheme
+import app.dartsscorer.ui.scoreboard.Scoreboard
 import app.dartsscorer.ui.wipe.SchemaMismatchScreen
 
 /**
@@ -55,6 +56,8 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
+
+        Scoreboard.attach(this)
 
         setContent {
             // Kotlin note: a plain `Flow` has no current value the way a `StateFlow` does, so

@@ -42,4 +42,12 @@
         <item quantity="one">%1$d marked Visit kept for darts-ml pull-marked</item>
         <item quantity="other">%1$d marked Visits kept for darts-ml pull-marked</item>
     </plurals>
+    <string name="debug_scoreboard" translatable="false">Debug: Scoreboard on a second screen</string>
+    <string name="debug_scoreboard_hint" translatable="false">Phase T, A: shown on the first presentation display</string>
+    <string name="debug_scoreboard_safe_area" translatable="false">Debug: show the safe area</string>
+    <string name="debug_scoreboard_safe_area_hint" translatable="false">The 5% inset as a thin frame (R4)</string>
+    <string name="debug_scoreboard_idle_seconds" translatable="false">Debug: idle in seconds</string>
+    <string name="debug_scoreboard_idle_seconds_hint" translatable="false">Rest at 12 s and Sleep at 60 s instead of 2 and 10 min</string>
+    <string name="scoreboard_ready" translatable="false">Ready for a Visit</string>
+    <string name="scoreboard_last_visit" translatable="false">Last Visit: %1$d, %2$s</string>
 </resources>

@@ -40,6 +40,7 @@ import app.dartsscorer.scoring.setSecondPass
 import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.camera.parseLinkTarget
 import app.dartsscorer.ui.common.SectionHeader
+import app.dartsscorer.ui.scoreboard.ScoreboardDebug
 import app.dartsscorer.ui.visit.markedVisits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -111,6 +112,7 @@ fun DebugSettings() {
             modifier = Modifier.padding(top = Spacing.base),
         )
         DebugHubAddress()
+        ScoreboardDebug.Settings()
     }
 }
 
