@@ -150,7 +150,8 @@ jobs:
   # phase-M1.md §2
   ml:
     name: ml tests
-    # jpegtran's package, libjpeg-turbo-progs, is not in ubuntu-latest's 26.04 archive.
+    # The ubuntu-26.04 image (20261207) ships with no Ubuntu archive in its apt sources, so
+    # libjpeg-turbo-progs cannot be found there. Back to ubuntu-latest once apt-get update fetches it.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
