@@ -245,11 +245,12 @@ Darts are found far more reliably: each is found whole, tip to flight. On the ph
 Rzutki są rozpoznawane znacznie pewniej: każda w całości, od grotu po lotkę. Na zdjęciu przy numerze rzutki widać teraz jej wynik, a rzutka przeciągnięta lub dodana stuknięciem zostaje dokładnie tam, gdzie ją położysz. Nowość w Ustawieniach: Aparat przy tarczy. Sparuj zapasowy telefon na statywie przy tarczy i po podejściu stuknij Zrób zdjęcie aparatem przy tarczy; zdjęcie trafia tylko do twojego telefonu, zaszyfrowane, przez twoją sieć Wi-Fi.
 ```
 
-### 0.6.0 — the flash for each Photo
+### 0.6.1 — the flash for each Photo
 
 The Mounted camera locks focus and exposure on the Board ring, and gains *Flash for each Photo*
 (ADR-0009, decision 7's 2026-12-09 amendment). 0.5.0 reached the closed testers with its own note,
-so this one says only what is new.
+so this one says only what is new. 0.6.1 changes only the data tools in `ml/` (the marked Visits'
+fence, PR 109), nothing in the app, so 0.6.0's note stands unchanged under its number.
 
 **English** — 304/500:
 
