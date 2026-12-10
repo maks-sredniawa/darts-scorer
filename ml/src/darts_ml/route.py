@@ -1,5 +1,4 @@
-"""Which second pass reads a Photo's Darts: the whole-dart model cannot see a Dart photographed face-on, the
-keypoint pass can (phase-W.md R4), so a Board seen face-on goes to the keypoint pass (phase-W.md §5)."""
+"""Which second pass reads a Photo's Darts, ADR-0008's 2026-12-10 decision."""
 
 from __future__ import annotations
 
