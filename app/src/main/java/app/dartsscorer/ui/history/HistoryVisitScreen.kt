@@ -42,9 +42,11 @@ import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.appViewModelExtras
 import app.dartsscorer.ui.common.DetailScaffold
 import app.dartsscorer.ui.visit.BoardPhoto
+import app.dartsscorer.ui.visit.CameraSegmentRow
 import app.dartsscorer.ui.visit.VisitPhase
 import app.dartsscorer.ui.visit.WholePhoto
 import app.dartsscorer.ui.visit.chipText
+import app.dartsscorer.ui.visit.showing
 import app.dartsscorer.ui.visit.summary
 import app.dartsscorer.ui.visit.total
 import java.io.File
@@ -109,11 +111,37 @@ fun HistoryVisitScreen(
                         is VisitPhase.Entered -> WholePhoto(shown.photo, shown.width, shown.height, beside = false)
                     }
             }
+            val cameras = state.cameras
+            cameras?.let { HistorySegments(it, viewModel::showCamera) }
+            val counts = cameras == null || cameras.shown == cameras.counting
             val shown =
                 (photo as? HistoryPhotoState.Shown)?.shown
-                    ?: VisitPhase.Entered(File(""), 1, 1, item.visit.darts.shown())
-            Details(item, shown)
+                    ?: cameras?.takeUnless { counts }?.let { c ->
+                        c.photos.firstOrNull { it.number == c.shown }?.phase as? VisitPhase.Shown
+                    }
+                    ?: VisitPhase.Entered(File(""), 1, 1, if (counts) item.visit.darts.shown() else emptyList())
+            Details(item, shown, counts)
             DeleteVisit(deleting = state.deleting, failed = state.deleteFailed, onDelete = viewModel::delete)
+        }
+    }
+}
+
+@Composable
+private fun HistorySegments(
+    cameras: HistoryCameras,
+    onShow: (Int) -> Unit,
+) {
+    val resources = LocalResources.current
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
+        CameraSegmentRow(cameras.photos, cameras.counting, cameras.shown, onShow)
+        val shown = cameras.photos.firstOrNull { it.number == cameras.shown }
+        if (cameras.switched && shown != null) {
+            Text(
+                resources.showing(shown, shown.number == cameras.counting),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
 }
@@ -140,15 +168,19 @@ private fun PhotoPlaceholder(text: String) {
 private fun Details(
     item: HistoryItem,
     shown: VisitPhase.Shown,
+    counts: Boolean,
 ) {
     val resources = LocalResources.current
-    val tag = item.tag()?.let { stringResource(it) }
+    val tag =
+        if (counts) {
+            item.tag()?.let { stringResource(it) }
+        } else {
+            stringResource(R.string.visit_camera_not_counting_sentence)
+        }
     val spoken =
         listOfNotNull(
             resources.summary(shown),
-            tag?.let {
-                resources.getString(R.string.history_row_tag, it)
-            },
+            tag?.let { if (counts) resources.getString(R.string.history_row_tag, it) else it },
         ).joinToString(" ")
     Column(Modifier.semantics(mergeDescendants = true) { heading() }.semantics { contentDescription = spoken }) {
         Text(

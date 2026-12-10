@@ -224,7 +224,10 @@ class HistoryVisit(
     val photos: List<HistoryPhoto>,
 )
 
-/** [kept] is false once retention or *Delete all Photos* removed its files; [toBoard] as in [VisitPhoto]. */
+/**
+ * [kept] is false once retention or *Delete all Photos* removed its files; [toBoard], [darts] and
+ * [number] as in [VisitPhoto], [darts] the reading before any correction.
+ */
 class HistoryPhoto(
     val photoId: String,
     val camera: String?,
@@ -232,6 +235,8 @@ class HistoryPhoto(
     val height: Int,
     val kept: Boolean,
     val toBoard: DoubleArray?,
+    val number: Int = 0,
+    val darts: List<ReadDart> = emptyList(),
 )
 
 /**
@@ -546,16 +551,20 @@ private fun DataOutputStream.writeVisitPhotos(photos: List<VisitPhoto>) {
         writeInt(photo.jpeg?.size ?: -1)
         photo.jpeg?.let(::write)
         writeToBoard(photo.toBoard)
-        writeInt(photo.darts.size)
-        for (dart in photo.darts) {
-            writeDouble(dart.x)
-            writeDouble(dart.y)
-            writeDouble(dart.mmX)
-            writeDouble(dart.mmY)
-            writeDouble(dart.confidence)
-            writeUTF(dart.ring.name)
-            writeInt(dart.segment)
-        }
+        writeReadDarts(photo.darts)
+    }
+}
+
+private fun DataOutputStream.writeReadDarts(darts: List<ReadDart>) {
+    writeInt(darts.size)
+    for (dart in darts) {
+        writeDouble(dart.x)
+        writeDouble(dart.y)
+        writeDouble(dart.mmX)
+        writeDouble(dart.mmY)
+        writeDouble(dart.confidence)
+        writeUTF(dart.ring.name)
+        writeInt(dart.segment)
     }
 }
 
@@ -686,6 +695,43 @@ private fun DataOutputStream.writeHistoryPage(page: Frame.HistoryPage) {
     writeInt(page.requestId)
     writeInt(page.visits.size)
     page.visits.forEach { writeHistoryVisit(it) }
+    page.visits.forEach { writeHistoryCameras(it) }
+}
+
+/** Each Photo's camera number and reading, after everything a 0.7.0 phone reads, which ignores what follows. */
+private fun DataOutputStream.writeHistoryCameras(visit: HistoryVisit) {
+    visit.photos.forEach { photo ->
+        writeInt(photo.number)
+        writeReadDarts(photo.darts)
+    }
+}
+
+/** A 0.7.0 Hub's `HISTORY_PAGE` ends before them: its Photos then carry no number and no reading. */
+private fun DataInputStream.readHistoryCameras(visit: HistoryVisit): HistoryVisit {
+    val photos =
+        visit.photos.map { photo ->
+            HistoryPhoto(
+                photo.photoId,
+                photo.camera,
+                photo.width,
+                photo.height,
+                photo.kept,
+                photo.toBoard,
+                number = readInt(),
+                darts = List(readCount(MAX_VISIT_DARTS)) { readDart() },
+            )
+        }
+    return HistoryVisit(
+        visit.visitId,
+        visit.readAt,
+        visit.readBy,
+        visit.revision,
+        visit.entered,
+        visit.corrected,
+        visit.scoring,
+        visit.darts,
+        photos,
+    )
 }
 
 private fun DataOutputStream.writeHistoryVisit(visit: HistoryVisit) {
@@ -733,7 +779,8 @@ private fun DataInputStream.readHistoryPage(): Frame.HistoryPage {
                 }
             HistoryVisit(visitId, readAt, readBy, revision, entered, corrected, scoring, darts, photos)
         }
-    return Frame.HistoryPage(requestId, visits)
+    if (available() == 0) return Frame.HistoryPage(requestId, visits)
+    return Frame.HistoryPage(requestId, visits.map { readHistoryCameras(it) })
 }
 
 /**
@@ -748,7 +795,10 @@ fun historyPage(
     val fitting =
         visits.take(MAX_HISTORY_VISITS).takeWhile { visit ->
             val bytes = ByteArrayOutputStream()
-            DataOutputStream(bytes).use { it.writeHistoryVisit(visit) }
+            DataOutputStream(bytes).use {
+                it.writeHistoryVisit(visit)
+                it.writeHistoryCameras(visit)
+            }
             size += bytes.size()
             size <= MAX_HISTORY_PAGE_BYTES
         }
