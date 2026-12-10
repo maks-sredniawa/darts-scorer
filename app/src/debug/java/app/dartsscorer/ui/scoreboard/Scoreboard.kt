@@ -45,7 +45,7 @@ object Scoreboard {
     private val feed = MutableStateFlow<ScoreboardState>(ScoreboardState.Ready)
     val state: StateFlow<ScoreboardState> = feed
 
-    /** Held here, not in the Presentation, so a recreated Activity's new Presentation keeps Rest or Sleep. */
+    /** Held here, not in the Presentation, so a recreated Activity's new Presentation keeps Rest or Sleep; any other dismiss forgets it. */
     private var idle: Pair<ScoreboardState, IdleClock>? = null
 
     /** The Visit screen's state as it changes, into the feed; [visit] holds back a ring while it is dragged. */
@@ -64,24 +64,27 @@ object Scoreboard {
     fun attach(activity: ComponentActivity) {
         var shown: ScoreboardPresentation? = null
 
-        fun dismiss() {
+        fun dismiss(keepIdle: Boolean) {
             shown?.dismiss()
             shown = null
+            if (!keepIdle) idle = null
         }
         activity.lifecycleScope.launch {
             combine(ScoreboardDebug.on(activity), secondScreens(activity)) { on, screen -> screen.takeIf { on } }
                 .collect { screen ->
                     val current = shown
                     if (screen == null) {
-                        dismiss()
+                        dismiss(keepIdle = false)
                     } else if (current == null || !current.isShowing || current.screen != screen) {
-                        dismiss()
+                        dismiss(keepIdle = current == null)
                         shown = show(activity, screen)
                     }
                 }
         }
         activity.lifecycle.addObserver(
-            LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_DESTROY) dismiss() },
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_DESTROY) dismiss(keepIdle = activity.isChangingConfigurations)
+            },
         )
     }
 
