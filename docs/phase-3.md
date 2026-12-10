@@ -1,0 +1,394 @@
+# Phase 3 — Someone who has never seen the app scores a Visit with it, and knows to check each Dart
+
+Sequence lives in [`PLAN.md`](PLAN.md); the live worklist lives in [`DOD.md`](DOD.md). This phase
+reopens no ADR. It leans on ADR-0008 (the model, and its limit to steel-tip Boards), on `phase-1.md`
+§3 (the result, *Check* and the keypad), `phase-G.md` D5 (the handheld `CAMERA` ask) and §5, and
+`phase-H.md` §5 (Settings' *More phones* section). [`CONTEXT.md`](../CONTEXT.md) is owed one term,
+and only if D5 is taken: **Sample Photo**. The rest of the copy uses Board, Dart, Visit, Photo,
+*Check* and Score as they stand.
+
+**What closing this phase means.** Today a fresh install opens on *Score a Visit*, one sentence
+(*After a Visit, take a Photo of the Board with its Darts still in it.*) and two buttons. Nothing says
+how to take a Photo the model reads well, nothing says that a Dart not marked *Check* can be wrong
+too, and nothing says how to correct one; the listing says all three, the app says none. After this
+phase the Visit screen itself teaches the first Visits, inline, with no onboarding screen: the
+Photo's tips on the empty state, a line under the first results saying to check each Dart and how to
+change one, the tips again where a Photo failed, and the steel-tip limit where it bites. The
+difference a device can be asked about: **on a fresh install on `pixel-api36` and `urgent-api26`, in
+English and Polish, at font scale 1.0 and 2.0 and with TalkBack on, every state a first Visit can
+reach (§3's table) says on screen what to do next, the tips sit above the fold at 1.0, and the
+position the tips recommend is the one R1 read best.**
+
+**`PLAN.md`'s paragraph is wrong in one place, said here first.** It still frames phase 3 as the
+door. The door moved to 0.5.0 on 2026-12-09, so this phase reaches testers mid-test rather than
+from their first install. Who it is now for: the production-access reviewer, the first production
+users, and whoever the owner hands his phone to at the Board. D10 places it before the
+production-access application for that reason.
+
+---
+
+## Decisions for the owner
+
+Nothing is decided yet. Each row has a recommendation; the rows marked **visual** are layout
+choices, and the design review (Fable, briefed with this file, the Visit screen's code and
+`phase-1.md` §3) follows before B is built. Its answer replaces the recommendation where it differs,
+as `phase-H.md` §5 did.
+
+| # | Decision | Options | Recommendation |
+| --- | --- | --- | --- |
+| **D1** | **An onboarding screen, or inline hints** | (a) **inline only**: the empty Visit state carries the tips, the first results carry the check line, the failure states carry the tips again; (b) a one-time pager of three or four pages before the Visit tab; (c) both | **(a).** A pager is read before there is a Board in front of the player, so its advice is forgotten by the time it matters, and it is skipped by exactly the people it is for. Inline, each line sits where it applies: the Photo's tips beside *Take a Photo*, *check each Dart* beside the Score. It also follows `PLAN.md` rule 4's spirit (nothing before the moment that needs it), costs no new destination for TalkBack, and adds no screen to translate whole |
+| **D2** | **When the tips show in full** | (a) always; (b) **in full until 3 Visits are scored, then folded into a *How to take the Photo* button** that opens them in a sheet; (c) only behind the button, from the first launch | **(b)**, keyed on the existing `visits_scored` count, so a restored or updated install that has scored Visits does not see them again and no new key is stored (D12). Folded rather than gone: the button stays on the empty state and on *No Board found* for good, so the tips are never lost. 3 is below the tip ask's 10 (`TIP_ASK_AFTER_VISITS`), so the tips and the tip ask never share the empty state |
+| **D3** | **visual — How the tips are laid out** | (a) **a short numbered list of three or four lines** under *Score a Visit*, text only; (b) a card with a drawn figure of the Board and the phone showing distance and Angle; (c) one sentence, as today | **(a)**, with the sheet (D2) as a modal bottom sheet like the keypad, the same lines plus §2's two extra paragraphs. A figure explains distance and Angle faster than words, but it is a new drawn asset in two themes, needs its own description for TalkBack, and its content waits for R1's verdict; the review may ask for one, drawn in code like `art/mark.py` and decorative to TalkBack, with the text carrying everything |
+| **D4** | **visual — The *check each Dart* line** | (a) **under the Score for the first 5 scored Visits**; (b) under every result, for good; (c) until the player's first correction | **(a)**, as body text in `onSurfaceVariant` directly under the Score and the *Check Dart n* lines, not a banner (it reports no fault) and not a live region (the spoken summary already says the Score; this line is in focus order right after it). 5 because a stranger has met at least one wrong Dart by then at today's accuracy (R3 of `phase-W.md`: 10 of 45 Visits exactly right). (c) needs a new stored count; (b) is what R1's verdict 3 switches to |
+| **D5** | **A Sample Photo** to try the app with, no Board needed | (a) none; (b) **a *Try a Sample Photo* text button on the empty state while no Visit is scored**: one of the owner's Board Photos bundled in the app, read through the real pipeline, labelled *Sample Photo* above the Score, never counted toward the tip, never kept, never sent to a Hub | **(b).** A stranger handed the phone away from a Board, and the production-access reviewer, otherwise see nothing but an empty state. It also gives `edge-to-edge.py` and `screenshots.py` the scored-Visit scene `phase-1.md` §4 says the driver cannot seed, so the store's missing result shot (`DOD.md`, *Capture the screenshots*) can be taken. Cost: about 0.5 MB, one string, a CONTEXT term, and an instrumented test that fails when a model swap changes the Sample's reading (*Tests*). The Photo is one the shipped model reads with every Dart right but one marked *Check*, so the Sample teaches the correction too; chosen from a day outside the fenced test set |
+| **D6** | **How a one-phone player learns of the Mounted camera and the hub** | (a) Settings' *More phones* only, as today; (b) **(a), plus one line at the end of the *How to take the Photo* sheet** pointing at *Settings, More phones*; (c) a card on the empty state after some Visits | **(b).** A one-phone player never meets a role word on the Visit screen, and the empty state already holds the tips and, later, the tip ask. The sheet is opened by someone asking how to get better Photos, which is the one moment a spare phone on a stand is an answer. No card: the Mounted camera reads no better than a handheld Photo on any evidence yet (`phase-G.md` R8 is unread), so the app has no claim to push it with |
+| **D7** | **The soft-tip limit** | (a) one line in *No Board found*'s hint; (b) **(a), and in the tips too if R2 finds a Board on a soft-tip Photo**; (c) nothing, the listing says it | **(b), decided by R2's verdict.** If a soft-tip Board is never found, the player who has one meets *No Board found* and the line there explains it; if one is sometimes found and scored, the score is wrong with nothing on screen to say so, and the limit must be said before the first Photo. A detector for soft-tip Boards is out (*What is not in*) |
+| **D8** | **Which position the tips recommend** | (a) **read four handheld positions on a new Capture session and let R1's verdict write the line**; (b) generic tips only (whole Board, light), no position; (c) choose from the owner's marked Visits | **(a).** The route (`phase-W.md` §5) sends a face-on Photo and an angled one to different passes, so which a player should stand at is a measured question, not a style one. (c) is refused: the 2026-11-20 and 2026-11-22 Visits are the fenced test set, read once per run and never to choose on. B ships (b)'s generic lines meanwhile, so nothing waits on the owner's evenings |
+| **D9** | **What "safe to hand to a stranger" is measured by** | (a) **the cold-start walkthrough as the bar** (R3, R4: every first-Visit state has a next step on screen, in both languages, at both font scales, with TalkBack), plus **the hand-over (R6) when someone new is at the Board anyway, recorded and never gating**; (b) N people unfamiliar with the app score a Visit unaided, as the gate; (c) the walkthrough alone | **(a).** (b) means recruiting, which the owner has ruled out, and a planned survey of testers is what `PLAN.md` rule 1 warns closes unanswered. The walkthrough is a checklist a device answers; the hand-over is the one reading that sees what the walkthrough cannot (where a person actually hesitates), so it is written down when it happens and the phase never waits for it |
+| **D10** | **When it ships** | (a) **B, and C if D5 (b), in a release before the production-access application**; (b) whenever it is ready, 1.0.0 at the latest | **(a).** The reviewer and the first production users are the first strangers the app meets without the owner beside them. A and D can land after: B's generic tips stand without R1 |
+| **D11** | **The translator brief's §1 and §2**, empty placeholders today | (a) **written in B**, with the rules this phase's copy makes; (b) left for later | **(a).** This phase adds the first strings that make a promise a translator could soften: *the app still gets some wrong* must not become *may occasionally*, and *check each Dart* must stay an instruction to the player, not a claim the app checked. §2 is where that rule lives (§6 below) |
+| **D12** | **The template's unused `onboarding_done` key** | (a) **deleted in B**; (b) reused as a *Got it* flag for the tips; (c) left | **(a).** No build has ever written it, so no phone holds a value and deleting it is free. A second flag beside `visits_scored` could disagree with it (a restore brings one back and not the other), and D2 needs only the count. It is listed so its removal is not a surprise in review |
+
+---
+
+## 0. What this phase inherits
+
+- **The Visit screen as a stranger meets it today** (`ui/visit/VisitScreen.kt`): *Score a Visit*,
+  its one-line body, *Take a Photo* and *Choose a Photo*; with a camera paired, *Take with the
+  mounted camera* as the main button. The tip ask card appears on the empty state only after 10
+  Visits and 30 days (`tip/TipAsk.kt`). The tab is the home screen and the empty state is what every
+  cold start shows, since nothing is kept between launches on a Player's phone.
+- **The asks and their denials, already built** (`phase-G.md` D5): the first *Take a Photo* shows
+  *Allow the camera so Take a Photo can open it. The Photo stays on this phone.* (*Continue* / *Not
+  now*), then the system dialog; a denial shows *Camera not allowed* with *Open settings*, and
+  *Choose a Photo* stays. A permanent denial goes straight to that banner. No camera app and an
+  unreadable Photo have banners of their own. This phase changes none of them; R3 and R4 read them
+  with a stranger's eyes.
+- **The result and its corrections** (`phase-1.md` §3): the Score as a heading and a polite live
+  region, a chip per Dart, *Check* on an unsure Dart (a dashed ring, an outlined chip, *Check Dart
+  n* under the total), the keypad from a chip or marker, the long-press drag of a ring, *Add a Dart*,
+  *Remove Dart* with *Undo*, *Enter the Score yourself* on *No Board found*, and three filled Misses
+  on a Board with no Darts. The correction tools are complete; what is missing is the sentence that
+  tells a stranger they exist.
+- **The model is still wrong often, and *Check* does not catch it.** `phase-W.md` R3: 10 of 45
+  Mounted camera Visits exactly right; R6: 4 of 36 handheld Visits. Most wrong Darts are not marked
+  unsure: an unfound Dart becomes a filled Miss marked *Check*, but a misread one carries a plain
+  chip. So *check the Darts marked Check* is not enough; the copy has to say *check each Dart*.
+- **The route** (`phase-W.md` §5): a Photo with its Board's axis ratio at 0.95 or more (about 18° off
+  square) takes the keypoint pass, anything more angled the whole-dart model. Which side of it a
+  stranger's handheld Photo lands on depends on where they stand, and that is what R1 reads.
+- **The Mounted camera has its own aiming line** (*Fit the whole Board inside the ring*), and its
+  recommended position is `phase-G.md`'s gate A to write (its verdict 1). This phase does not
+  duplicate it; the hub and the camera are set up deliberately, from Settings, by someone who chose
+  them.
+- **Settings' *More phones* section** (`phase-H.md` §5): *Mounted camera* and *Hub and remote*, each
+  with a subtitle saying its state. It arrives with phase H's B; D6's line names it, so that one
+  string waits for it (Checkpoints).
+- **The listing already says what the app does not** (`store-listing.md`, *WHAT IT CANNOT DO*):
+  decorated Boards and hidden Darts read worst, *check each dart before you trust the total*,
+  steel-tip only. This phase brings those sentences into the app, where a stranger reads them.
+- **The asymmetry that shapes the phase:** every screen state can be reached and read on an
+  emulator, in both languages, at any font scale, with TalkBack; whether a stranger's Photo is read
+  well, and where a person hesitates, only at a real Board. So the copy's one measured claim (the
+  position) is read on the owner's phone (R1), and the rest is a walkthrough an emulator answers.
+
+## What is in, and what is deliberately not
+
+**In:** the Photo's tips on the empty state, folded after 3 Visits into *How to take the Photo* and
+its sheet (D2, D3); the same button on *No Board found*; the *check each Dart* line under the first
+5 results (D4); the steel-tip line on *No Board found*, and in the tips if R2 asks (D7); the Sample
+Photo (D5); the sheet's line about more phones (D6); the position line from R1 (D8); the translator
+brief's §1, §2 and its vocabulary rows (D11); the unused key deleted (D12); the scenes and tests that
+hold all of it.
+
+**Not in, and each with a reason rather than a phase:**
+
+- **An onboarding pager or a tutorial video** (D1). Read before the Board, skipped by those it is
+  for.
+- **Detecting a soft-tip Board.** It needs training data the app has none of and a class the model
+  does not have; ADR-0008 keeps soft-tip Boards out until an ADR of their own. The line tells the
+  player; R2 says where it must sit.
+- **Coaching on the Photo itself** (*move closer*, *too dark*) from the first pass's Board size or
+  the Photo's brightness. A cut-off for each would be a guess until readings set it, and a wrong
+  coach line on a Photo that read well is worse than none. *No Board found*'s hint already covers
+  the case the app can know.
+- **A per-player first-run state on a Remote and a Hub.** A Remote's Visit screen is the same
+  screen and shows the same tips by the same count; the hub's and the camera's screens are reached
+  only by someone setting them up and carry their own lines.
+- **Asking anything earlier.** The camera is still asked at the first *Take a Photo* (`PLAN.md`
+  *Asks*); the tips explain the Photo, never the permission.
+
+**The tempting one: an in-app camera on the handheld path with the Mounted camera's ring drawn
+over the preview**, so a stranger frames the Board as the camera role does. It looks free, since
+CameraX is already in the app for the Mounted camera. It is left out because `phase-G.md` D5 chose
+the system camera for the handheld path on purpose: the phone's own camera app has the player's
+zoom, focus, HDR and flash habits, works on every phone the Picker works on, and owes no preview
+screen, no lifecycle, no rotation handling and no second capture path to test. A framing ring on an
+in-app preview would be a camera app of our own, built to deliver one line of advice the tips
+already give in words. If R1 finds framing is what separates good Photos from bad, that is the
+reading that reopens D5, not this phase.
+
+---
+
+## Checkpoints
+
+Each checkpoint leaves the app working and ships its copy complete in English and Polish
+(`scripts/translation-gate.py`).
+
+| | Checkpoint | Merges | Depends on |
+| --- | --- | --- | --- |
+| **A** | **The gate on the copy** — which handheld position reads best (R1, D8) | no commit: the verdict, in a `docs:` | the owner at a Board |
+| **B** | **The first-run path**: the tips and their fold, *How to take the Photo* and its sheet, the check line, *No Board found*'s steel-tip line, the brief's §1, §2 and §5 rows, `onboarding_done` deleted, the scenes | `feat:` | the design review; phase H's B for D6's one line only |
+| **C** | **The Sample Photo** (D5 (b)), with its CONTEXT term and its test | `feat:` | B |
+| **D** | **A's verdict in the copy**: the position line, or none, and D4 switched to (b) under verdict 3 | `feat:` | A, B |
+| **E** | **The readings**: the cold start (R3), TalkBack (R4), an update (R5), soft-tip (R2), and the hand-over when it happens (R6) | no commit: readings, and a `fix:` for each miss | B (C and D when they land) |
+
+**A is first, and B does not wait for it.** A is the only reading that changes what the copy claims,
+so it is taken before D writes that claim; but it needs the owner's evenings at a Board, and B's
+generic tips (whole Board, Darts still in, light) are true whatever A says. Splitting the position
+line into D keeps B shippable before the production-access application (D10), and costs one
+string's change later. **C is its own checkpoint** (`PLAN.md` rule 2): a bundled asset, a path
+through the pipeline that must not count or keep, and a test that guards a model swap, against B's
+copy and layout. **B's sheet line naming *Settings, More phones*** waits for phase H's B, which
+renames the section; if B is ready first, it ships without that line and adds it once the section
+exists, so no string ever names a header that is not there.
+
+---
+
+## 1. The gate: which handheld Photo does the app read best?
+
+### The question, in the form that can be measured
+
+For 15 Visits on the owner's Board, each photographed by hand from four positions before the Darts
+are pulled, on the owner's phone with the release build's reading: at which position are the most
+Visits read exactly right, and the most Darts?
+
+- **(a)** square on, about 1 m from the Board, the phone at the bull's height;
+- **(b)** square on, from the oche (2.37 m), the phone at eye height;
+- **(c)** about 30° to the side, about 1 m out;
+- **(d)** about 50° to the side, about 1 m out.
+
+(a) and (b) land on the keypoint side of the route, (c) and (d) on the whole-dart side (`phase-W.md`
+§5): the reading is also the first handheld reading of the route's angled side.
+
+### The apparatus
+
+- The debug build of the released commit keeps each Photo as a marked Visit (`KeepMarked`), in the
+  order taken, four per Visit. The owner corrects only position (a)'s Photo of each Visit to the
+  truth and leaves the other three as read, so the truth costs 15 corrections, not 60.
+- `darts-ml pull-marked --serial <serial>` copies them into `$DARTS_DATA/phone-captures/<date>/`; a
+  new Capture session (the next free `sNN`), one phone, one light, one day, outside the Held-out set
+  and the fenced test set.
+- The comparison is a script in the session's scratchpad over the pulled JSON, as `phase-W.md`'s R5
+  was: each Photo's three read Scores against its Visit's truth, as a multiset of Scores, so a Dart
+  read in the right bed counts whatever its point. Nothing is trained or tuned on it.
+
+### The verdicts, decided now rather than argued about later
+
+1. **One position reads at least 3 more of the 15 Visits exactly right than each other position,
+   and no fewer Darts right** → D's line names it, in the player's words (*Square on, about a metre
+   from the Board*, or as read).
+2. **The best two or more are within 2 Visits of each other** → D names what they share (*square
+   on*, if (a) and (b); *about a metre away*, if (a) and (c)), or no position line when they share
+   nothing.
+3. **Every position reads fewer than 3 of the 15 exactly right** → no position line, and D4 changes
+   to (b): the check line stays under every result, since no way of standing makes the total
+   trustworthy. The phase still closes; the gap is written in *Known gaps*.
+
+15 Visits make the 3-Visit margin a coarse filter, not a significance test: it keeps the copy from
+naming a position on a one- or two-Visit edge.
+
+### The verdict, taken *(date)*
+
+*(Which one, the reading behind it.)*
+
+## 2. The first-run path (B)
+
+### On the empty state
+
+While `visits_scored` is under 3 (D2), under *Score a Visit* and its existing body:
+
+- a subheading, **For a Photo the app reads well**, then the tips, each its own line (D3):
+  1. *The whole Board in the frame, as large as it fits.*
+  2. *(D's position line, from R1's verdict; absent until then.)*
+  3. *Plenty of even light on the Board, and no glare.*
+  4. *The Darts still in the Board, as they landed.*
+  5. *(D7: A regulation steel-tip Board. Soft-tip Boards are not read. Only under R2's verdict 2.)*
+
+From 3 Visits on, the list folds into **How to take the Photo**, a text button under the body, which
+opens the sheet. The tip ask, from 10 Visits, sits above the title as today; the two never meet.
+
+### The sheet
+
+A modal bottom sheet, opened from *How to take the Photo* on the empty state and on *No Board found*
+(D3). Title **How to take the Photo**, the same tips, then two paragraphs:
+
+- *After the Photo, check each Dart against it. The app still gets some wrong, and not only the ones
+  marked Check. Tap a Dart to change its Score, or hold its ring and drag it onto the Dart.*
+- *(D6:) A spare phone on a stand can take the Photo for you: Settings, More phones.*
+
+Focus goes to the title on opening and back to the button on closing, as the keypad's does. The
+sheet scrolls at 200%; it has no actions of its own besides closing.
+
+### Under the first results
+
+While `visits_scored` is under 5 (D4), under the Score and its *Check Dart n* lines, on every result
+with a Board, *No Darts found* included:
+
+- *Check each Dart against the Photo: the app still gets some wrong. Tap a Dart to change it.*
+
+It is in focus order right after the Score heading and is not a live region, so the spoken summary
+(*Visit Score 81. Three Darts: …*) is unchanged. A Visit entered by hand does not show it: there is
+nothing the app read. Under R1's verdict 3 the count goes and the line stays.
+
+### On *No Board found*
+
+The banner's hint keeps its sentence and, under D7, gains a second: *Only steel-tip Boards are
+read.* *How to take the Photo* joins *Take another Photo*, *Choose a Photo* and *Enter the Score
+yourself* as a text button, since a failed Photo is when the tips matter most.
+
+### The Sample Photo (C, D5 (b))
+
+While `visits_scored` is 0, a text button **Try a Sample Photo** under *Choose a Photo*. It reads
+`assets/sample/sample.jpg` through `MediaFiles` and the pipeline as a chosen Photo is read; the
+result shows **Sample Photo** above the Score (and in its spoken summary), all corrections work, and
+*Next Visit* leaves it. It never calls `incrementVisitsScored`, the debug build never keeps it as a
+marked Visit, and a Remote reads it itself rather than sending it to its Hub, so it is in no
+history. The file is one of the owner's Board Photos from a day outside the fenced test set, read by
+the shipped model with every Dart right but one marked *Check*, its record (`sample.json`: the day,
+the expected Scores) beside it. `CONTEXT.md` gains **Sample Photo**: *the bundled Photo of the
+owner's Board a new player can try the app on; never counted, kept or sent*; not *demo*, *example*.
+
+### Everything a first Visit can reach
+
+| Moment | What the stranger sees | The next step on screen | New here |
+| --- | --- | --- | --- |
+| First launch | *Score a Visit*, its body, the tips | *Take a Photo*, *Choose a Photo*, *Try a Sample Photo* (D5) | the tips, the Sample |
+| First *Take a Photo* | the rationale dialog | *Continue* / *Not now* | — |
+| Camera denied, or denied for good | *Camera not allowed* | *Open settings*; *Choose a Photo* stays | — |
+| No camera app | *No camera app* | *Choose a Photo* | — |
+| Photo cannot be opened | *The Photo could not be opened* | *Try taking or choosing another Photo* | — |
+| Reading | *Reading the Photo…* | — (about 1.2 s on the owner's phone, `phase-W.md` R2) | — |
+| No Board found | the whole Photo, the banner and its hint | *Take another Photo*, *Choose a Photo*, *Enter the Score yourself*, *How to take the Photo* | the steel-tip line, the button |
+| Board, no Darts | three filled Misses marked *Check*, *No Darts found* | the chips, *Add a Dart*, a tap on the Photo | the check line |
+| Board and Darts | the Score, the chips, *Check Dart n* where unsure | the chips, *Next Visit* | the check line |
+| A Dart opened | the keypad | *Done*, *Remove Dart*, *Back to the app's reading* | — |
+| Sample Photo | *Sample Photo* above its result | the same as *Board and Darts*; *Take a Photo* | the whole row |
+
+### The copy, in English
+
+| Id (proposed) | English |
+| --- | --- |
+| `visit_tips_title` | For a Photo the app reads well |
+| `visit_tip_whole_board` | The whole Board in the frame, as large as it fits. |
+| `visit_tip_light` | Plenty of even light on the Board, and no glare. |
+| `visit_tip_darts_in` | The Darts still in the Board, as they landed. |
+| `visit_tip_position` | *(D, from R1)* |
+| `visit_tip_steel_tip` | A regulation steel-tip Board. Soft-tip Boards are not read. *(R2's verdict 2 only)* |
+| `visit_how_to` | How to take the Photo |
+| `visit_how_to_check` | After the Photo, check each Dart against it. The app still gets some wrong, and not only the ones marked Check. Tap a Dart to change its Score, or hold its ring and drag it onto the Dart. |
+| `visit_how_to_more_phones` | A spare phone on a stand can take the Photo for you: Settings, More phones. |
+| `visit_check_each` | Check each Dart against the Photo: the app still gets some wrong. Tap a Dart to change it. |
+| `visit_no_board_steel_tip` | Only steel-tip Boards are read. |
+| `visit_try_sample` | Try a Sample Photo *(C)* |
+| `visit_sample_label` | Sample Photo *(C)* |
+
+Polish is written in B and C from this English, per the brief, after the design review settles the
+wording: translated once, not against a draft. `visit_how_to_check` names *Check*
+(`visit_chip_check`) and `visit_how_to_more_phones` names the section header and Settings; both
+pairs go into `TranslationTest`'s `quotedPairs` (brief §8), so the Polish names the words the
+screens really show (*Sprawdź*, the Polish of *More phones*).
+
+## 3. The translator brief (D11)
+
+B writes §1 and §2, which have been the template's placeholders since phase 0:
+
+- **§1, the app in a paragraph:** a darts player at the Board, between throws, one hand free; the app
+  reads a Photo, and the player is the judge of the Score.
+- **§2, the rules that outrank fluency**, the first three:
+  1. *The app never says a Score is right.* It reads and marks; the player checks. *The app still
+     gets some wrong* stays as plain as that: not *may occasionally*, not *rarely*.
+  2. *Check* is an instruction to the player and a mark on a Dart, never a claim that the app
+     checked anything.
+  3. *Steel-tip* and *soft-tip* are the board types' names (CONTEXT, *Words we deliberately avoid*):
+     never *tip* alone, which is the payment.
+- **§5, rows for the words this phase leans on:** Board *tarcza*, Dart *rzutka*, Visit *podejście*,
+  Photo *zdjęcie*, *Check* *Sprawdź*, as the shipped Polish already uses them, so the new lines do not
+  vary them.
+
+## 4. Settings and the key (D12)
+
+`AppPreferences.Keys.ONBOARDING_DONE`, its `Flow`, its setter and its line in `AppPreferencesTest`
+go. Nothing else in Settings changes: D6 adds no row, and *More phones* is phase H's.
+
+---
+
+## Tests
+
+`PLAN.md` rule 3 asks a test only of a pure function that bounds a safety value; this phase has
+none. Three are written anyway, because each guards something a stranger would meet silently:
+
+- **`FirstRunTest`** (JVM), on the pure rule that reads `visits_scored`: the tips in full at 0 to 2
+  and folded from 3; the check line at 0 to 4 and gone from 5, or always under R1's verdict 3; the
+  Sample's button at 0 only. Fails toward a hint that never goes, or never comes.
+- **`SamplePhotoTest`** (instrumented), the bundled Sample read through the release pipeline: a
+  Board found, and the Scores and the one unsure Dart that `sample.json` records. Fails toward a
+  model swap that silently turns the Sample into a wrong or empty result; that swap then re-chooses
+  the Sample. Not skipped without pushed files, since the file is in the APK.
+- **`HowToSheetFocusTest`** (instrumented, beside `ReadingFocusTest`): focus to the sheet's title on
+  opening, back to *How to take the Photo* on closing, from the empty state and from *No Board
+  found*.
+- **`TranslationTest`**'s `quotedPairs`: §2's two pairs.
+- **`edge-to-edge.py`**: `visit-first-run` already wipes and shows the empty state; B adds
+  `visit-how-to` (the sheet), and C `visit-sample` (a scored result), which is also the store set's
+  missing result shot.
+
+## Documents this phase amends
+
+- **`PLAN.md`**: phase 3's paragraph points here (the PR that adds this file). No row in *Asks*:
+  this phase asks for nothing.
+- **`DOD.md`**: phase 3's boxes (the PR that adds this file).
+- **`docs/translator-brief.md`**: §1, §2 and §5's rows (B).
+- **`CONTEXT.md`**: *Sample Photo*, under D5 (b) (C).
+- **`docs/store-listing.md`**: the release notes of the version that ships B, in both languages
+  (*New players get tips for the Photo and a reminder to check each dart*), and of C (*Try the app
+  on a sample photo*); *HOW IT WORKS* gains the Sample under C. Screenshots: C's scene gives the
+  scored Visit the interim set lacks.
+- **`scripts/edge-to-edge.py`** and `screenshots.py`: the scenes above.
+- **Not amended:** the privacy policy and the Data safety answers (nothing leaves the phone, nothing
+  new is stored; a deleted key stores less), `aab-permissions.py` (no permission), any ADR.
+
+## Known gaps, deliberately
+
+- **The tips are read on one Board, one phone, one room** (R1). A stranger's Board, phone and light
+  differ; the generic lines hold everywhere, the position line is the owner's Board's answer.
+- **Decorated Boards read worst** (the listing's *WHAT IT CANNOT DO*), and the tips cannot
+  fix that: no way of standing removes a printed number ring. The listing says so; the app's check
+  line is the in-app answer.
+- **Testers already past 3 or 5 Visits see the folded tips and no check line.** They have met the
+  corrections already; the button keeps the tips reachable.
+- **A soft-tip Board that the model takes for a steel-tip one** is scored wrong with nothing on
+  screen to say so, unless R2's verdict 2 puts the line in the tips before the first Photo. Detecting
+  one is out.
+- **The hand-over (R6) may never be taken.** The phase closes on R3 and R4 without it; what it would
+  have found arrives, if at all, through Help and feedback's mail.
+
+## Readings
+
+`PLAN.md` rule 3: filled in as the phase runs, from the device, with the command that read it.
+
+R1 needs the owner's phone charging, battery saver off, and `adb shell svc power stayon usb` while
+pulling; the room's light noted. R3 and R4 start from `adb shell pm clear <applicationId>` (a fresh
+install's state), and R3's font scale is set with `adb shell settings put system font_scale 2.0` and
+put back to 1.0 after; API 26 caps the Settings slider at 1.3 but takes 2.0 from adb. TalkBack is
+`adb shell settings put secure enabled_accessibility_services
+com.google.android.marvin.talkback/.TalkBackService` on an image that ships it, and off again after.
+
+| # | Reading | Command | Result |
+| --- | --- | --- | --- |
+| R1 | **The gate**: 15 Visits from positions (a) to (d), exactly right and Darts right per position (§1) | the debug build of the released commit; `uv run --directory ml darts-ml pull-marked --serial <serial>`; the scratchpad script over the pulled JSON | *(date)* |
+| R2 | Soft-tip: at least 10 Photos of soft-tip Boards, read by the release-shaped build. Verdict 1: *No Board found* on all → the banner line only. Verdict 2: a Board found on any → the steel-tip line in the tips too (D7) | the owner's Photos if a soft-tip Board is at hand, else public Photos read locally, never committed or trained on; `./gradlew assembleDebug -PreleaseShapedDebug`, pushed with `adb push` and picked in the Picker | *(date)* |
+| R3 | The cold start: every row of §2's table reached and its next step visible, in English and Polish, at font scale 1.0 and 2.0; the tips above the fold at 1.0, *Take a Photo* reachable by scrolling at 2.0, nothing clipped | `pixel-api36` and `urgent-api26`; `scripts/edge-to-edge.py --scene visit-first-run,visit-how-to,visit-sample` and `scripts/screenshots.py --scene …` in each language and scale; the denial rows by `adb shell pm revoke` and by tapping *Not now* | *(date)* |
+| R4 | TalkBack through a first Visit: the tips read line by line after the heading; the rationale, the denial banner and *Open settings*; *Reading the Photo…*; the result's summary, then the check line, then the chips; the keypad in and out; the sheet in and out; *No Board found* and its four buttons | `pixel-api36`, TalkBack on, the `emulator-test` skill's walkthrough, the spoken order written down | *(date)* |
+| R5 | An update, not a fresh install: a phone on the released version with `visits_scored` at 0, at 4 and at 12 shows the full tips and the check line, the folded tips and the check line, and neither, as `FirstRunTest` says | the released version from the closed track, Visits scored to each count (the Sample does not count), then the new build installed over it; the screen is the reading | *(date)* |
+| R6 | **The hand-over**, only when someone who has not used the app is at the Board anyway, never arranged: the phone handed over on a fresh install with *score your throw with this*, and no help. Written down: reached a result unaided, the total right after their own checks, where they paused, what they asked. Never a gate (D9) | the owner's phone, a fresh install (`adb shell pm clear`) | *(date, if taken)* |

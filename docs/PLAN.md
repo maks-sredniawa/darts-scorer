@@ -99,8 +99,16 @@ was extracted from and the first app built from it settled on exactly this split
   only the sharing's own part. Planned **before the door**, so testers and Play's Data safety answers
   would see it from the first build; the door moved (owner, 2026-12-09), so its sharing now reaches
   testers mid-test, with its Data safety and privacy-policy change
-- [ ] **Phase 3** — *(safe to hand to a stranger)*. The first-run path. **The door moved (owner,
-  2026-12-09):** 0.5.0 went live on the closed track on 2026-12-09, ahead of this phase,
+- [ ] **Phase 3** — Safe to hand to a stranger: the first-run path ([`phase-3.md`](phase-3.md)),
+  inline on the Visit screen rather than an onboarding screen. The Photo's tips on the empty state,
+  folded after 3 Visits into *How to take the Photo*; a line under the first 5 results saying to
+  check each Dart and how to change one; the tips and the steel-tip limit on *No Board found*; a
+  Sample Photo to try with no Board; the Mounted camera and the hub named once, in the tips' sheet,
+  for a one-phone player. Its gate reads which handheld position the tips recommend, on a new
+  Capture session; its bar is a cold-start walkthrough on emulators, in both languages, at both font
+  scales and with TalkBack, and a hand-over to someone new is written down when it happens, never
+  arranged. Asks for nothing. Planned to ship before the production-access application. **The door
+  moved (owner, 2026-12-09):** 0.5.0 went live on the closed track on 2026-12-09, ahead of this phase,
   so the fourteen days run while the rest is built. 0.5.0 already carries phase 1's pipeline, phase
   G's Mounted camera and phase W's whole-dart model; phases 1 and G are still open on their
   readings, and phases H, 2, T, S, 3 and N are still to build. What that costs: the testers' first
