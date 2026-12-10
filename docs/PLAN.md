@@ -102,21 +102,23 @@ was extracted from and the first app built from it settled on exactly this split
   cable, with four platform facts read before the release: what the Second screen shows while the
   system camera is in front, Miracast against the local link, the TV's overscan, and a sleeping phone.
   With a Hub, whichever phone has the Second screen drives it
-- [ ] **Phase S** — Sharing a photo, by choice ([`phase-S.md`](phase-S.md), planned 2026-12-10;
-  its decisions D1 to D18 answered on 2026-12-10, each as recommended, and it says first where this paragraph is loose: phase G
-  came first, so its ADR, ADR-0011, adds only the sharing's own part): a player can send a photo
-  with its corrected score to help train the model. Off by default and asked per photo; it ships in 1.0.0. Scoring is the
-  same whether or not a player shares, and the new privacy policy is live before any build carries
-  the feature, internal testing included. Its ADR comes first and settles that `INTERNET` returns
-  for the whole app, including what the billing library's usage logging could then send for every
-  player, opted in or not, plus a place to receive photos, consent and deletion. It amends ADR-0007,
-  ADR-0008 (its "photos never leave the phone" context and its training-data list),
-  `scripts/aab-permissions.py`'s `INTERNET` rule, the privacy policy and `docs/play-app-content.md`'s
-  Data safety answers, and adds CONTEXT.md terms for a shared photo and the consent. If phase G is
-  built first, its ADR has already brought `INTERNET` back with those amendments, and phase S adds
-  only the sharing's own part. Planned **before the door**, so testers and Play's Data safety answers
-  would see it from the first build; the door moved (owner, 2026-12-09), so its sharing now reaches
-  testers mid-test, with its Data safety and privacy-policy change
+- [ ] **Phase S** — Sending a Photo to help train the model, by choice ([`phase-S.md`](phase-S.md),
+  planned 2026-12-10; its decisions D1 to D18 answered on 2026-12-10, each as recommended;
+  [ADR-0011](adr/0011-a-player-chooses-each-photo-sent-to-train-the-model-and-can-delete-it.md)): a
+  player who turns on *Help train the model* in Settings can send a Photo taken in the app, with its
+  corrected Darts and Score, to a store the developer runs at `share.maksforge.com`, see what they
+  sent, and have any of it deleted from their phone. Off by default and asked per Photo; it ships in
+  1.0.0. Scoring is the same whether or not a player sends, and the new privacy policy is live before
+  any build carries the feature, internal testing included. `INTERNET` already came back with phase
+  G, for the links between the player's own phones, with the billing library's logging backend
+  excluded (ADR-0009 decision 12); ADR-0011 adds only the sending's own part, the first destination
+  that is not a paired phone on the local network, and leaves ADR-0007 as it is. It amends ADR-0008
+  (its "photos never leave the player's own phones", its training-data list and its fence), ADR-0009
+  and ADR-0010's Data safety answer, `scripts/aab-permissions.py`'s `INTERNET` reason, the privacy
+  policy and `docs/play-app-content.md`'s Data safety answers, which move to *collected*, and adds
+  CONTEXT.md's **Sent Photo** and **consent**. Planned **before the door**, so testers and Play's
+  Data safety answers would see it from the first build; the door moved (owner, 2026-12-09), so
+  sending now reaches testers mid-test, with its Data safety and privacy-policy change
 - [ ] **Phase 3** — Safe to hand to a stranger: the first-run path ([`phase-3.md`](phase-3.md)).
   Its decisions were answered on 2026-12-10, each as recommended: inline hints on the Visit screen
   rather than an onboarding screen: the Photo advice on the empty state, folded after 3 Visits into *How to take the Photo*; a

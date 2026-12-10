@@ -222,7 +222,8 @@ are live, so the policy is live before any release build carries sending.
       safety, the Worker's code, abuse limits, discovery, the words, the paperwork's timing, and
       the three open points of Fable's design review (the *Delete* on a result just sent, naming
       Cloudflare and the IP address on the consent screen, a Visit with no Score).
-- [ ] **A**: ADR-0011 and `CONTEXT.md`'s terms, from the answers; `PLAN.md`'s paragraph amended.
+- [x] **A**: ADR-0011 and `CONTEXT.md`'s terms, from the answers; `PLAN.md`'s paragraph amended.
+      `CONTEXT.md` gains **Sent Photo** and **consent**, and the translator brief their Polish.
 - [ ] **The gate (B)**, debug build only: the staging endpoint and bucket, the debug send,
       `darts-ml pull-shared` with the fence's rules; R1, R3, R4, R5 read and the verdict written
       in `phase-S.md` §1.
