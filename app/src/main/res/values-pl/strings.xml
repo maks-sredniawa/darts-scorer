@@ -198,6 +198,7 @@
     <string name="hub_camera_not_found">Nie znaleziono</string>
     <string name="hub_unpair_camera">%1$s: %2$s</string>
     <string name="hub_last_visit">Ostatnie podejście: %1$d, %2$s</string>
+    <string name="hub_last_visit_no_board">Ostatnie podejście: nie znaleziono tarczy, %1$s</string>
     <string name="hub_stop">Zakończ tryb bazy</string>
     <string name="hub_show">Pokaż bazę</string>
     <string name="remote_pair_title">Sparuj z bazą</string>
