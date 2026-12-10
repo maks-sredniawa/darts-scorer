@@ -275,8 +275,6 @@ private class DebugHubWork(
 
     @Volatile var camera: String? = null
 
-    @Volatile private var reading = false
-
     @Volatile private var readMillis = 0
 
     override suspend fun take(): HubReading {
@@ -292,7 +290,6 @@ private class DebugHubWork(
         display: Boolean,
     ): HubReading {
         val file = File(File(context.cacheDir, "hub").apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
-        reading = true
         try {
             withContext(Dispatchers.IO) { file.writeBytes(jpeg) }
             val started = System.nanoTime()
@@ -305,7 +302,6 @@ private class DebugHubWork(
         } catch (e: IOException) {
             throw CaptureFailed(CaptureFailure.CAMERA_ERROR)
         } finally {
-            reading = false
             withContext(NonCancellable + Dispatchers.IO) { file.delete() }
         }
     }
@@ -314,7 +310,7 @@ private class DebugHubWork(
         Frame.Status(
             camerasPaired,
             if (playerLink.state.value == PlayerLinkState.CONNECTED) 1 else 0,
-            reading,
+            reading = false,
             thermal(),
             readMillis,
         )

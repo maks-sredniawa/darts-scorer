@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /** One Photo read on the Hub, and how long the reading took. */
 class HubReading(
@@ -33,6 +34,7 @@ interface HubWork {
     /** A handheld Photo's JPEG, read. */
     suspend fun read(jpeg: ByteArray): HubReading
 
+    /** The Hub's state but [Frame.Status.reading], which [HubServer] sets around each reading it asks for. */
     fun status(): Frame.Status
 }
 
@@ -78,6 +80,8 @@ class HubServer(
     /** The revision held of each Visit; the database's in checkpoint C. */
     private val revisions = ConcurrentHashMap<String, Int>()
 
+    private val readings = AtomicInteger()
+
     fun expectRemote(token: String) {
         this.token = token
     }
@@ -92,9 +96,11 @@ class HubServer(
     }
 
     fun statusChanged() {
-        val status = work.status()
+        val status = status()
         sessions.forEach { session -> runCatching { session.send(status) } }
     }
+
+    private fun status(): Frame.Status = work.status().copy(reading = readings.get() > 0)
 
     suspend fun serve(): Unit =
         coroutineScope {
@@ -159,12 +165,12 @@ class HubServer(
         sessions += session
         mutableConnected.value = true
         try {
-            session.send(work.status())
+            session.send(status())
             while (true) {
                 when (val frame = session.read()) {
                     Frame.Ping -> {
                         session.send(Frame.Pong)
-                        session.send(work.status())
+                        session.send(status())
                     }
                     is Frame.Take -> launch { reply(session, frame.requestId, "TAKE") { work.take() } }
                     is Frame.Read ->
@@ -190,8 +196,14 @@ class HubServer(
     ) {
         val reply =
             try {
+                readings.incrementAndGet()
                 statusChanged()
-                val read = reading()
+                val read =
+                    try {
+                        reading()
+                    } finally {
+                        readings.decrementAndGet()
+                    }
                 val visitId = UUID.randomUUID().toString()
                 revisions[visitId] = 0
                 Frame.Visit(requestId, visitId, appVersion, read.readMillis, 0, listOf(read.photo))
