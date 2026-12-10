@@ -12,7 +12,12 @@ class HubChipTest {
     fun `a connected hub names its cameras, or says it has none`() {
         assertEquals(HubChip.Cameras(1, 2), hubChip(PlayerLinkState.CONNECTED, HubView(2, 1)))
         assertEquals(HubChip.NoCamera, hubChip(PlayerLinkState.CONNECTED, HubView(0, 0)))
-        assertEquals(HubChip.NoCamera, hubChip(PlayerLinkState.CONNECTED, HubView()))
+    }
+
+    @Test
+    fun `a connected hub reads as still looking until its first STATUS`() {
+        assertEquals(HubChip.Looking, hubChip(PlayerLinkState.CONNECTED, HubView()))
+        assertTrue(takesWithCamera(PlayerLinkState.CONNECTED, HubView()))
     }
 
     @Test

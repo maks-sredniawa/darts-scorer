@@ -38,8 +38,11 @@ fun hubChip(
     when (link) {
         PlayerLinkState.LOOKING -> HubChip.Looking
         PlayerLinkState.CONNECTED ->
-            hub.camerasPaired?.takeIf { it > 0 }?.let { HubChip.Cameras(hub.camerasConnected, it) }
-                ?: HubChip.NoCamera
+            when (val paired = hub.camerasPaired) {
+                null -> HubChip.Looking
+                0 -> HubChip.NoCamera
+                else -> HubChip.Cameras(hub.camerasConnected, paired)
+            }
         PlayerLinkState.NOT_FOUND -> HubChip.NotFound
         PlayerLinkState.PAIR_AGAIN -> HubChip.PairAgain
         PlayerLinkState.OUTDATED -> if (hub.updateThis) HubChip.UpdateRemote else HubChip.UpdateHub
@@ -57,6 +60,6 @@ fun takesWithCamera(
     when {
         hub == null -> true
         link == PlayerLinkState.LOOKING -> true
-        link == PlayerLinkState.CONNECTED -> (hub.camerasPaired ?: 0) > 0
+        link == PlayerLinkState.CONNECTED -> hub.camerasPaired.let { it == null || it > 0 }
         else -> false
     }
