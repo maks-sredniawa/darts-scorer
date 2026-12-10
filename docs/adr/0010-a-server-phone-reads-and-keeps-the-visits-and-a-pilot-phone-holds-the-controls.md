@@ -118,7 +118,7 @@ The shape of ADR-0009's camera link, with the Hub in the camera's place:
 | Frame | From | Carries |
 | --- | --- | --- |
 | `TAKE` | Remote | a request id: take this Visit's Photos with every connected camera |
-| `READ` | Remote | a request id and a handheld Photo's JPEG, encoded by `MediaFiles` at quality 90 as a camera's is |
+| `READ` | Remote | a request id and a handheld Photo's JPEG: the copy `MediaFiles` already stored on the Remote for the Visit on screen, sent as it is, so the Hub reads exactly the pixels the Remote shows and no second encode is spent |
 | `STATUS` | Hub, on change and with every `PONG` | cameras paired and connected, reading or idle, the thermal state (decision 11) |
 | `VISIT` | Hub | a Visit id; per Photo, the camera it came from (or *handheld*), the display JPEG, whether a Board was found, and the app's reading of each Dart in Photo pixels and Board mm with its confidence; which Photo scores (decision 8) |
 | `VISIT_EDIT` | Remote | that Visit id, a revision, and the corrected Visit whole |
