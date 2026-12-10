@@ -171,23 +171,27 @@ asked for E, B, C and D to be built at once (`phase-H.md` §1).
 
 ## Phase 3 — safe to hand to a stranger
 
-[`phase-3.md`](phase-3.md). Inline first-run hints, no onboarding screen (D1). B, and C if D5 is
-taken, ship before the production-access application (D10).
+[`phase-3.md`](phase-3.md). Nothing in it is decided yet: it recommends inline first-run hints
+rather than an onboarding screen (D1), and B, plus C if D5 is taken, in a release before the
+production-access application (D10).
 
-- [ ] **Answer D1 to D12** at the top of `phase-3.md`, then the design review of its visual rows
-      (D2 to D6) before B is built.
+- [ ] **Answer D1 to D14** at the top of `phase-3.md`. Fable's design review of the visual rows (D2
+      to D6, 2026-12-10) is in and folded into their recommendations; D13 and D14 are its two open
+      points.
 - [ ] **The gate (A):** 15 Visits photographed by hand from the four positions, R1's verdict written
       in before D's copy.
-- [ ] **B:** the tips and their fold, *How to take the Photo* and its sheet, the check line, *No
-      Board found*'s steel-tip line, the translator brief's §1, §2 and §5 rows, `onboarding_done`
-      deleted, the `visit-how-to` scene, in English and Polish. The sheet's *More phones* line once
+- [ ] **B:** the Photo advice and its fold, *How to take the Photo* and its sheet, the check line on
+      exactly the first five results, *No Board found*'s steel-tip line and button, the translator
+      brief's §1, §2 and §5 rows, `onboarding_done` deleted, the `visit-how-to` scene, the
+      short-window layout if D14 (a), in English and Polish. The sheet's *More phones* line once
       phase H's B has renamed the section.
 - [ ] **C:** the Sample Photo, its `CONTEXT.md` term, `SamplePhotoTest` and the `visit-sample` scene
       (D5 (b) only); the store's scored-Visit screenshot from it.
 - [ ] **D:** R1's verdict in the copy: the position line, or none, and the check line made
       permanent under verdict 3.
-- [ ] **Readings R2 to R5**: soft-tip, the cold start in both languages at 1.0 and 2.0, TalkBack
-      through a first Visit, an update at 0, 4 and 12 Visits. R6, the hand-over, only if it happens.
+- [ ] **Readings R2 to R5**: soft-tip, the cold start at 1.0 and 2.0 (English on both images,
+      Polish on `pixel-api36`), TalkBack through a first Visit with the chips named first, an update
+      at 0, 4 and 12 Visits. R6, the hand-over, only if it happens.
 
 ## Before the first upload
 
