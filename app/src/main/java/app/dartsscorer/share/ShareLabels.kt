@@ -16,13 +16,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.time.LocalDate
 
-/** The terms a Photo is sent under: the consent version accepted, and the 18+ tick. */
 data class ShareConsent(
     val version: Int,
     val adult: Boolean,
 )
 
-/** The build that read the Photo: its version and the SHA-256 of each model file it ships. */
 data class ShareApp(
     val versionName: String,
     val versionCode: Int,
@@ -30,7 +28,6 @@ data class ShareApp(
     val wholeDartModel: String,
 )
 
-/** Why the Visit on screen cannot be sent. */
 enum class Unsendable {
     /** Picked from the gallery, or the Sample (`phase-S.md` D3). */
     NotTaken,
@@ -134,10 +131,6 @@ object ShareLabels {
         }
     }
 
-    /**
-     * `keypad` marks a read Dart whose Score the player set, drawn at its bed's centre; `tapped` a new
-     * Dart placed where the Photo was tapped; `miss` a Miss standing in for a Dart the model did not find.
-     */
     internal fun how(dart: ShownDart): String =
         when {
             dart.filled -> "miss"
