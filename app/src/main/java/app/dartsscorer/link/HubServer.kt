@@ -58,6 +58,28 @@ fun editWins(
 ): Boolean = incoming > (stored ?: 0)
 
 /**
+ * A Visit whose `VISIT` reached the Remote keeps its Photos; one that never did is deleted, since the
+ * Remote reads that Photo itself and pushes it, and keeping both would count the throw twice.
+ */
+internal suspend fun HubHistory.settle(
+    visit: Frame.Visit,
+    jpegs: List<ByteArray?>,
+    delivered: Boolean,
+) = if (delivered) keepPhotos(visit, jpegs) else delete(visit.visitId)
+
+/**
+ * The answer to a `VISIT_PUSH`: the revision held, or, when the Hub could not store it, an `ERROR`
+ * that names no request, so the Visit stays waiting on the Remote and the link stays up.
+ */
+internal fun pushAnswer(
+    push: Frame.VisitPush,
+    held: Int?,
+): Frame = held?.let { Frame.Ack(push.visitId, it) } ?: Frame.Error(NO_REQUEST, CaptureError.FAILED)
+
+/** No request carries this id: [RemoteLink] numbers its requests from 1. */
+internal const val NO_REQUEST = 0
+
+/**
  * The Hub's end of the Remote link (ADR-0010, decisions 3 and 5): listens as a Mounted camera does,
  * on `_dartshub._tcp`, answers only its pinned Remote, and pairs a new one that proves it holds the
  * token of the code this Hub shows.
@@ -190,36 +212,35 @@ class HubServer(
                             Log.i(LINK_TAG, "READ ${frame.requestId}: a Photo of ${frame.jpeg.size} bytes")
                             reply(session, frame.requestId, "READ", frame.jpeg) { work.read(frame.jpeg) }
                         }
-                    is Frame.VisitEdit -> kept("VISIT_EDIT ${frame.visitId}") { session.send(store(frame)) }
-                    is Frame.VisitPush ->
-                        kept("VISIT_PUSH ${frame.visitId}") {
-                            val held = history.push(frame)
-                            Log.i(LINK_TAG, "VISIT_PUSH ${frame.visitId} revision ${frame.revision}: holding $held")
-                            session.send(Frame.Ack(frame.visitId, held))
-                        }
+                    is Frame.VisitEdit -> {
+                        val ack = stored("VISIT_EDIT ${frame.visitId}") { store(frame) }
+                        if (ack != null) session.send(ack)
+                    }
+                    is Frame.VisitPush -> {
+                        val held = stored("VISIT_PUSH ${frame.visitId}") { history.push(frame) }
+                        Log.i(LINK_TAG, "VISIT_PUSH ${frame.visitId} revision ${frame.revision}: holding $held")
+                        session.send(pushAnswer(frame, held))
+                    }
                     is Frame.VisitDelete ->
-                        kept("VISIT_DELETE ${frame.visitId}") {
-                            history.delete(frame.visitId)
+                        stored("VISIT_DELETE ${frame.visitId}") { history.delete(frame.visitId) }?.let {
                             session.send(Frame.Ack(frame.visitId, DELETED_REVISION))
                         }
                     is Frame.History ->
                         launch {
-                            kept("HISTORY ${frame.requestId}") {
-                                val limit = frame.limit.coerceIn(0, MAX_HISTORY_VISITS)
-                                val page = historyPage(frame.requestId, history.page(frame.before, limit))
-                                withContext(Dispatchers.IO) { session.send(page) }
+                            val limit = frame.limit.coerceIn(0, MAX_HISTORY_VISITS)
+                            stored("HISTORY ${frame.requestId}") { history.page(frame.before, limit) }?.let { visits ->
+                                withContext(Dispatchers.IO) { session.send(historyPage(frame.requestId, visits)) }
                             }
                         }
                     is Frame.PhotoGet ->
                         launch {
-                            kept("PHOTO_GET ${frame.photoId}") {
-                                val jpeg = history.photo(frame.photoId, frame.thumbnail)
-                                // The Remote decodes the JPEG's own size, so the frame's fields stay 0.
-                                val answer =
-                                    jpeg?.let { Frame.Photo(frame.requestId, 0, 0, 0, it) }
-                                        ?: Frame.Error(frame.requestId, CaptureError.FAILED)
-                                withContext(Dispatchers.IO) { session.send(answer) }
-                            }
+                            val jpeg =
+                                stored("PHOTO_GET ${frame.photoId}") { history.photo(frame.photoId, frame.thumbnail) }
+                            // The Remote decodes the JPEG's own size, so the frame's fields stay 0.
+                            val answer =
+                                jpeg?.let { Frame.Photo(frame.requestId, 0, 0, 0, it) }
+                                    ?: Frame.Error(frame.requestId, CaptureError.FAILED)
+                            withContext(Dispatchers.IO) { session.send(answer) }
                         }
                     else -> throw FrameException("Unexpected ${frame::class.simpleName} from the remote")
                 }
@@ -231,23 +252,22 @@ class HubServer(
     }
 
     /**
-     * A failed write to the history is logged and leaves the link up: the Remote sends an edit or a
-     * push again on its next connection, since only an `ACK` settles one.
+     * A failed read or write of the history, a full disk's `IOException` included, is logged and leaves
+     * the link up: the Remote sends an edit or a push again on its next connection, since only an `ACK`
+     * settles one. Null when it failed.
      */
-    private suspend fun kept(
+    private suspend fun <T> stored(
         what: String,
-        work: suspend () -> Unit,
-    ) {
+        work: suspend () -> T,
+    ): T? =
         try {
             work()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
-            throw e
         } catch (e: Exception) {
             Log.w(LINK_TAG, "$what not kept", e)
+            null
         }
-    }
 
     private suspend fun reply(
         session: LinkSession,
@@ -289,15 +309,21 @@ class HubServer(
                 Log.w(LINK_TAG, "$what $requestId failed", e)
                 Frame.Error(requestId, CaptureError.FAILED)
             }
-        if (reply is Frame.Visit) kept("VISIT ${reply.visitId}") { history.read(reply) }
-        try {
-            withContext(Dispatchers.IO) { session.send(reply) }
-            Log.i(LINK_TAG, "Answered $what $requestId: ${reply.describe()}")
-        } catch (e: IOException) {
-            Log.i(LINK_TAG, "$what $requestId's answer was dropped: $e")
-        }
+        if (reply is Frame.Visit) stored("VISIT ${reply.visitId}") { history.read(reply) }
+        val delivered =
+            try {
+                withContext(Dispatchers.IO) { session.send(reply) }
+                Log.i(LINK_TAG, "Answered $what $requestId: ${reply.describe()}")
+                true
+            } catch (e: IOException) {
+                Log.i(LINK_TAG, "$what $requestId's answer was dropped: $e")
+                false
+            }
         statusChanged()
-        if (reply is Frame.Visit) kept("The Photos of ${reply.visitId}") { history.keepPhotos(reply, listOf(jpeg)) }
+        if (reply is Frame.Visit) {
+            val photos = listOf(jpeg)
+            stored("The Photos of ${reply.visitId}") { history.settle(reply, photos, delivered) }
+        }
     }
 
     private suspend fun store(edit: Frame.VisitEdit): Frame.Ack {

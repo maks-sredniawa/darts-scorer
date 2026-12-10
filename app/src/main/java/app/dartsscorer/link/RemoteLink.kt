@@ -38,6 +38,17 @@ internal fun hubAnswerOf(reply: Frame?): Answer {
     }
 }
 
+/**
+ * A `VISIT` completes the request waiting for it. One whose request was abandoned is answered with a
+ * `VISIT_DELETE`: the player was told it failed, and a handheld Photo is read on this phone instead, so
+ * the Hub keeping it too would count the throw twice.
+ */
+internal fun MutableMap<Int, CompletableDeferred<Frame>>.claim(visit: Frame.Visit): Frame.VisitDelete? {
+    val request = remove(visit.requestId) ?: return Frame.VisitDelete(visit.visitId)
+    request.complete(visit)
+    return null
+}
+
 /** What one pairing attempt at a Hub came to. */
 enum class RemotePairing {
     PAIRED,
@@ -272,7 +283,7 @@ class RemoteLink(
                 when (val frame = session.read()) {
                     Frame.Pong -> lastPong = clock()
                     is Frame.Status -> mutableStatus.value = frame
-                    is Frame.Visit -> pending.remove(frame.requestId)?.complete(frame)
+                    is Frame.Visit -> pending.claim(frame)?.let { session.send(it) }
                     is Frame.Error -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.HistoryPage -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.Photo -> pending.remove(frame.requestId)?.complete(frame)
@@ -394,7 +405,9 @@ class RemoteLink(
             } catch (e: IOException) {
                 throw CaptureFailed(CaptureFailure.LINK_LOST)
             }
-            return withTimeoutOrNull(timeout) { reply.await() } ?: throw CaptureFailed(CaptureFailure.TIMED_OUT)
+            // Whoever removes the request owns its answer, so a Visit landing as the wait ends is not also deleted.
+            return withTimeoutOrNull(timeout) { reply.await() }
+                ?: if (pending.remove(id) != null) throw CaptureFailed(CaptureFailure.TIMED_OUT) else reply.await()
         } finally {
             pending.remove(id)
         }
