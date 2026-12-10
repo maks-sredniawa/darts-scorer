@@ -8,6 +8,5 @@ import java.net.InetSocketAddress
 object LinkDebug {
     const val ACCEPTS_LOOPBACK = false
     val target: StateFlow<InetSocketAddress?> = MutableStateFlow(null)
-    val hubTarget: StateFlow<InetSocketAddress?> = MutableStateFlow(null)
     val skipMulticastLock: StateFlow<Boolean> = MutableStateFlow(false)
 }

@@ -13,14 +13,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLSocket
 
 /**
- * The listening end of a link, the Mounted camera's and the Hub's alike (ADR-0009, decision 3;
- * ADR-0010, decision 3): a port the system picks, advertised by NSD, local peers only, a fresh TLS
- * context per connection taking any client certificate, and the handshake and the peer's `HELLO`
- * under one deadline. What follows the `HELLO` is the caller's [OnHello], run on the connection's own
- * scope; its last argument marks the peer as known, so it stops counting against [MAX_UNAUTHENTICATED].
+ * What follows the peer's `HELLO`, run on the connection's own scope; `vouch` marks the peer as known,
+ * so it stops counting against [MAX_UNAUTHENTICATED].
  */
 internal typealias OnHello = suspend CoroutineScope.(session: LinkSession, hello: Frame, vouch: () -> Unit) -> Unit
 
+/**
+ * The listening end of a link, the Mounted camera's and the Hub's alike (ADR-0009, decision 3;
+ * ADR-0010, decision 3): a port the system picks, advertised by NSD, local peers only, a fresh TLS
+ * context per connection taking any client certificate, and the handshake and the peer's `HELLO`
+ * under one deadline, then the caller's [OnHello].
+ */
 internal class LinkListener(
     private val advertiser: LinkAdvertiser,
     private val acceptsLoopback: Boolean,
