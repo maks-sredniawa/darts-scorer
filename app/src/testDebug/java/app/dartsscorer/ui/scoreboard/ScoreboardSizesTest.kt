@@ -50,6 +50,18 @@ class ScoreboardSizesTest {
         }
 
     @Test
+    fun `more than three Darts shrink their rows into three rows' height, never under the smallest text`() =
+        each { at, sizes ->
+            assertEquals(at, sizes.row, sizes.rowFor(3), EPSILON)
+            for (darts in 4..6) {
+                val row = sizes.rowFor(darts)
+                assertTrue("$darts rows fit at $at", darts * row <= ScoreboardSizes.ROWS * sizes.row + EPSILON)
+                assertTrue("$darts rows readable at $at", row >= sizes.smallest - EPSILON)
+            }
+            assertEquals(at, sizes.smallest, sizes.rowFor(9), EPSILON)
+        }
+
+    @Test
     fun `the Board is square and fills the safe height on a 16 by 9 screen`() {
         val sizes = ScoreboardSizes.of(1920f, 1080f)
         assertEquals(sizes.board.width, sizes.board.height, EPSILON)

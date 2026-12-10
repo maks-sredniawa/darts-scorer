@@ -20,16 +20,20 @@ import kotlin.math.max
 sealed interface ScoreboardState {
     data object Ready : ScoreboardState
 
+    /** [behind] is the Visit a failed capture returns to: a Result, NoBoard or Ready. */
     data class Taking(
         val cameras: Int,
+        val behind: ScoreboardState,
     ) : ScoreboardState
 
     data object Reading : ScoreboardState
 
+    /** [readAt] is wall-clock millis from when the Visit first reached the feed; a correction keeps it. */
     data class Result(
         val score: Int,
         val darts: List<ScoreboardDart>,
         val enteredByHand: Boolean,
+        val readAt: Long,
         val noDartsFound: Boolean = false,
     ) : ScoreboardState
 
@@ -50,29 +54,44 @@ data class ScoreboardDart(
     val badgeOnly: Boolean,
 )
 
-/** The Visit's state seen by the Scoreboard, keeping [last] through everything that is not a new Visit. */
+/** The Visit's state seen by the Scoreboard at [now], keeping [last] through everything that is not a new Visit. */
 fun scoreboardOf(
     phase: VisitPhase,
     camera: MountedCameraUi?,
     last: ScoreboardState,
-): ScoreboardState =
-    when {
+    now: Long,
+): ScoreboardState {
+    val shown = last.visit
+    val readAt = (shown as? ScoreboardState.Result)?.readAt ?: now
+    return when {
         phase == VisitPhase.Reading -> ScoreboardState.Reading
-        camera?.capturing == true -> ScoreboardState.Taking(camera.hub?.camerasConnected?.coerceAtLeast(1) ?: 1)
+        camera?.capturing == true ->
+            ScoreboardState.Taking(camera.hub?.camerasConnected?.coerceAtLeast(1) ?: 1, shown)
         phase is VisitPhase.NoBoard -> ScoreboardState.NoBoard
-        phase is VisitPhase.Scored -> resultOf(phase.darts, phase.toBoard)
-        phase is VisitPhase.Entered -> resultOf(phase.darts, null)
-        else -> last.takeIf { it is ScoreboardState.Result || it is ScoreboardState.NoBoard } ?: ScoreboardState.Ready
+        phase is VisitPhase.Scored -> resultOf(phase.darts, phase.toBoard, readAt)
+        phase is VisitPhase.Entered -> resultOf(phase.darts, null, readAt)
+        else -> shown
     }
+}
+
+private val ScoreboardState.visit: ScoreboardState
+    get() =
+        when (this) {
+            is ScoreboardState.Taking -> behind
+            is ScoreboardState.Result, ScoreboardState.NoBoard -> this
+            ScoreboardState.Ready, ScoreboardState.Reading -> ScoreboardState.Ready
+        }
 
 private fun resultOf(
     darts: List<ShownDart>,
     toBoard: Homography?,
+    readAt: Long,
 ): ScoreboardState.Result =
     ScoreboardState.Result(
         score = darts.total,
         darts = darts.map { it.onScoreboard(toBoard) },
         enteredByHand = toBoard == null,
+        readAt = readAt,
         noDartsFound = darts.isNotEmpty() && darts.all { it.filled },
     )
 
@@ -92,7 +111,6 @@ private fun ShownDart.onScoreboard(toBoard: Homography?): ScoreboardDart {
 /** Half the drawn square's side: the Board, its number ring and room for a Miss beyond it. */
 const val DRAWN_HALF_MM = 225.0
 
-/** The centre line of the segment numbers. */
 const val NUMBER_RADIUS_MM = 196.0
 
 /** The number ring's outer edge: a Miss inside it is drawn where it landed. */
@@ -149,7 +167,6 @@ fun bedShape(
     }
 }
 
-/** The part of [number]'s segment between two radii. */
 fun segmentBed(
     number: Int,
     innerMm: Double,
