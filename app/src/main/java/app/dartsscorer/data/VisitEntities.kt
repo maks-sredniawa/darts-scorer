@@ -48,7 +48,7 @@ data class VisitEntity(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("visit_id")],
+    indices = [Index(value = ["visit_id", "position"], unique = true)],
 )
 data class PhotoEntity(
     @PrimaryKey val id: String,

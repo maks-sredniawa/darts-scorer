@@ -1,15 +1,18 @@
 package app.dartsscorer.data
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +83,14 @@ class VisitDaoTest {
             assertTrue(dao.insertWhole(visit("v"), listOf(photo("p", "v"))))
             assertFalse(dao.insertWhole(visit("v").copy(score = 5), listOf(photo("q", "v"))))
             assertEquals(81, dao.visit("v")!!.score)
+            assertEquals(listOf("p"), dao.photosOf(listOf("v")).map { it.id })
+        }
+
+    @Test
+    fun aVisitHoldsOnePhotoAtEachPosition() =
+        runTest {
+            dao.insertWhole(visit("v"), listOf(photo("p", "v")))
+            assertThrows(SQLiteConstraintException::class.java) { runBlocking { dao.insertPhoto(photo("q", "v")) } }
             assertEquals(listOf("p"), dao.photosOf(listOf("v")).map { it.id })
         }
 
