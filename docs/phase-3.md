@@ -1,7 +1,7 @@
 # Phase 3 — Someone who has never seen the app scores a Visit with it, and knows to check each Dart
 
 Sequence lives in [`PLAN.md`](PLAN.md); the live worklist lives in [`DOD.md`](DOD.md). This phase
-reopens no ADR. It leans on ADR-0008 (the model, and its limit to steel-tip Boards), on `phase-1.md`
+reopens no ADR; it amends ADR-0008 only to record the Sample Photo (C). It leans on ADR-0008 (the model, and its limit to steel-tip Boards), on `phase-1.md`
 §3 (the result, *Check* and the keypad), `phase-G.md` D5 (the handheld `CAMERA` ask) and §5, and
 `phase-H.md` §5 (Settings' *More phones* section). [`CONTEXT.md`](../CONTEXT.md) is owed one term,
 **Sample Photo**, since D5 (b) is taken. The rest of the copy uses Board, Dart, Visit, Photo,
@@ -500,8 +500,10 @@ none. Three are written anyway, because each guards something a stranger would m
   the app on a sample photo*); *HOW IT WORKS* gains the Sample under C. Screenshots: C's scene gives
   the scored Visit the interim set lacks.
 - **`scripts/edge-to-edge.py`** and `screenshots.py`: the scenes above.
+- **ADR-0008**: the 2026-12-10 amendment on the Sample Photo, the one owner Photo committed and
+  shipped, and `CLAUDE.md`'s `ml/` row with it (C).
 - **Not amended:** the privacy policy and the Data safety answers (nothing leaves the phone, nothing
-  new is stored; a deleted key stores less), `aab-permissions.py` (no permission), any ADR.
+  new is stored; a deleted key stores less), `aab-permissions.py` (no permission).
 
 ## Known gaps, deliberately
 

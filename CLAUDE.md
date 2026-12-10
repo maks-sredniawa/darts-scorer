@@ -53,7 +53,7 @@ let us do otherwise".">
 | The link (`link/`): NSD, then mutual TLS pinned both ways | Platform `SSLSocket` and a Keystore EC key, no library; local peers only; the pins in the no-backup pairing store — ADR-0009 decisions 2 to 4 |
 | Four roles: the Player's phone (the default), Mounted camera, Hub and Remote | A Hub reads and keeps the Visits while its screen is in front; a Remote holds the controls and reads on itself only while its Hub cannot be reached; the Remote link is the camera link's shape — ADR-0010 |
 | On-device storage only | No backend. Auto Backup, include-only: the preferences and the database, never a photo — ADR-0005 |
-| `ml/`: uv, Python 3.12, code only | The data tools, off the phone; Photos, labels and training weights live in `DARTS_DATA`, never in git. The exported model the app ships is committed, in `assets/model/` — ADR-0008 (2026-11-20), `docs/phase-1.md` D1 |
+| `ml/`: uv, Python 3.12, code only | The data tools, off the phone; Photos, labels and training weights live in `DARTS_DATA`, never in git. The exported model the app ships is committed, in `assets/model/`, and so is one owner Photo from a training day, the Sample in `assets/sample/` — ADR-0008 (2026-11-20, and 2026-12-10 on the Sample Photo), `docs/phase-1.md` D1 |
 | LiteRT 1.4.2 (`scoring/`), on the CPU | The model on the phone; its Kotlin pipeline is held to `ml/`'s `locate()` by phase 1's gate — ADR-0008 (2026-11-19) |
 
 ## House rules

@@ -440,3 +440,18 @@ lets a player send a Photo they pick to the developer's store to help train the 
 - **The 2026-12-09 fence gains ADR-0011 decision 9's rules**: a Sent Photo is never in the marked
   Visits' test set nor read by `evaluate-marked`, one within 8 bits of pHash of a `phone-captures`
   Photo is dropped as the owner's own, and one cluster of Sent Photos in five is held out.
+
+## Amendment — 2026-12-10: one owner Photo ships as the Sample Photo
+
+The Decision keeps the owner's Photos out of git and unpublished, because they show their home.
+Phase 3's D5 (b) ([`phase-3.md`](../phase-3.md)) makes one exception: the Sample Photo,
+`app/src/main/assets/sample/sample.jpg`, is committed and ships in the app, beside its record
+`sample.json` (its day, its source and the reading `SamplePhotoTest` holds it to).
+
+- **One Photo, from a training day.** It is the 2026-12-09 marked Visit `08780db6`, a day
+  `training-batches.toml` lists (2026-12-09 amendment, above). A Photo of a test-set day never ships
+  and is never chosen as the Sample.
+- **Nothing of the home.** It shows the Board and the bare wall around it, and carries no EXIF, so
+  no place or time.
+- **Everything else stays in `DARTS_DATA`.** A later Sample replaces this file and its record,
+  chosen the same way.
