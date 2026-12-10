@@ -41,6 +41,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -140,12 +141,13 @@ class RoleVisitLinks(
                 }
                 val bytes = withContext(Dispatchers.IO) { base.resolve(photo).readBytes() }
                 VisitTiming.log("READ sent, ${bytes.size} bytes")
+                val visitId = UUID.randomUUID().toString()
                 val visit =
                     try {
-                        remote.read(bytes)
+                        remote.read(visitId, bytes)
                     } catch (e: CaptureFailed) {
                         VisitTiming.log("READ failed, ${e.message}: reading on this phone")
-                        return readHere(photo)
+                        return readHere(photo, visitId)
                     }
                 VisitTiming.log("VISIT received, hub read ${visit.readMillis} ms")
                 VisitTiming.via = "the hub"
@@ -183,23 +185,29 @@ class RoleVisitLinks(
             }
         }
 
-    /** Fallback (ADR-0010, decision 9): read here, and kept as a waiting Visit until the Hub has it. */
-    private suspend fun readHere(photo: String): PhotoReading? {
+    /**
+     * Fallback (ADR-0010, decision 9): read here, and kept as a waiting Visit until the Hub has it, under
+     * the id of the `READ` that failed, if one did.
+     */
+    private suspend fun readHere(
+        photo: String,
+        visitId: String = UUID.randomUUID().toString(),
+    ): PhotoReading? {
         onHub.clear()
         val read = base.read(photo)?.copy(readHere = true) ?: return null
-        val visitId =
-            try {
-                visits.keepWaiting(
-                    photo,
-                    read.located.toVisitPhoto(null, read.width, read.height, null),
-                    BuildConfig.VERSION_NAME,
-                )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(LINK_TAG, "The Visit read on this phone was not kept for the hub", e)
-                return read
-            }
+        try {
+            visits.keepWaiting(
+                photo,
+                read.located.toVisitPhoto(null, read.width, read.height, null),
+                BuildConfig.VERSION_NAME,
+                visitId,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(LINK_TAG, "The Visit read on this phone was not kept for the hub", e)
+            return read
+        }
         onHub[photo] =
             HubVisit(visitId, lastSent = if (read.located.toBoard == null) emptyList() else null, waiting = true)
         scope.launch { remote.pushWaiting() }

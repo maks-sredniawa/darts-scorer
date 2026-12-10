@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -56,16 +55,6 @@ fun editWins(
     stored: Int?,
     incoming: Int,
 ): Boolean = incoming > (stored ?: 0)
-
-/**
- * A Visit whose `VISIT` reached the Remote keeps its Photos; one that never did is deleted, since the
- * Remote reads that Photo itself and pushes it, and keeping both would count the throw twice.
- */
-internal suspend fun HubHistory.settle(
-    visit: Frame.Visit,
-    jpegs: List<ByteArray?>,
-    delivered: Boolean,
-) = if (delivered) keepPhotos(visit, jpegs) else delete(visit.visitId)
 
 /**
  * The answer to a `VISIT_PUSH`: the revision held, or, when the Hub could not store it, an `ERROR`
@@ -206,11 +195,12 @@ class HubServer(
                         session.send(Frame.Pong)
                         session.send(status())
                     }
-                    is Frame.Take -> launch { reply(session, frame.requestId, "TAKE", null) { work.take() } }
+                    is Frame.Take ->
+                        launch { reply(session, frame.requestId, frame.visitId, "TAKE", null) { work.take() } }
                     is Frame.Read ->
                         launch {
                             Log.i(LINK_TAG, "READ ${frame.requestId}: a Photo of ${frame.jpeg.size} bytes")
-                            reply(session, frame.requestId, "READ", frame.jpeg) { work.read(frame.jpeg) }
+                            reply(session, frame.requestId, frame.visitId, "READ", frame.jpeg) { work.read(frame.jpeg) }
                         }
                     is Frame.VisitEdit -> {
                         val ack = stored("VISIT_EDIT ${frame.visitId}") { store(frame) }
@@ -269,9 +259,15 @@ class HubServer(
             null
         }
 
+    /**
+     * A sent `VISIT` may sit in a dead link's buffer, so the Hub keeps the Visit whatever the send did:
+     * the Remote's push of the same id is absorbed, and a `TAKE` it gave up on it deletes (ADR-0010,
+     * decision 9).
+     */
     private suspend fun reply(
         session: LinkSession,
         requestId: Int,
+        visitId: String,
         what: String,
         handheld: ByteArray?,
         reading: suspend () -> HubReading,
@@ -287,7 +283,6 @@ class HubServer(
                     } finally {
                         readings.decrementAndGet()
                     }
-                val visitId = UUID.randomUUID().toString()
                 lastVisitId = visitId
                 val score = read.photo.darts.sumOf { Score(it.ring, it.segment).value }
                 mutableLastVisit.value =
@@ -309,20 +304,17 @@ class HubServer(
                 Log.w(LINK_TAG, "$what $requestId failed", e)
                 Frame.Error(requestId, CaptureError.FAILED)
             }
-        if (reply is Frame.Visit) stored("VISIT ${reply.visitId}") { history.read(reply) }
-        val delivered =
-            try {
-                withContext(Dispatchers.IO) { session.send(reply) }
-                Log.i(LINK_TAG, "Answered $what $requestId: ${reply.describe()}")
-                true
-            } catch (e: IOException) {
-                Log.i(LINK_TAG, "$what $requestId's answer was dropped: $e")
-                false
-            }
+        val fresh = reply is Frame.Visit && stored("VISIT ${reply.visitId}") { history.read(reply) } == true
+        try {
+            withContext(Dispatchers.IO) { session.send(reply) }
+            Log.i(LINK_TAG, "Answered $what $requestId: ${reply.describe()}")
+        } catch (e: IOException) {
+            Log.i(LINK_TAG, "$what $requestId's answer was dropped: $e")
+        }
         statusChanged()
-        if (reply is Frame.Visit) {
+        if (fresh && reply is Frame.Visit) {
             val photos = listOf(jpeg)
-            stored("The Photos of ${reply.visitId}") { history.settle(reply, photos, delivered) }
+            stored("The Photos of ${reply.visitId}") { history.keepPhotos(reply, photos) }
         }
     }
 

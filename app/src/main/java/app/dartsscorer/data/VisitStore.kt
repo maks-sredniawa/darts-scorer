@@ -54,10 +54,10 @@ class VisitStore(
         read: (VisitDao) -> Flow<T>,
     ): Flow<T> = opened.flatMapLatest { if (it || exists()) read(open()) else flowOf(none) }
 
-    override suspend fun read(visit: Frame.Visit) {
+    override suspend fun read(visit: Frame.Visit): Boolean {
         val scoring = visit.photos[visit.scoring]
         val darts = readingDarts(scoring)
-        open().insertVisit(
+        return open().insertVisit(
             VisitEntity(
                 id = visit.visitId,
                 readAt = clock().toEpochMilli(),
@@ -70,7 +70,7 @@ class VisitStore(
                 entered = false,
                 waiting = false,
             ),
-        )
+        ) != -1L
     }
 
     override suspend fun keepPhotos(
@@ -152,14 +152,15 @@ class VisitStore(
 
     /**
      * A Visit read on this Remote while its Hub was away: its own copy of [photo], the Visit screen's,
-     * and the reading as revision 0, marked waiting. Its id.
+     * and the reading as revision 0, marked waiting. [visitId] is the one a failed `READ` already gave
+     * the Hub, so the Hub absorbs the push if that `READ` reached it after all. Its id.
      */
     suspend fun keepWaiting(
         photo: String,
         reading: VisitPhoto,
         readBy: String,
+        visitId: String = UUID.randomUUID().toString(),
     ): String {
-        val visitId = UUID.randomUUID().toString()
         val kept = files.copy(photo)
         val darts = readingDarts(reading)
         val inserted =

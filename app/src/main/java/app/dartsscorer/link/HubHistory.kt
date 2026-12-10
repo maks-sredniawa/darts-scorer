@@ -2,8 +2,11 @@ package app.dartsscorer.link
 
 /** What a Hub keeps of its Visits (ADR-0010, decision 7); its Room half is `data/VisitStore.kt`. */
 interface HubHistory {
-    /** The Visit's row, before its `VISIT` is sent, so a correction that answers it finds it. */
-    suspend fun read(visit: Frame.Visit)
+    /**
+     * The Visit's row, before its `VISIT` is sent, so a correction that answers it finds it. False when
+     * this id is already held, its `VISIT_PUSH` having come first, and that copy stays.
+     */
+    suspend fun read(visit: Frame.Visit): Boolean
 
     /** Each Photo's files then its row, once the `VISIT` has gone: [jpegs] in [visit]'s Photo order. */
     suspend fun keepPhotos(
