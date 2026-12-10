@@ -34,7 +34,7 @@ From phase G's checkpoint C (2026-11-23), read off a local `bundleRelease` the s
 | Permission | Whose | What it is for | Console consequence |
 | --- | --- | --- | --- |
 | `CAMERA` | ours, the manifest (ADR-0009, decision 11) | the Mounted camera's CameraX captures; once declared, the handheld *Take a Photo*'s system camera intent needs it too, so that path asks first (`phase-G.md` D5) | none: not on Play's declaration list. The listing's *PERMISSIONS* block names it |
-| `INTERNET` | ours, the manifest (ADR-0009, decisions 3 and 12) | the Mounted camera's link: a pinned TLS socket from the Player's phone to its paired camera on the same Wi-Fi, never to a server. The local-peer check and the pinned TLS keep it there | none: normal, not on Play's declaration list. Data safety stays *No data collected* on the end-to-end-encryption exemption (below) |
+| `INTERNET` | ours, the manifest (ADR-0009, decisions 3 and 12) | the Mounted camera's link: a pinned TLS socket from the Player's phone or Hub to its paired camera on the same Wi-Fi, never to a server. From phase H, the Remote link too, from a Remote to its paired Hub, the same way (ADR-0010, decision 14). The local-peer check and the pinned TLS keep it there | none: normal, not on Play's declaration list. Data safety stays *No data collected* on the end-to-end-encryption exemption (below) |
 | `CHANGE_WIFI_MULTICAST_STATE` | ours, the manifest (ADR-0009, decision 2) | the `MulticastLock` NSD needs below T extensions 7, taken only there and only while NSD runs | none: normal, granted at install |
 | `ACCESS_NETWORK_STATE` | ours, the manifest; Play Billing merges it too | the link connects through the Wi-Fi network the camera was found on; billing reads connectivity state | none |
 | `com.android.vending.BILLING` | Play Billing Library | the tip (ADR-0007): IPC to the Play app's billing service | none: not on Play's declaration list. The listing shows *Contains in-app purchases* once products exist |
@@ -103,7 +103,9 @@ In the Console the questionnaire shows one section at a time, and *Next* stays d
 content?* is about people reaching each other through the app; the Mounted camera's link joins one
 player's own two phones, the Player's phone and the spare phone it paired, and carries only that
 player's Photo between them. No user reaches another user, and nothing a user makes is shown to anyone
-else. Nothing is re-answered for it.
+else. Nothing is re-answered for it. **The Hub and the Remote keep them No too** (ADR-0010, decision
+13): the Remote link joins the same player's own Hub and Remote, one Remote to a Hub, and carries
+only that player's Photos and Visits.
 
 Would change: user-generated content, communication between users, or a link out to anything that
 has either. A Mounted camera that could be paired with someone else's phone, or a Photo shown to
@@ -145,6 +147,12 @@ app as it will be once phase G's checkpoints B to D ship, one release ahead of t
 From phase G's checkpoint C the artifact declares `INTERNET` (the table above), so point 1 rests on
 the reasoning below alone; the builds before it carried no `INTERNET` at all.
 
+**The Hub and the Remote keep it as well** (ADR-0010, decision 13). Rewritten 2026-12-10 for phase
+H's checkpoint E, for the app as it will be once phase H's checkpoints B to D ship, one release
+ahead of them (`phase-H.md` D6): points 1 to 3 and *Would change* below now cover the Remote link,
+the Visits a Hub keeps, and the database in the backup. The answer does not move, so nothing is
+re-submitted in the Console.
+
 Play's definitions, from its Data safety help page (support.google.com, answer 10787469) — re-read
 them at each re-declaration rather than trusting this quote:
 
@@ -160,32 +168,50 @@ them at each re-declaration rather than trusting this quote:
 
 The answer rests on one fact per route data could take:
 
-1. **The app transmits one thing: a Photo, only between the player's own paired phones, end to end
-   encrypted.** A Mounted camera sends the Photo it took to its Player's phone over the local
-   network, and nowhere else (ADR-0009, decisions 3 and 4). It is "sent off device", so the answer
-   rests on the exemption quoted above, not on the definition: the link is TLS, mutually
-   authenticated and pinned to the two phones' Keystore keys, which cannot be exported, so only the
-   sender and the recipient hold the keys and the developer, the router and anyone else on the
-   network can read nothing. The app connects only to a private or link-local address that NSD
-   resolved, makes no DNS lookup and holds no URL (the local-peer check, `isLocalPeer`, with its
-   test). **The encryption is load-bearing for this answer, not a nicety**: a Photo sent in the clear,
-   or to anything but the paired phone, makes Photos *collected*. What stands where the forbidden
-   `INTERNET` stood is therefore code: the local-peer check, the pinned TLS, and point 6's
-   exclusion, each with its test or gate.
-2. **Photos are processed only on the player's own phones.** Picked or taken, re-encoded by
-   `media/MediaFiles.kt` with their metadata — GPS included — stripped, and stored in the app's
-   private storage, which no backup takes them out of (point 3). A Mounted camera encodes its Photo
-   the same way into memory, sends it and drops it, writing nothing to its own storage (ADR-0009,
-   decision 6). The app has no share or export of its own.
+1. **The app transmits two things, Photos and Visit records, only between the player's own paired
+   phones, end to end encrypted.** There are three kinds of hop, each between two phones the player
+   paired, and nowhere else (ADR-0009, decisions 3 and 4; ADR-0010, decision 13):
+   - a **Mounted camera to its Hub or Player's phone**: the Photo it took;
+   - a **Remote to its Hub**: a handheld Photo to be read, and a Visit read on the Remote while its
+     Hub was away, with its Photo, in `VISIT_PUSH`;
+   - a **Hub to its Remote**: the display copy of a Photo, and a stored Photo opened from the
+     history.
+
+   Over the Remote link, both ways, go the **Visit records** too: the Score, the Darts, the date, the
+   corrections and which camera took the Photo, in `VISIT`, `VISIT_EDIT`, `VISIT_PUSH` and
+   `HISTORY_PAGE`. All of it is "sent off device", so the answer rests on the exemption quoted
+   above, not on the definition, and the same exemption covers the Photos and the Visit records
+   alike: every link is TLS, mutually authenticated and pinned to the two phones' Keystore keys,
+   which cannot be exported, so only the sender and the recipient of each hop hold the keys and the
+   developer, the router and anyone else on the network can read nothing. The app connects only to a
+   private or link-local address that NSD resolved, makes no DNS lookup and holds no URL (the
+   local-peer check, `isLocalPeer`, with its test, guarding both links). **The encryption is
+   load-bearing for this answer, not a nicety**: a Photo or a Visit record sent in the clear, or to
+   anything but a paired phone, makes it *collected*. What stands where the forbidden `INTERNET`
+   stood is therefore code: the local-peer check, the pinned TLS, and point 6's exclusion, each with
+   its test or gate.
+2. **Photos and Visits are processed only on the player's own phones.** Picked or taken, a Photo is
+   re-encoded by `media/MediaFiles.kt` with its metadata — GPS included — stripped, and stored in
+   the app's private storage, which no backup takes it out of (point 3). A Player's phone and a
+   Remote keep a Photo only until the next Visit's arrives. **A Hub keeps each Photo with its Visit
+   for 30 days**, then deletes the files and keeps the Visit (ADR-0010, decision 7; `phase-H.md`
+   D3): the Visits a Hub stores, and those a Remote holds until its Hub has them, are data *processed
+   locally* on the player's own phone. A Mounted camera encodes its Photo the same way into memory,
+   sends it and drops it, writing nothing to its own storage (ADR-0009, decision 6). The app has no
+   share or export of its own.
 3. **Auto Backup is still "no data collected".** The platform moves the user's backup to the user's
    own Google Drive; the developer never sees it. That is Android transmitting the user's backup, not
-   the app transmitting to the developer. It carries the preferences and the chosen language, and
-   **never a photo**: both rule files are include-only and name nothing else, for the cloud backup
-   and the device transfer alike, and `BackupRulesTest` fails on any other include. ⚠ Every key the
-   backup carries lands on the user's *next* phone too — see ADR-0005's 2026-11-12 amendment. The
-   Mounted camera's pairing store (its pins, the camera list and the role) lives in
-   `noBackupFilesDir`, which Android excludes from both whatever the rules say, and `PairingStoreTest`
-   holds it there (ADR-0009, decision 4).
+   the app transmitting to the developer. It carries the preferences, the chosen language and, from
+   phase H's checkpoint C, **the database**: its file and its rollback journal, holding the `visit`
+   and `photo` tables, which are the Visit records and each Photo's relative path, never a Photo
+   (ADR-0010, decision 12). **Never a photo**: both rule files are include-only and name nothing
+   else, `photos/` and `thumbnails/` stay out, for the cloud backup and the device transfer alike,
+   and `BackupRulesTest` fails on any other include. A restored Hub has its Visits and placeholders
+   where the Photos were. ⚠ Every key the backup carries lands on the user's *next* phone too — see
+   ADR-0005's 2026-11-12 amendment. The pairing store (the pins of the cameras, the Hub and the
+   Remote, the camera order and the role) lives in `noBackupFilesDir`, which Android excludes from
+   both whatever the rules say, and `PairingStoreTest` holds it there (ADR-0009, decision 4;
+   ADR-0010, decision 12).
 4. **A support mail is still "no data collected", and the reason is the definition rather than an
    exemption.** A `mailto:` hands a draft to **another app**; the user reads it, can edit every line,
    and sends it from their own mail client, or does not. ⚠ **Do not write "Play exempts support
@@ -215,13 +241,18 @@ Would change any of it:
   the artifact at all is this; after it, the local-peer check and the pinned TLS are what stop one.
 - **A Photo sent without the pinned, end-to-end encryption**, or readable by anything between the
   two phones: point 1 then rests on nothing.
+- **A Visit record sent in the clear or to anything but a paired phone**: the same, for the Remote
+  link's records.
+- **A pairing to anything but the owner's phone**: a camera, Hub or Remote that could be paired with
+  someone else's phone, or a link that answers a phone it has not paired.
 - **A `datatransport` backend in the artifact** (point 6), or the exclusion reverted.
 - **Anything the app sends by itself**, such as crash reporting or analytics. There is none today.
 - **The app keeping a purchase**, such as a tip history or a supporter badge: that is *Purchase
   history* the app collects, and the form has no way to declare it as Google Play's.
 - **Location of any kind**, including through a photo's metadata surviving into storage or a backup.
-- **A backup rule that names a photo directory**, or a share or export of a photo: point 2 stops
-  being the whole story.
+- **A Photo in the backup**: a backup rule that names `photos/`, `thumbnails/` or any other photo
+  directory, or a Photo's bytes written into the database. Point 3 then carries Photos.
+- **A share or export of a photo**: point 2 stops being the whole story.
 
 ## Advertising ID
 
@@ -238,7 +269,8 @@ it cannot wait, and why no named type fits.
 The Mounted camera deliberately needs none: it works only while its screen is open, kept on by a
 window flag, so there is no `camera` foreground service, notification or video to declare (ADR-0009,
 decision 10). Neither `CAMERA` nor `INTERNET` is on Play's list of permissions that need a
-declaration form (decision 13).
+declaration form (decision 13). A Hub needs none for the same reason: it serves only while its
+screen is in front (ADR-0010, decision 10; `phase-H.md` D8).
 
 The declaration also wants **a video** of the service doing its job. Record its link here, and keep
 it viewable by anyone with the link for as long as the declaration is on file. `adb screenrecord`
@@ -269,7 +301,14 @@ captures no audio, so say so in the declaration if the service's job is a sound.
   it, with the store listing's. Re-dated 2026-12-10, after 0.5.0 took the Mounted camera (in the app
   since 0.3.0) to the closed track: *coming* and *the version you have installed does not do this
   yet* are gone, and the local network is no longer *from the version that adds the mounted camera*.
-  The store listing's *COMING* section became a *HOW IT WORKS* bullet in the same change.
+  The store listing's *COMING* section became a *HOW IT WORKS* bullet in the same change. Rewritten
+  the same day for phase H's checkpoint E (`phase-H.md` §3), one release ahead of the Hub and the
+  Remote: *What the app keeps* and *The hub and the remote* are new, the *no server* claim is kept
+  true by saying that the phone you keep your Visits on is one of your own phones on your own
+  network, the backup gains a Hub's Visit records and never its Photos, and *Deleting your data*
+  gains *Delete Visit* and *Delete all Photos*. Its last sentence on the Hub says that a version
+  without the *Hub and remote* row in Settings cannot do any of it, so it stays true before and
+  after B ships.
 
 ## Production access — the application, and the answers it was given
 
