@@ -416,5 +416,8 @@ run `2026-12-08-whole-dart-2` reads 0 and 25/108 (27/108 with the Board from the
 and run `2026-12-09-whole-dart-7-mount2`, chosen on val before the read, 0 and 25/108 (31/108). The
 2026-12-08 gate's 41/101 rested on the 2026-11-23 Mounted camera Visits the model trained on: on
 handheld Visits it never saw, the whole-dart second pass the app ships from 0.4.0 reads worse than
-the pass it replaced (`phase-W.md` R4). The cause is read on data outside the test set; what the app
-does about it is the owner's decision, recorded when taken.
+the pass it replaced (`phase-W.md` R4). The cause, read outside the test set: the whole-dart model
+cannot see a Dart photographed face-on, where its shaft points at the camera, because only 28 of its
+1522 training Photos with Darts are face-on; on angled Photos it beats the keypoint pass, on face-on
+ones it loses to it (`phase-W.md` R4). What the app does about it is the owner's decision, recorded
+when taken.
