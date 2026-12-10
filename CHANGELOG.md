@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.7.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.6.1...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* keep the hub's Visits in the first database, with a remote's History and Photo retention ([1551495](https://github.com/maks-sredniawa/darts-scorer/commit/15514954fe68a209c0930bd8b5c55647a8a0e3c3))
+* let a phone be the hub by the Board or its remote, from Settings' Hub and remote ([0b0078d](https://github.com/maks-sredniawa/darts-scorer/commit/0b0078d44dbbd9e8cadbddda4d277751f1b02396))
+
+
+### Bug Fixes
+
+* announce a History Visit's Photo while it is fetched and when it gives way ([f42860b](https://github.com/maks-sredniawa/darts-scorer/commit/f42860ba0ee9587e914d5af7aff9e7a152e400c3))
+* announce History's later-page failure from below the list, and make the schema screen's title a heading ([ef2bc3b](https://github.com/maks-sredniawa/darts-scorer/commit/ef2bc3b211d099e826ff8be3916ebcf43292f3fb))
+* apply a push at a higher revision to a Visit the hub already holds ([6e4e955](https://github.com/maks-sredniawa/darts-scorer/commit/6e4e955cf6fcd0d83448150940f95d07b25de7eb))
+* ask the hub again for a History Photo when the link is handed over as its Visit opens ([6fd97c3](https://github.com/maks-sredniawa/darts-scorer/commit/6fd97c3c74134384ff90b97f2c2e9383f7ba35f1))
+* count a throw once when its VISIT never reaches the remote, and keep the link when the hub cannot store a push ([e3f5f8a](https://github.com/maks-sredniawa/darts-scorer/commit/e3f5f8a8289836eddeae43d4b8d769c7f385b825))
+* draw the Hub's screen on a Surface so its text takes onSurface ([ce9712a](https://github.com/maks-sredniawa/darts-scorer/commit/ce9712a6a144445cd0125adb8714803d8a985551))
+* forget only the closed History Visit's own Photo, so the next detail's survives the exit animation ([773788d](https://github.com/maks-sredniawa/darts-scorer/commit/773788d0c902f39ca97ca131e989d57f834119f2))
+* give the hub screen a Settings button, so a Hub reaches Delete all Photos ([ab48e8e](https://github.com/maks-sredniawa/darts-scorer/commit/ab48e8e40ad5278bf12d27467ca1ca1f20f5cdf0))
+* hold one Photo at each position of a Visit with a unique index in schema 1 ([a3b669c](https://github.com/maks-sredniawa/darts-scorer/commit/a3b669c21b0a62fcd29ff7f76b65eb357356015f))
+* keep a Remote in its role when it leaves the camera role ([fac7fd3](https://github.com/maks-sredniawa/darts-scorer/commit/fac7fd3c0e2aacd1aa0c1556aec6e8ae78ae8e97))
+* keep focus on a control that stays when the hub's, the remote's and the Visit screen's buttons change, and say a denied camera assertively ([285c9fe](https://github.com/maks-sredniawa/darts-scorer/commit/285c9fe8a968b8763c311fef4ba3b1cf606aab46))
+* keep only the History Photo on screen on a remote, swept when its detail closes and at start-up ([feed19c](https://github.com/maks-sredniawa/darts-scorer/commit/feed19cbb781f3aac476e19d154140cffccc7e55))
+* keep Take a Photo main on a Remote until its Hub says it has a camera ([25319e5](https://github.com/maks-sredniawa/darts-scorer/commit/25319e51eccf630706c8029f96ad5cd407241916))
+* let the Remote choose each Visit's id in TAKE and READ, so a VISIT lost in a silent drop never counts the throw twice ([ab6c704](https://github.com/maks-sredniawa/darts-scorer/commit/ab6c70419263dc21c3e7980a84e9f25836567963))
+* push the hub or camera role screen only when the restored stack lacks it ([4f8333b](https://github.com/maks-sredniawa/darts-scorer/commit/4f8333b31ee25960433abf2559bca6050a39967d))
+* read a remote's hub as still looking until its first status arrives ([43e8b13](https://github.com/maks-sredniawa/darts-scorer/commit/43e8b137db7aa1470eaeec349cc779e4cbf4d22d))
+* say no Board found on the hub's last Visit line instead of 0 ([dc9ae80](https://github.com/maks-sredniawa/darts-scorer/commit/dc9ae800c293298db043330f5c7008e1e7b65946))
+* show Hub not found when a History Photo's ask gives up on the link ([2ce761e](https://github.com/maks-sredniawa/darts-scorer/commit/2ce761e96c3b94fcb6192b012fbddae706c2d794))
+* show the hub screen's controls when it comes back from Settings ([894bcf5](https://github.com/maks-sredniawa/darts-scorer/commit/894bcf5f9ee014800d8b3daf7e28c0ebc75c1129))
+
 ## [0.6.1](https://github.com/maks-sredniawa/darts-scorer/compare/v0.6.0...v0.6.1) (2026-12-10)
 
 
