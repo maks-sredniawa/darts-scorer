@@ -209,6 +209,29 @@
     <string name="settings_photos_delete_confirm_body">Your Visits and their Scores stay.</string>
     <string name="settings_photos_delete_confirm">Delete</string>
 
+    <!-- The Scoreboard (docs/phase-T.md §2, §7): the last Visit drawn large on a Second screen. Settings'
+         section, its switch, status line and help; "second screen" and "Scoreboard", never TV, monitor,
+         cast or display (CONTEXT.md). %1$s in scoreboard_status_showing is the name Android gives the screen. -->
+    <string name="scoreboard_section">Second screen</string>
+    <string name="scoreboard_switch">Scoreboard on a second screen</string>
+    <string name="scoreboard_switch_hint">Shows your last Visit large on a screen connected to this phone. The Photo is never shown there.</string>
+    <string name="scoreboard_status_off">Off</string>
+    <string name="scoreboard_status_none">No second screen connected</string>
+    <string name="scoreboard_status_showing">Showing on %1$s</string>
+    <string name="scoreboard_help">Connect a screen with an HDMI cable, or with wireless display in the phone\'s settings. Not every phone can do either. Screen mirroring works without the Scoreboard. A Chromecast shows the phone\'s screen, not the Scoreboard.</string>
+    <string name="scoreboard_screen_on">While the Scoreboard is showing, this phone\'s screen stays on.</string>
+    <!-- The Visit screen's chip: scoreboard_chip_open is what a screen reader says a tap on "Scoreboard on" does. -->
+    <string name="scoreboard_chip_on">Scoreboard on</string>
+    <string name="scoreboard_chip_open">Open second screen settings</string>
+    <string name="scoreboard_chip_show">Show the Scoreboard</string>
+    <!-- Spoken politely on the Visit screen when the Second screen comes or goes with the switch on. -->
+    <string name="scoreboard_connected">Second screen connected. The Scoreboard is on.</string>
+    <string name="scoreboard_disconnected">Second screen disconnected. The Scoreboard is off.</string>
+    <!-- On the Second screen before the first Visit, and an unsure Dart's Score in its row (%1$s, "S16") and its badge (%1$d, the Dart's number). -->
+    <string name="scoreboard_ready">Ready for a Visit</string>
+    <string name="scoreboard_unsure_score">%1$s?</string>
+    <string name="scoreboard_unsure_badge">%1$d?</string>
+
     <!-- The schema gate's screen (ADR-0001). Deliberately plain: someone reading it is already worried. -->
     <string name="schema_mismatch_title">This data was saved by a different version</string>
     <string name="schema_mismatch_body">The data on this phone was saved at version %1$d, and this build reads version %2$d.</string>

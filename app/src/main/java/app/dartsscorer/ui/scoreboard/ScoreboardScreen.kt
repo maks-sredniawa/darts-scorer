@@ -200,7 +200,10 @@ private fun Result(
         val row = sizes.rowFor(state.darts.size, unsure.size)
         state.darts.forEach { dart ->
             Row(horizontalArrangement = Arrangement.spacedBy(sizes.steps.base.toDp())) {
-                val score = resources.shortName(dart.score).let { if (dart.unsure) "$it?" else it }
+                val score =
+                    resources.shortName(dart.score).let {
+                        if (dart.unsure) resources.getString(R.string.scoreboard_unsure_score, it) else it
+                    }
                 Cell("${dart.number}", row * ScoreboardSizes.NUMBER_EM, row, resting, TextAlign.Start)
                 Cell(score, row * ScoreboardSizes.SCORE_EM, row, resting, TextAlign.Start)
                 Cell("${dart.score.value}", row * ScoreboardSizes.VALUE_EM, row, resting, TextAlign.End)
@@ -327,7 +330,7 @@ private fun Sleeping(
         when (state) {
             is ScoreboardState.Result ->
                 stringResource(
-                    R.string.scoreboard_last_visit,
+                    R.string.hub_last_visit,
                     state.score,
                     DateFormat.getTimeFormat(context).format(Date(state.readAt)),
                 )

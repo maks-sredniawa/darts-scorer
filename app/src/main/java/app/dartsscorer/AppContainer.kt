@@ -29,6 +29,8 @@ import app.dartsscorer.media.MediaPhotoFiles
 import app.dartsscorer.tip.TipJar
 import app.dartsscorer.ui.history.RemoteHistory
 import app.dartsscorer.ui.roles.PhoneHubWork
+import app.dartsscorer.ui.scoreboard.ScoreboardFeed
+import app.dartsscorer.ui.scoreboard.SecondScreens
 import app.dartsscorer.ui.visit.DeviceVisitPhotos
 import app.dartsscorer.ui.visit.RoleVisitLinks
 import app.dartsscorer.ui.visit.VisitLinks
@@ -151,6 +153,12 @@ class AppContainer(
     val visitLinks: VisitLinks by lazy {
         RoleVisitLinks(pairing, playerLink, visitPhotos, remoteLink, visits, applicationScope)
     }
+
+    /** The last Visit the Scoreboard shows, published by the Visit screen (`phase-T.md` §3). */
+    val scoreboard = ScoreboardFeed()
+
+    /** The presentation display Android offers, for the Scoreboard, Settings and the Visit screen's chip. */
+    val secondScreens by lazy { SecondScreens(appContext, applicationScope) }
 
     /** One per Hub screen: the Player's phone's camera link and reading, done for the Remote. */
     fun hubWork() = PhoneHubWork(appContext, playerLink, visitPhotos)

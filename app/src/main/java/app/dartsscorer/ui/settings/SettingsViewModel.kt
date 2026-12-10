@@ -12,9 +12,12 @@ import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.data.AppPreferences
 import app.dartsscorer.data.ThemeMode
 import app.dartsscorer.theme.applyThemeMode
+import app.dartsscorer.ui.scoreboard.SecondScreen
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -24,11 +27,15 @@ data class SettingsUiState(
     val cameraRole: Boolean = false,
     val cameraPaired: Boolean = false,
     val role: PhoneRole = PhoneRole.PLAYER,
+    val scoreboard: Boolean = false,
+    /** The name Android gives the connected Second screen, or null with none. */
+    val secondScreen: String? = null,
 )
 
 class SettingsViewModel(
     private val preferences: AppPreferences,
     pairing: PairingStore,
+    secondScreen: Flow<SecondScreen?> = flowOf(null),
 ) : ViewModel() {
     val state: StateFlow<SettingsUiState> =
         combine(
@@ -38,6 +45,8 @@ class SettingsViewModel(
             pairing.cameraPins,
         ) { theme, materialYou, role, cameras ->
             SettingsUiState(theme, materialYou, role == PhoneRole.MOUNTED_CAMERA, cameras.isNotEmpty(), role)
+        }.combine(combine(preferences.scoreboard, secondScreen, ::Pair)) { state, (on, screen) ->
+            state.copy(scoreboard = on, secondScreen = screen?.name)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /**
@@ -51,6 +60,10 @@ class SettingsViewModel(
     fun setThemeMode(mode: ThemeMode) {
         applyThemeMode(mode)
         viewModelScope.launch { preferences.setThemeMode(mode) }
+    }
+
+    fun setScoreboard(on: Boolean) {
+        viewModelScope.launch { preferences.setScoreboard(on) }
     }
 
     fun setMaterialYou(enabled: Boolean) {
@@ -75,7 +88,7 @@ class SettingsViewModel(
             viewModelFactory {
                 initializer {
                     val app = this[APPLICATION_KEY] as MainApplication
-                    SettingsViewModel(app.preferences, app.container.pairing)
+                    SettingsViewModel(app.preferences, app.container.pairing, app.container.secondScreens.screen)
                 }
             }
     }

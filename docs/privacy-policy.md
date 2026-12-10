@@ -102,6 +102,13 @@ hub. This is what happens:
   visit, as before. If your version of the app has no *Hub and remote* row in Settings, it cannot do
   any of this yet.
 
+## The Scoreboard on a second screen
+
+If you turn on the Scoreboard, your last visit's score and darts are drawn on a second screen
+connected to your phone; the photo is never shown there. Over a wireless display, your phone's own
+system sends that picture to the screen; the app sends nothing. While the Scoreboard is off, what a
+connected screen shows is the system's.
+
 ## The things that happen outside the app
 
 These are done by the operating system or by Google, not by Darts Scorer, but they are the honest

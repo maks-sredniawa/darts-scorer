@@ -131,7 +131,10 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                 entryProvider =
                     entryProvider {
                         entry<Visit> {
-                            VisitScreen(onOpenSupport = { backStack.add(Support) })
+                            VisitScreen(
+                                onOpenSupport = { backStack.add(Support) },
+                                onOpenSettings = { backStack.showTopLevel(TopLevelDestination.SettingsTab) },
+                            )
                         }
                         historyEntries(backStack)
                         entry<Settings> {

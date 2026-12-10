@@ -72,11 +72,13 @@ import app.dartsscorer.ui.common.NoticeBanner
 import app.dartsscorer.ui.common.OpenAppSettingsButton
 import app.dartsscorer.ui.common.hasCameraPermission
 import app.dartsscorer.ui.common.isShortWindow
+import app.dartsscorer.ui.scoreboard.ScoreboardChipLine
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VisitScreen(
     onOpenSupport: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: VisitViewModel =
         viewModel(factory = VisitViewModel.Factory, extras = appViewModelExtras()),
@@ -235,6 +237,11 @@ fun VisitScreen(
             }
         }
         val mounted = state.camera?.let { MountedAction(it, viewModel::takeWithMountedCamera) }
+        val scoreboard: @Composable () -> Unit = {
+            Box(Modifier.padding(horizontal = Spacing.base)) {
+                ScoreboardChipLine(state.scoreboard, onOpenSettings, viewModel::showScoreboard)
+            }
+        }
         val actions: @Composable () -> Unit = {
             when (phase) {
                 VisitPhase.Empty ->
@@ -294,6 +301,7 @@ fun VisitScreen(
                     notice()
                     Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base), content = details)
                     Spacer(Modifier.weight(1f))
+                    scoreboard()
                     actions()
                     Spacer(Modifier.height(snackbarHeight))
                 }
@@ -307,6 +315,7 @@ fun VisitScreen(
                 }
                 Column(modifier = Modifier.weight(3f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     Spacer(Modifier.weight(1f))
+                    scoreboard()
                     actions()
                     Spacer(Modifier.height(snackbarHeight))
                 }
@@ -329,6 +338,7 @@ fun VisitScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
+                scoreboard()
                 actions()
                 Spacer(Modifier.height(snackbarHeight))
             }

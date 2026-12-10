@@ -282,6 +282,23 @@
     <string name="settings_restore_confirm_body">Motyw, kolory i język wrócą do wartości początkowych. Tego nie można cofnąć.</string>
     <string name="settings_restore_confirm">Przywróć</string>
 
+    <string name="scoreboard_section">Drugi ekran</string>
+    <string name="scoreboard_switch">Tablica wyników na drugim ekranie</string>
+    <string name="scoreboard_switch_hint">Pokazuje w powiększeniu twoje ostatnie podejście na ekranie podłączonym do tego telefonu. Zdjęcie nigdy się tam nie pojawia.</string>
+    <string name="scoreboard_status_off">Wyłączona</string>
+    <string name="scoreboard_status_none">Nie podłączono drugiego ekranu</string>
+    <string name="scoreboard_status_showing">Pokazywana na: %1$s</string>
+    <string name="scoreboard_help">Podłącz ekran kablem HDMI albo przez wyświetlanie bezprzewodowe w ustawieniach telefonu. Nie każdy telefon potrafi jedno lub drugie. Kopia lustrzana ekranu działa bez tablicy wyników. Chromecast pokazuje ekran telefonu, nie tablicę wyników.</string>
+    <string name="scoreboard_screen_on">Gdy tablica wyników jest pokazywana, ekran tego telefonu pozostaje włączony.</string>
+    <string name="scoreboard_chip_on">Tablica wyników włączona</string>
+    <string name="scoreboard_chip_open">Otwórz ustawienia drugiego ekranu</string>
+    <string name="scoreboard_chip_show">Pokaż tablicę wyników</string>
+    <string name="scoreboard_connected">Podłączono drugi ekran. Tablica wyników jest włączona.</string>
+    <string name="scoreboard_disconnected">Odłączono drugi ekran. Tablica wyników jest wyłączona.</string>
+    <string name="scoreboard_ready">Gotowa na podejście</string>
+    <string name="scoreboard_unsure_score">%1$s?</string>
+    <string name="scoreboard_unsure_badge">%1$d?</string>
+
     <!-- shared:support begin. Synced into every app by android-starter's scripts/sync-support.py:
          change it there, never in an app. -->
     <string name="settings_about">O aplikacji</string>

@@ -47,12 +47,14 @@ class AppPreferences(
         val TIP_ASKED = booleanPreferencesKey("tip_asked")
         val VISITS_SCORED = intPreferencesKey("visits_scored")
         val LAST_COUNTED_PHOTO = stringPreferencesKey("last_counted_photo")
+        val SCOREBOARD = booleanPreferencesKey("scoreboard")
 
         /** What *Restore to default* removes: everything the user chose, so each reads its default again. */
         val SETTINGS: List<Preferences.Key<*>> =
             listOf(
                 THEME_MODE,
                 MATERIAL_YOU,
+                SCOREBOARD,
             )
 
         /**
@@ -88,6 +90,9 @@ class AppPreferences(
      */
     val materialYou: Flow<Boolean> = store.data.map { it[Keys.MATERIAL_YOU] ?: false }
 
+    /** Whether the Scoreboard is shown on a Second screen when one is connected; off by default (`phase-T.md` D9). */
+    val scoreboard: Flow<Boolean> = store.data.map { it[Keys.SCOREBOARD] ?: false }
+
     /** Whether the home screen's one tip ask has been answered, either way (ADR-0007). */
     val tipAsked: Flow<Boolean> = store.data.map { it[Keys.TIP_ASKED] ?: false }
 
@@ -110,6 +115,10 @@ class AppPreferences(
 
     suspend fun setMaterialYou(enabled: Boolean) {
         store.edit { it[Keys.MATERIAL_YOU] = enabled }
+    }
+
+    suspend fun setScoreboard(on: Boolean) {
+        store.edit { it[Keys.SCOREBOARD] = on }
     }
 
     suspend fun markTipAsked() {

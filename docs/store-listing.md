@@ -52,7 +52,7 @@ The line that appears under the name in search results, and the most-read text i
 Take a photo of the board after a visit, and it finds your darts and scores them
 ```
 
-### Full description — 3251/4000
+### Full description — 3492/4000
 
 **No health or safety claims**, here or on any page the listing links to — Play's enforcement reads a
 linked page as part of the listing. Say what the app cannot do instead.
@@ -81,6 +81,7 @@ HOW IT WORKS
 • Next Visit opens the camera for your next three darts. Close the camera without a photo, and the last result stays.
 • With a mounted camera: set up a spare Android phone running this app on a stand beside the board, and pair it with your phone once by scanning a QR code or pasting its code. After a visit, tap on your phone; the mounted camera takes the photo and sends it to your phone, which scores it. Pair up to three, with your phone or with a hub. The photo goes only between your own phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server. The phones need to be on the same network.
 • With a hub: leave a second phone by the board on a charger, and the phone you hold becomes its remote. The hub reads every photo, from the remote or from your mounted cameras, and keeps the history of your visits; the remote takes the photos, shows the result and the history. If the hub cannot be reached, the remote reads the photo itself and sends the visit to the hub when it is back. Pair them once, like a mounted camera.
+• With a second screen: turn on the Scoreboard in Settings, and a screen connected to your phone by an HDMI cable or wireless display shows your last visit large, its darts drawn on a board, never the photo. Not every phone can connect one.
 
 FREE, AND YOUR PHOTOS STAY ON YOUR OWN PHONES
 No ads, no account, no server. Your photos are read on your own phones and never uploaded to a server or sent to anyone. On a single phone the app keeps no history of your visits, only its settings, such as the theme and the language. With a hub, the hub keeps your visits, and their photos for 30 days; Android's backup of the app carries the visits, never the photos.
@@ -113,7 +114,7 @@ Darts Scorer
 Zrób zdjęcie tarczy po podejściu, a aplikacja znajdzie rzutki i policzy wynik
 ```
 
-### Full description — 3533/4000
+### Full description — 3825/4000
 
 ```
 Darts Scorer odczytuje wynik podejścia ze zdjęcia tarczy. Po rzutach zrób zdjęcie, a aplikacja znajdzie każdą rzutkę, zaznaczy ją na tarczy i zsumuje podejście, offline, na Twoim telefonie.
@@ -127,6 +128,7 @@ JAK TO DZIAŁA
 • Przycisk Następne podejście otwiera aparat dla kolejnych trzech rzutek. Gdy zamkniesz aparat bez zdjęcia, poprzedni wynik zostaje.
 • Z aparatem przy tarczy: ustaw zapasowy telefon z Androidem i tą aplikacją na statywie przy tarczy i sparuj go raz ze swoim telefonem, skanując kod QR albo wklejając jego kod. Po podejściu dotknij przycisku na swoim telefonie; aparat przy tarczy zrobi zdjęcie i wyśle je na Twój telefon, który policzy wynik. Możesz sparować do trzech aparatów, z Twoim telefonem albo z bazą. Zdjęcie jest przesyłane tylko między Twoimi telefonami, zaszyfrowane, przez Twoje Wi-Fi albo hotspot Twojego telefonu, nigdy na serwer. Telefony muszą być w tej samej sieci.
 • Z bazą: zostaw drugi telefon przy tarczy na ładowarce, a telefon, który trzymasz, stanie się jej pilotem. Baza odczytuje każde zdjęcie, z pilota albo z aparatów przy tarczy, i zapisuje historię Twoich podejść; pilot robi zdjęcia, pokazuje wynik i historię. Jeśli pilot nie może połączyć się z bazą, sam odczyta zdjęcie i wyśle podejście do bazy, gdy znów będzie dostępna. Sparuj je raz, tak jak aparat przy tarczy.
+• Z drugim ekranem: włącz tablicę wyników w Ustawieniach, a ekran podłączony do Twojego telefonu kablem HDMI albo przez wyświetlanie bezprzewodowe pokaże w powiększeniu Twoje ostatnie podejście z rzutkami narysowanymi na tarczy, nigdy zdjęcie. Nie każdy telefon pozwala podłączyć taki ekran.
 
 ZA DARMO, A ZDJĘCIA ZOSTAJĄ NA TWOICH TELEFONACH
 Bez reklam, bez konta, bez serwera. Zdjęcia są odczytywane na Twoich telefonach i nigdy nie trafiają na serwer ani do nikogo innego. Na jednym telefonie aplikacja nie zapisuje historii podejść, tylko swoje ustawienia, takie jak motyw i język. Z bazą to baza zapisuje Twoje podejścia, a ich zdjęcia przez 30 dni; kopia zapasowa aplikacji w Androidzie obejmuje podejścia, nigdy zdjęcia.
@@ -305,19 +307,20 @@ New in Settings: Hub and remote. Leave a second phone by the board as the hub, a
 Nowość w Ustawieniach: Baza i pilot. Zostaw drugi telefon przy tarczy jako bazę, a telefon, który trzymasz, stanie się jej pilotem: baza robi i odczytuje zdjęcia oraz zachowuje każde podejście, a zdjęcia przez 30 dni, a pilot pokazuje wynik, przyjmuje poprawki i pokazuje dawne podejścia w Historii. Gdy baza jest niedostępna, pilot sam odczytuje zdjęcie. Trafi ono do bazy, gdy ta wróci. Sparuj je raz kodem z bazy. Zdjęcia trafiają tylko między twoimi telefonami, zaszyfrowane, przez Wi-Fi.
 ```
 
-### 0.8.0 — the first Visits taught
+### 0.8.0 — the first Visits taught, and the Scoreboard
 
 Phase 3's checkpoint B: the Photo advice on the empty state and its sheet, the line under the first
-five scored results saying to check each Dart, and *No Board found*'s steel-tip line.
+five scored results saying to check each Dart, and *No Board found*'s steel-tip line. Phase T's
+checkpoint B: the Scoreboard on a Second screen.
 
-**English** — 390/500:
-
-```
-For your first visits, the app now shows how to take the photo: the whole board in the frame, even light, the darts left in. Under your first scores it reminds you to check each dart against the photo, since the app still gets some wrong. The advice stays one tap away under How to take the Photo, also when no board is found. Before your first visit, you can try the app on a sample photo.
-```
-
-**Polish** — 431/500:
+**English** — 475/500:
 
 ```
-Przy pierwszych podejściach aplikacja pokazuje teraz, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki zostawione w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić na zdjęciu każdą rzutkę, bo aplikacja wciąż myli się przy niektórych. Porady są zawsze o jedno stuknięcie, pod Jak zrobić zdjęcie, także gdy nie znaleziono tarczy. Przed pierwszym podejściem możesz wypróbować aplikację na przykładowym zdjęciu.
+For your first visits, the app now shows how to take the photo: the whole board in the frame, even light, the darts left in. Under your first scores it reminds you to check each dart against the photo, since the app still gets some wrong. The advice stays one tap away under How to take the Photo, also when no board is found. Before your first visit, you can try the app on a sample photo. Turn on the Scoreboard in Settings to show your last visit large on a second screen.
+```
+
+**Polish** — 492/500:
+
+```
+Przy pierwszych podejściach aplikacja pokazuje teraz, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki zostawione w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić na zdjęciu każdą rzutkę, bo aplikacja wciąż myli się przy niektórych. Porady są zawsze o jedno stuknięcie, pod Jak zrobić zdjęcie, także gdy nie znaleziono tarczy. Przed pierwszym podejściem możesz wypróbować aplikację na przykładowym zdjęciu. Tablica wyników pokaże ostatnie podejście na drugim ekranie.
 ```

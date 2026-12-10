@@ -51,6 +51,7 @@ class AppPreferencesTest {
             with(preferences) {
                 setThemeMode(ThemeMode.DARK)
                 setMaterialYou(true)
+                setScoreboard(true)
                 markTipAsked()
                 incrementVisitsScored("photos/a.jpg")
 
@@ -58,8 +59,19 @@ class AppPreferencesTest {
 
                 assertEquals(ThemeMode.SYSTEM, themeMode.first())
                 assertFalse(materialYou.first())
+                assertFalse(scoreboard.first())
                 assertTrue(tipAsked.first())
                 assertEquals(1, visitsScored.first())
+            }
+        }
+
+    @Test
+    fun `the Scoreboard starts off and keeps the player's answer`() =
+        runBlocking {
+            with(preferences) {
+                assertFalse(scoreboard.first())
+                setScoreboard(true)
+                assertTrue(scoreboard.first())
             }
         }
 

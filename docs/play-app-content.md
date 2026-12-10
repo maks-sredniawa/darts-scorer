@@ -236,6 +236,14 @@ The answer rests on one fact per route data could take:
    without the backend (`phase-G.md` R7), the exclusion is reverted and this point becomes a
    declaration of what the library collects, in the same commit.
 
+7. **The Scoreboard on a Second screen is not the app transmitting** (`phase-T.md`, from its
+   checkpoint B). With the player's switch on, the app draws the last Visit's Score and Darts on a
+   presentation display Android offers it, through `Presentation`; it sends nothing anywhere and
+   opens no connection. The state it draws has no field that can hold a Photo
+   (`ScoreboardStateTest`). A TV reached by an HDMI cable or by the system's wireless display is the
+   system's output: over a wireless display Android itself encodes and sends the picture, as it does
+   for screen mirroring, which the player starts in the system. Nothing is re-submitted.
+
 Would change any of it:
 
 - **A connection to anything but a paired phone**: a server, a URL, a DNS lookup, or a peer outside
@@ -248,6 +256,8 @@ Would change any of it:
 - **A pairing to anything but the owner's phone**: a camera, Hub or Remote that could be paired with
   someone else's phone, or a link that answers a phone it has not paired.
 - **A `datatransport` backend in the artifact** (point 6), or the exclusion reverted.
+- **The app sending the Scoreboard, or a Photo, to a screen itself** (point 7), such as through Google
+  Cast, rather than drawing on a display the system offers it.
 - **Anything the app sends by itself**, such as crash reporting or analytics. There is none today.
 - **The app keeping a purchase**, such as a tip history or a supporter badge: that is *Purchase
   history* the app collects, and the form has no way to declare it as Google Play's.

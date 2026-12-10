@@ -1,6 +1,7 @@
 package app.dartsscorer.ui.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.dartsscorer.R
@@ -33,6 +37,7 @@ import app.dartsscorer.ui.common.LinkTarget
 import app.dartsscorer.ui.common.SectionHeader
 import app.dartsscorer.ui.common.SwitchRow
 import app.dartsscorer.ui.history.HubPhotosSettings
+import app.dartsscorer.ui.scoreboard.drivesScoreboard
 import app.dartsscorer.ui.support.AboutSection
 import app.dartsscorer.ui.support.LanguageReportRow
 
@@ -76,6 +81,10 @@ fun SettingsScreen(
             LanguageRow()
             LanguageReportRow()
 
+            if (state.role.drivesScoreboard) {
+                SecondScreenSection(state.scoreboard, state.secondScreen, viewModel::setScoreboard)
+            }
+
             SectionHeader(stringResource(R.string.settings_more_phones))
             LinkRow(
                 title = stringResource(R.string.settings_mounted_camera),
@@ -112,6 +121,49 @@ fun SettingsScreen(
             DebugSettings()
         }
     }
+}
+
+/** `phase-T.md` §2, *The phone*: the switch, its status line as a polite live region, and the help text. */
+@Composable
+private fun SecondScreenSection(
+    on: Boolean,
+    screen: String?,
+    onChange: (Boolean) -> Unit,
+) {
+    SectionHeader(stringResource(R.string.scoreboard_section))
+    SwitchRow(
+        title = stringResource(R.string.scoreboard_switch),
+        subtitle = stringResource(R.string.scoreboard_switch_hint),
+        checked = on,
+        onChange = onChange,
+    )
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.base, vertical = Spacing.tight),
+        verticalArrangement = Arrangement.spacedBy(Spacing.tight),
+    ) {
+        Text(
+            when {
+                !on -> stringResource(R.string.scoreboard_status_off)
+                screen == null -> stringResource(R.string.scoreboard_status_none)
+                else -> stringResource(R.string.scoreboard_status_showing, screen)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (on && screen == null) Hint(R.string.scoreboard_help)
+        if (on) Hint(R.string.scoreboard_screen_on)
+    }
+}
+
+@Composable
+private fun Hint(
+    @StringRes text: Int,
+) {
+    Text(
+        stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
