@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { REFUSAL_HEADER } from "../src/handler.ts";
-import { BASE, TODAY, World, del, jpeg, post, randomToken, sendable } from "./fakes.ts";
+import { REFUSAL_HEADER, isPaused } from "../src/handler.ts";
+import { forgetStoredAddresses } from "../src/limits.ts";
+import { BASE, MapStore, TODAY, World, del, jpeg, post, randomToken, sendable } from "./fakes.ts";
 
 const photoKey = (id: string) => `photos/${id}.jpg`;
 const labelsKey = (id: string) => `labels/${id}.json`;
@@ -169,20 +170,57 @@ describe("the limits", () => {
     assert.equal((await world.send(post(await sendable(), { ip: "2001:db8:a:c::1" }))).status, 201);
   });
 
-  it("lets the IP send again once the hour turns, and forgets the hour's counts", async () => {
+  it("lets the IP send again once the hour turns", async () => {
     const world = new World();
     for (let i = 0; i < 20; i++) await stored(world);
     world.clock += 3_600_000;
+    for (let i = 0; i < 20; i++) await stored(world);
+    await refusedWithoutWrites(world, post(await sendable()), 429, "rate");
+  });
+
+  it("starts the hour's counts again when the object is evicted, and keeps the day's", async () => {
+    const world = new World();
+    for (let i = 0; i < 20; i++) await stored(world);
+    world.evict();
     assert.equal((await world.send(post(await sendable()))).status, 201);
-    const ipKeys = [...world.store.map.keys()].filter((k) => k.startsWith("ip:"));
-    assert.equal(ipKeys.length, 1);
-    assert.ok(!ipKeys[0].includes("198.51.100.7"));
+    assert.deepEqual(world.store.map.get("day:upload"), { day: TODAY, count: 21 });
+  });
+
+  it("never writes anything derived from an address to storage", async () => {
+    const world = new World();
+    const ips = ["198.51.100.7", "203.0.113.9", "2001:db8:a:b::1"];
+    for (const ip of ips) {
+      for (let i = 0; i < 21; i++) await world.send(post(await sendable(), { ip }));
+      await world.send(del(crypto.randomUUID(), randomToken(), ip));
+    }
+    world.clock += 3_600_000;
+    await world.send(post(await sendable()));
+    assert.ok(world.store.puts.length > 0);
+    for (const { key, value } of world.store.puts) {
+      assert.ok(key === "day:upload" || key === "day:delete", `stored ${key}`);
+      assert.deepEqual(Object.keys(value as object).sort(), ["count", "day"]);
+    }
+    assert.deepEqual([...world.store.map.keys()].sort(), ["day:delete", "day:upload"]);
+  });
+
+  it("deletes the hour's key and counts an earlier build stored, and keeps the day's", async () => {
+    const store = new MapStore();
+    store.map.set("hour", { hour: 1, key: "ab" });
+    for (let i = 0; i < 300; i++) store.map.set(`ip:upload:${i}`, 1);
+    store.map.set("day:upload", { day: TODAY, count: 3 });
+    await forgetStoredAddresses(store);
+    assert.deepEqual([...store.map.keys()], ["day:upload"]);
   });
 
   it("refuses an upload past the day's 1,000 with full", async () => {
     const world = new World();
     world.fillDay("upload", 1_000);
     await refusedWithoutWrites(world, post(await sendable()), 503, "full");
+  });
+
+  it("reads the kill switch as on for any value but empty, false or 0", () => {
+    for (const on of ["true", "True", " true ", "1", "yes", "on", "TRUE\n"]) assert.equal(isPaused(on), true, on);
+    for (const off of [undefined, "", " ", "false", "FALSE", " false ", "0"]) assert.equal(isPaused(off), false, off);
   });
 
   it("answers a new id with paused while the kill switch is on", async () => {

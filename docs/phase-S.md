@@ -745,6 +745,21 @@ written:
   never served keeps the endpoint from being a way to distribute anything.
 - **Not done**: Play Integrity (D12), CAPTCHAs, app-embedded keys. A key in an app is public the day
   the app is.
+- **As B built it** (2026-12-10):
+  - **The hourly limits are counted in a Durable Object, in memory only.** Workers' rate-limiting
+    binding counts only over 10 or 60 seconds, so the per-IP counts live in one Durable Object,
+    `Limits`, in the EU jurisdiction, under an HMAC of the address (an IPv6 sender by its /64) with
+    a key made for the clock hour. The key and the counts are held in the object's memory and never
+    written to its storage, because ADR-0011 says the IP is seen but not stored: a stored key beside
+    stored HMACs would let every IPv4 sender be recovered by hashing all 2^32 addresses, and a SQLite
+    Durable Object keeps 30 days of point-in-time recovery, so deleting them at the hour would not
+    have unstored them. What is stored is the two daily counts, a number and the day each, so
+    nothing stored, the 30-day recovery window included, can be tied to an address. The accepted
+    cost: when Cloudflare evicts the object, the hour's per-IP counts start again early; the daily
+    caps are stored and still hold, and they are the cost ceiling.
+  - **The kill switch fails closed**: `SENDING_PAUSED` set to anything but `false` or `0` (in any
+    case, spaces trimmed) pauses, so a typo in an emergency still stops sending; only an empty or
+    missing value leaves it off.
 
 ## 8. The paperwork (C)
 

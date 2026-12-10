@@ -84,12 +84,14 @@ export class FakeBucket implements Store {
 
 export class MapStore implements CounterStore {
   readonly map = new Map<string, unknown>();
+  readonly puts: { key: string; value: unknown }[] = [];
 
   async get<T>(key: string) {
     return this.map.get(key) as T | undefined;
   }
 
   async put<T>(key: string, value: T) {
+    this.puts.push({ key, value: structuredClone(value) });
     this.map.set(key, structuredClone(value));
   }
 
@@ -112,7 +114,7 @@ export class World {
   readonly points: { blobs: string[] }[] = [];
   paused = false;
   clock = Date.parse(`${TODAY}T12:00:00Z`);
-  private readonly counter = new LimitCounter(this.store, () => this.clock);
+  private counter = new LimitCounter(this.store, () => this.clock);
 
   deps(): Deps {
     return {
@@ -126,6 +128,10 @@ export class World {
 
   send(request: Request): Promise<Response> {
     return handle(request, this.deps());
+  }
+
+  evict(): void {
+    this.counter = new LimitCounter(this.store, () => this.clock);
   }
 
   fillDay(kind: "upload" | "delete", count: number): void {
