@@ -431,6 +431,8 @@ below the model's confidence of 0.5, shown with *Check*; not *low confidence* in
   an `inverseOnSurface` label (a corrected Dart is never unsure). No ring means the player set the
   Score; it sits on a bed's centre, not a tip, so it hides nothing, and it is kept inside the crop.
   Where it would cover another Dart's ring it moves the shortest straight way off it (2026-12-09).
+  It also moves clear of the badges already placed (2026-12-10): a second keypad correction in the
+  same Bed moves off the first one's badge instead of drawing on top of it.
   **A Miss has no bed, so it keeps its place**: a Dart set to Miss stays where it was, and one added
   by a tap sits at the tap, both as a badge (2026-11-20; until then a Miss set by hand lost its
   marker while a measured one kept it). A Dart with no place, a Miss from *Add a Dart*, a filled Miss
