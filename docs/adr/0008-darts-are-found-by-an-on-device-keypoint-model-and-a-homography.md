@@ -430,7 +430,7 @@ Visits it reads 4 exactly right and 47/108 Darts (`phase-W.md` R6).
 ## Amendment — 2026-12-10: Sent Photos, by the player's choice
 
 [ADR-0011](0011-a-player-chooses-each-photo-sent-to-train-the-model-and-can-delete-it.md)
-lets a player send a Photo they pick to the developer's store to help train the model
+lets a player send a Photo they choose to the developer's store to help train the model
 ([`phase-S.md`](../phase-S.md)). Three things above change.
 
 - **The Context's "never leave the player's own phones"** (the 2026-11-22 amendment) gains *unless the
@@ -439,7 +439,9 @@ lets a player send a Photo they pick to the developer's store to help train the 
   can train (ADR-0011 decision 9).
 - **The 2026-12-09 fence gains ADR-0011 decision 9's rules**: a Sent Photo is never in the marked
   Visits' test set nor read by `evaluate-marked`, one within 8 bits of pHash of a `phone-captures`
-  Photo is dropped as the owner's own, and one cluster of Sent Photos in five is held out.
+  Photo is dropped as the owner's own (the near-duplicate rule), one matching a Photo of DeepDarts,
+  dartscribe or a Roboflow set is dropped too (the public-set match rule), and one cluster of Sent
+  Photos in five is held out.
 
 ## Amendment — 2026-12-10: one owner Photo ships as the Sample Photo
 
