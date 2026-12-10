@@ -166,6 +166,21 @@ class FramesTest {
     }
 
     @Test
+    fun `a HELLO with a role this build does not know, at a version it speaks, is malformed`() {
+        for (version in CAMERA_LINK_VERSION..LINK_VERSION) {
+            val body =
+                ByteArrayOutputStream()
+                    .also {
+                        DataOutputStream(it).use { data ->
+                            data.writeInt(version)
+                            data.writeUTF("SOMETHING_LATER")
+                        }
+                    }.toByteArray()
+            assertThrows(FrameException::class.java) { reader(raw(body.size, 1, body)).readFrame() }
+        }
+    }
+
+    @Test
     fun `an error code this version does not know reads as unknown`() {
         val body =
             ByteArrayOutputStream()
