@@ -140,9 +140,10 @@ The app is not directed at children and collects nothing from anyone.
 - **Everything**: uninstalling the app removes everything it stored on that phone, a hub's visits and
   photos and any pairing included.
 
-The only other copy is Android's backup of the app's settings and, from a hub, of your visits, in
-your Google account, if backup is on; turn backup off in your phone's settings, or delete the backup
-under Backups in Google Drive, to remove it.
+The only other copy is Android's backup of the app's settings and, from a hub, of your visits (and,
+from a remote, of any visit still waiting for its hub), in your Google account, if backup is on;
+turn backup off in your phone's settings, or delete the backup under Backups in Google Drive, to
+remove it.
 
 ## Changes
 
