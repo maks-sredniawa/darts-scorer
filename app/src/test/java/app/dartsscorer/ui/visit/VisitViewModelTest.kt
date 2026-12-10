@@ -493,9 +493,9 @@ class VisitViewModelTest {
     fun `closing How to take the Photo hands focus back to its button`() {
         val visit = viewModel()
         visit.openHowTo()
-        assertTrue(visit.stateWhen { it.howTo }.howTo)
+        assertTrue(visit.stateWhen { it.howToSheetOpen }.howToSheetOpen)
         visit.closeHowTo()
-        assertEquals(VisitFocus.HowTo, visit.stateWhen { !it.howTo }.focus)
+        assertEquals(VisitFocus.HowTo, visit.stateWhen { !it.howToSheetOpen }.focus)
     }
 
     @Test
