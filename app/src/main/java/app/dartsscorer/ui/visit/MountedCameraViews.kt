@@ -29,7 +29,7 @@ import app.dartsscorer.theme.Spacing
 
 /**
  * The chip, its hint, the last failure and *Take with the mounted camera*: the Player's phone's camera,
- * or on a Remote its Hub's, whose button gives way to *Take a Photo* while the Hub cannot be reached.
+ * or on a Remote its Hub's, whose button waits for the Hub to say it has a camera.
  */
 @Composable
 fun MountedCameraActions(

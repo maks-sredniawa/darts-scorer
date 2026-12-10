@@ -50,16 +50,10 @@ fun hubChip(
 
 /**
  * Whether *Take with the mounted camera* is the main button. On the Player's phone, always; on a
- * Remote, while it looks for its Hub and once the Hub has a camera, but not while the Hub cannot be
- * reached: then *Take a Photo* is main, read on this phone, decided at the tap (ADR-0010, decision 9).
+ * Remote, only once its chip names the Hub's cameras: while it still looks for the Hub, or the Hub has
+ * none or cannot be reached, *Take a Photo* is main, decided at the tap (ADR-0010, decision 9).
  */
 fun takesWithCamera(
     link: PlayerLinkState,
     hub: HubView?,
-): Boolean =
-    when {
-        hub == null -> true
-        link == PlayerLinkState.LOOKING -> true
-        link == PlayerLinkState.CONNECTED -> hub.camerasPaired.let { it == null || it > 0 }
-        else -> false
-    }
+): Boolean = hub == null || hubChip(link, hub) is HubChip.Cameras
