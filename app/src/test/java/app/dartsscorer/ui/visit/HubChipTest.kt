@@ -17,7 +17,7 @@ class HubChipTest {
     @Test
     fun `a connected hub reads as still looking until its first STATUS`() {
         assertEquals(HubChip.Looking, hubChip(PlayerLinkState.CONNECTED, HubView()))
-        assertTrue(takesWithCamera(PlayerLinkState.CONNECTED, HubView()))
+        assertFalse(takesWithCamera(PlayerLinkState.CONNECTED, HubView()))
     }
 
     @Test
@@ -35,8 +35,8 @@ class HubChipTest {
     }
 
     @Test
-    fun `a remote takes with the hub's camera while looking and once the hub has one`() {
-        assertTrue(takesWithCamera(PlayerLinkState.LOOKING, HubView()))
+    fun `a remote takes with the hub's camera only once the hub says it has one`() {
+        assertFalse(takesWithCamera(PlayerLinkState.LOOKING, HubView()))
         assertTrue(takesWithCamera(PlayerLinkState.CONNECTED, HubView(1, 0)))
         assertFalse(takesWithCamera(PlayerLinkState.CONNECTED, HubView(0, 0)))
     }
