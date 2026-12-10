@@ -50,9 +50,11 @@ enum class CaptureError {
 
 /**
  * A frame is a 4-byte length, a 1-byte type and that many bytes of body (ADR-0009, decision 3).
- * [Hello]'s first field is always the protocol version, so a phone on another version is still read
- * as [ForeignHello] and told so, rather than dropped as garbage. Its layout is the same at every
- * version this build reads, which is what lets the Remote link run a newer peer at the older version.
+ * [Hello]'s first field is always the protocol version. From version 1 up its layout is frozen, a
+ * newer one only appending after the proof, so a newer peer's `HELLO` is read whole, nonce and proof
+ * included, and each link judges its version: the Remote link by [linkVersion], the camera link by
+ * [cameraLinkAccepts]. Below version 1, or with a role this build does not know, it is [ForeignHello]
+ * and told so, rather than dropped as garbage.
  */
 sealed interface Frame {
     class Hello(
@@ -335,9 +337,13 @@ fun DataOutputStream.writeFrame(frame: Frame) {
 
 private fun DataInputStream.readHello(): Frame {
     val version = readInt()
-    if (version !in CAMERA_LINK_VERSION..LINK_VERSION) return Frame.ForeignHello(version)
+    if (version < CAMERA_LINK_VERSION) return Frame.ForeignHello(version)
     val roleName = readUTF()
-    val role = PhoneRole.entries.firstOrNull { it.name == roleName } ?: throw FrameException("Unknown role $roleName")
+    val role = PhoneRole.entries.firstOrNull { it.name == roleName }
+    if (role == null) {
+        if (version > LINK_VERSION) return Frame.ForeignHello(version)
+        throw FrameException("Unknown role $roleName")
+    }
     return Frame.Hello(version, role, readUTF(), readOptional(), readOptional())
 }
 
