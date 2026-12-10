@@ -164,8 +164,10 @@ asked for E, B, C and D to be built at once (`phase-H.md` §1).
       standing schema gate above is live again: every schema version that reaches a track carries
       its five points.
 - [ ] **Readings R5 to R10**: three hours on a charger, an hour unplugged, backup and restore, the
-      camera leg and three cameras, the update from 0.5.0, mixed versions. R8's one-camera half is
-      needed before D merges; its three-camera half only with phones enough for it.
+      camera leg and three cameras, the update from 0.5.0, mixed versions. R8's one-camera half, to
+      be read before D merged, was waived by the owner on 2026-12-10 for speed (`phase-H.md` §7): it
+      is read on the released version instead, and a miss is fixed in a later release. Its
+      three-camera half only with phones enough for it.
 
 ## Phase 2 — several Photos merged, and another Angle only when needed
 
