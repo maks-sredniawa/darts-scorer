@@ -20,7 +20,7 @@ Three constraints shape it:
   there will be none for this.
   - *Amended 2026-12-10:* the exception is decided in
     [ADR-0011](0011-a-player-chooses-each-photo-sent-to-train-the-model-and-can-delete-it.md):
-    a Photo the player picks goes to the developer's store at `share.maksforge.com`. *There is no
+    a Photo the player chooses goes to the developer's store at `share.maksforge.com`. *There is no
     server* holds for the links only.
 - **The app has no network today.** `INTERNET` is removed from the merged manifest, and
   `scripts/aab-permissions.py` forbids it, because the privacy policy and the Data safety answers
@@ -338,8 +338,9 @@ ADR-0007 gains a dated amendment saying so.
   else. This makes the encryption load-bearing for the answer, not a nicety. The owner chose this
   answer on 2026-11-22 (`phase-G.md` D7) over declaring *Photos: collected, for app functionality,
   not shared*.
-- *Amended 2026-12-10 (ADR-0011 decision 10):* Data safety moves to *collected* for the Photos a
-  player sends for training. The exemption above still covers the link.
+- *Amended 2026-12-10 (ADR-0011 decision 10):* Data safety moves to *collected* for every player,
+  whether or not they ever send a Photo for training, since the form describes the app. The
+  exemption above still covers the link.
 - **The privacy policy** loses *the app has no permission to use the internet* and gains what is
   true: the app uses the local network for one thing, the Mounted camera, between the player's own
   phones; it never connects to a server; the camera permission is for the Mounted camera and the

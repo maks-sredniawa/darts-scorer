@@ -361,8 +361,9 @@ cannot be combined honestly, so this phase **collects** them and does not merge 
   names Photos and Visit records as what the app transmits, over three kinds of hop, under the same
   end-to-end-encryption exemption, and *Would change* gains *a Visit record sent in the clear or to
   anything but a paired phone* beside the Photo.
-- *Amended 2026-12-10 (ADR-0011 decision 10):* Data safety moves to *collected* for the Photos a
-  player sends for training. The exemption above still covers every hop between paired phones.
+- *Amended 2026-12-10 (ADR-0011 decision 10):* Data safety moves to *collected* for every player,
+  whether or not they ever send a Photo for training, since the form describes the app. The
+  exemption above still covers every hop between paired phones.
 - **The privacy policy changes before any release build carries a role** (`phase-H.md` D6): what the
   Hub keeps and for how long, that a single phone still keeps nothing, that Visits (never Photos)
   are in Android's backup, the Remote link and the Visit records it carries, and *Deleting your data*
