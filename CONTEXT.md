@@ -35,6 +35,8 @@ user-facing word genuinely differ, both are written here with the difference sta
 | **the app's reading** | the app's own point, Score and unsure flag for a Dart, kept through every correction so *Back to the app's reading* can restore them: the model's, from one Photo, and the merged one when a Visit's Photos are merged (docs/phase-2.md §2, §3); in code `DartRead`, held as `ShownDart.read` | the original, the prediction, in the UI |
 | **unsure** | a Dart shown with *Check*, for one reason: below the model's confidence of 0.5 (docs/phase-1.md §3), or, once Photos are merged, the Photos disagreeing on its bed, on a wire, or seen in one Photo only (docs/phase-2.md §2) | low confidence, in the UI |
 | **Tip** | a one-off payment to the developer through Google Play that **unlocks nothing** (ADR-0007). The Visit screen mentions it once, and the answer follows the user to a new phone; Help and feedback offers it for good | donation, support the project, premium, supporter |
+| **Scoreboard** | the last Visit's Score and its Darts on a drawn Board, shown large on a Second screen while the phone keeps the controls; never the Photo (`docs/phase-T.md`) | big screen, TV mode, dashboard |
+| **Second screen** | a TV or monitor connected to a phone by an HDMI cable or the phone's wireless display, which Android offers the app as a presentation display. The UI says *second screen* | TV, monitor, cast, display, external display |
 
 ## Words we deliberately avoid
 
