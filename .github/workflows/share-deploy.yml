@@ -1,0 +1,41 @@
+name: Share endpoint deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "staging (workers.dev) or production (share.maksforge.com)"
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: share-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy (${{ inputs.environment }})
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: share
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: share/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.SHARE_CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+          TARGET: ${{ inputs.environment }}
+        run: npm run "deploy:$TARGET"
