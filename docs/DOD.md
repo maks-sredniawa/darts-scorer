@@ -214,9 +214,11 @@ nothing reaches a release build before A's readings.
 [`phase-S.md`](phase-S.md), planned 2026-12-10; ADR-0011 is written from the answers. The testers
 are live, so the policy is live before any release build carries sending.
 
-- [ ] **Answer D1 to D15** at the top of `phase-S.md`: where a Sent Photo goes, per Photo or from
+- [ ] **Answer D1 to D18** at the top of `phase-S.md`: where a Sent Photo goes, per Photo or from
       the history, which Photos, the licence, retention, deletion, Fable, age, failures, Data
-      safety, the Worker's code, abuse limits, discovery, the words, the paperwork's timing.
+      safety, the Worker's code, abuse limits, discovery, the words, the paperwork's timing, and
+      the three open points of Fable's design review (the *Delete* on a result just sent, naming
+      Cloudflare and the IP address on the consent screen, a Visit with no Score).
 - [ ] **A**: ADR-0011 and `CONTEXT.md`'s terms, from the answers; `PLAN.md`'s paragraph amended.
 - [ ] **The gate (B)**, debug build only: the staging endpoint and bucket, the debug send,
       `darts-ml pull-shared` with the fence's rules; R1, R3, R4, R5 read and the verdict written
@@ -224,8 +226,10 @@ are live, so the policy is live before any release build carries sending.
 - [ ] **The paperwork (C)** merged and the policy live (R7), before D merges: the privacy policy,
       `play-app-content.md`'s Data safety, the listing in every language, `index.md`, `README.md`,
       `CLAUDE.md`, `aab-permissions.py`'s `INTERNET` reason.
-- [ ] **D**: sending released, translated, after a Fable review of its screens; the production
-      endpoint and bucket; R2, R6 and R9 read.
+- [ ] **D**: sending released, translated, built to Fable's design review in `phase-S.md` §3; on a
+      Remote, the link's version 3 and, for the history, schema version 2 with its migration; the
+      production endpoint and bucket; R2, R6 (every screen, TalkBack, font scale 2.0, keyboard)
+      and R9 read.
 - [ ] **The Console's Data safety** changed from *No data collected* to §8's answers, sent for review
       with D's upload (R8).
 - [ ] **R10**, a month after D: the bucket against the free tier, and what arrived.

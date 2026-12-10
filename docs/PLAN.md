@@ -103,7 +103,7 @@ was extracted from and the first app built from it settled on exactly this split
   system camera is in front, Miracast against the local link, the TV's overscan, and a sleeping phone.
   With a Hub, whichever phone has the Second screen drives it
 - [ ] **Phase S** — Sharing a photo, by choice ([`phase-S.md`](phase-S.md), planned 2026-12-10;
-  its decisions D1 to D15 wait on the owner, and it says first where this paragraph is loose: phase G
+  its decisions D1 to D18 wait on the owner, and it says first where this paragraph is loose: phase G
   came first, so its ADR, ADR-0011, adds only the sharing's own part): a player can send a photo
   with its corrected score to help train the model. Off by default and asked per photo; it ships in 1.0.0. Scoring is the
   same whether or not a player shares, and the new privacy policy is live before any build carries
