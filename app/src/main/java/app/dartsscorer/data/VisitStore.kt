@@ -307,13 +307,16 @@ class VisitStore(
                 darts = darts,
                 photos =
                     own.map { photo ->
+                        val reading = decodeReading(photo.reading)
                         HistoryPhoto(
                             photo.id,
                             photo.camera,
                             photo.width,
                             photo.height,
                             kept = photo.path != null,
-                            toBoard = decodeReading(photo.reading).toBoard?.toDoubleArray(),
+                            toBoard = reading.toBoard?.toDoubleArray(),
+                            number = if (photo.camera != null) photo.position + 1 else 0,
+                            darts = reading.readDarts(),
                         )
                     },
             )

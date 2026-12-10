@@ -131,6 +131,8 @@ class VisitStoreTest {
             assertEquals("the main camera scores, at Camera 2's place", 1, dao.visits.getValue("t").scoring)
             val listed = store.page(Long.MAX_VALUE, 10).single()
             assertEquals("cam2", listed.photos[listed.scoring].camera)
+            assertEquals(listOf(1, 2, 3), listed.photos.map { it.number })
+            assertEquals(listOf(1, 2, 3), listed.photos.map { it.darts.single().segment })
         }
 
     @Test

@@ -422,6 +422,49 @@ class FramesTest {
     }
 
     @Test
+    fun `a HISTORY_PAGE carries each Photo's camera and reading, and a 0_7_0 hub's page reads without them`() {
+        val read = ReadDart(10.0, 20.0, 1.0, 2.0, 0.9, Ring.TREBLE, 20)
+        val cameras =
+            HistoryVisit(
+                "v",
+                1_765_000_000_000,
+                "0.8.0",
+                0,
+                false,
+                false,
+                1,
+                listOf(edited),
+                listOf(
+                    HistoryPhoto("p1", "AB".repeat(32), 2048, 1536, true, null, number = 1),
+                    HistoryPhoto("p3", "CD".repeat(32), 2048, 1536, true, DoubleArray(9) { 1.0 }, 3, listOf(read)),
+                ),
+            )
+        val photos =
+            (reader(bytesOf(Frame.HistoryPage(1, listOf(cameras)))).readFrame() as Frame.HistoryPage)
+                .visits
+                .single()
+                .photos
+        assertEquals(listOf(1, 3), photos.map { it.number })
+        assertEquals(listOf(emptyList(), listOf(read)), photos.map { it.darts })
+
+        val trailing = 2 * (4 + 4) + (8 * 5 + 2 + Ring.TREBLE.name.length + 4)
+        val old = reader(cut(Frame.HistoryPage(1, listOf(cameras)), trailing)).readFrame() as Frame.HistoryPage
+        assertEquals(
+            listOf(0, 0),
+            old.visits
+                .single()
+                .photos
+                .map { it.number },
+        )
+        assertTrue(
+            old.visits
+                .single()
+                .photos
+                .all { it.darts.isEmpty() },
+        )
+    }
+
+    @Test
     fun `a HISTORY_PAGE over 256 KiB is refused before the body is read`() {
         assertThrows(FrameException::class.java) { reader(raw(MAX_HISTORY_PAGE_BYTES + 1, 15)).readFrame() }
     }

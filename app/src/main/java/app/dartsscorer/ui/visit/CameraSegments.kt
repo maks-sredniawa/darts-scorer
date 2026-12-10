@@ -23,7 +23,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import app.dartsscorer.R
 import app.dartsscorer.theme.Spacing
 
@@ -57,31 +56,7 @@ internal fun CameraSegments(
             )
         }
         if (photos.size < 2) return@Column
-        val counts = stringResource(R.string.visit_camera_counts)
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            photos.forEachIndexed { i, photo ->
-                val counting = photo.number == cameras.counting
-                val description = stringResource(R.string.camera_description, photo.number, resources.result(photo))
-                SegmentedButton(
-                    selected = photo.number == cameras.shown,
-                    onClick = { onShow(photo.number) },
-                    enabled = photo.phase != null,
-                    shape = SegmentedButtonDefaults.itemShape(i, photos.size),
-                    icon = { if (counting) Icon(Icons.Filled.Check, contentDescription = null) },
-                    modifier =
-                        Modifier.semantics {
-                            contentDescription = description
-                            if (counting) stateDescription = counts
-                        },
-                ) {
-                    Text(
-                        stringResource(R.string.camera_segment, photo.number, resources.total(photo)),
-                        maxLines = 1,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
-            }
-        }
+        CameraSegmentRow(photos, cameras.counting, cameras.shown, onShow)
         // After the segments in focus order; it takes no focus when it appears.
         if (cameras.shown != cameras.counting) {
             OutlinedButton(onClick = onScoreWith, modifier = Modifier.fillMaxWidth()) {
@@ -114,6 +89,41 @@ internal fun CameraSegments(
     }
 }
 
+/** A segment per camera with its total, the check on the one that counts; the History detail's too. */
+@Composable
+internal fun CameraSegmentRow(
+    photos: List<CameraPhoto>,
+    counting: Int,
+    shown: Int,
+    onShow: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val resources = LocalResources.current
+    val counts = stringResource(R.string.visit_camera_counts)
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        photos.forEachIndexed { i, photo ->
+            val isCounting = photo.number == counting
+            val named = stringResource(R.string.camera_description, photo.number, resources.result(photo))
+            // Added to the name rather than set as the state, which would hide the segment's selected state.
+            val description = if (isCounting) "$named, $counts" else named
+            SegmentedButton(
+                selected = photo.number == shown,
+                onClick = { onShow(photo.number) },
+                enabled = photo.phase != null,
+                shape = SegmentedButtonDefaults.itemShape(i, photos.size),
+                icon = { if (isCounting) Icon(Icons.Filled.Check, contentDescription = null) },
+                modifier = Modifier.semantics { contentDescription = description },
+            ) {
+                Text(
+                    stringResource(R.string.camera_segment, photo.number, resources.total(photo)),
+                    maxLines = 1,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    }
+}
+
 /** What the Visit's spoken summary adds when several cameras answered. */
 internal fun Resources.cameraSummary(state: VisitUiState): List<String> =
     listOfNotNull(
@@ -135,7 +145,7 @@ private fun Resources.result(photo: CameraPhoto): String =
         else -> getString(R.string.visit_camera_no_photo)
     }
 
-private fun Resources.showing(
+internal fun Resources.showing(
     photo: CameraPhoto,
     counts: Boolean,
 ): String =
