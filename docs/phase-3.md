@@ -341,8 +341,9 @@ Photo is the extra, in its own sentence.
 
 ### Under the first results
 
-On the first five scored results, those with a Board and at least one Dart found, under the Score and its *Check
-Dart n* lines and above the chips, as `bodyMedium` in `onSurface`:
+Among the first five scored results, on each one that found a Board and at least one Dart (a *No
+Darts found* result counts toward the five but shows no line), under the Score and its *Check Dart n*
+lines and above the chips, as `bodyMedium` in `onSurface`:
 
 - *Check each Dart against the Photo: the app still gets some wrong. Tap a Dart's chip below, or the
   Dart on the Photo, to change it.*
