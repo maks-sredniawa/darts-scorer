@@ -44,7 +44,7 @@ let us do otherwise".">
 | --- | --- |
 | Kotlin, Jetpack Compose, Material 3 | Android only, `minSdk` 26 |
 | **Navigation 3** (`androidx.navigation3`) | Replaces Navigation Compose 2.x — don't reintroduce the old one |
-| Room, on a Hub only | Schema version 1, `JournalMode.TRUNCATE`, behind the launch gate; a Player's phone never creates the database — ADR-0010 decision 7, ADR-0001's 2026-12-10 amendment |
+| Room, on a Hub, and on a Remote only while a fallback Visit waits | Schema version 1, `JournalMode.TRUNCATE`, behind the launch gate; a Player's phone never creates the database — ADR-0010 decisions 7 and 9, ADR-0001's 2026-12-10 amendment |
 | Manual DI via `AppContainer`, **not Hilt** | Constructor injection is clearer at this size and easy to migrate later |
 | Nothing scheduled, nothing posted | No WorkManager, alarms or notifications — ADR-0003's 2026-11-12 amendment |
 | Photo Picker + `TakePicture` for the handheld path; **CameraX for the Mounted camera** only | `CAMERA` is declared, so the handheld path asks for it first — ADR-0009, `phase-G.md` D5 |
