@@ -14,7 +14,7 @@ interface HubHistory {
     /** The revision held after [edit], or [UNKNOWN_REVISION] for a Visit this Hub does not hold. */
     suspend fun edit(edit: Frame.VisitEdit): Int
 
-    /** A Visit read on the Remote: stored once however often it is pushed. The revision held. */
+    /** A Visit read on the Remote: stored once however often it is pushed, a higher revision replacing its Darts. The revision held. */
     suspend fun push(push: Frame.VisitPush): Int
 
     /** Newest first, read before [before] in epoch ms. */

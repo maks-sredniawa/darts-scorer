@@ -58,6 +58,7 @@ class VisitStoreTest {
     private fun push(
         id: String,
         revision: Int = 1,
+        darts: List<EditedDart> = readingDarts(photo),
     ) = Frame.VisitPush(
         id,
         now.toEpochMilli(),
@@ -65,7 +66,7 @@ class VisitStoreTest {
         revision,
         false,
         0,
-        readingDarts(photo),
+        darts,
         listOf(photo.withJpeg()),
     )
 
@@ -103,13 +104,25 @@ class VisitStoreTest {
         }
 
     @Test
-    fun `a repeated push is stored once, and the first copy is the one kept`() =
+    fun `a repeated push is stored once`() =
         runTest {
             assertEquals(1, store.push(push("p", revision = 1)))
-            assertEquals(1, store.push(push("p", revision = 4)))
+            assertEquals(1, store.push(push("p", revision = 1)))
             assertEquals(1, dao.visits.size)
             assertEquals(1, dao.visits.getValue("p").revision)
             assertEquals(ReadOn.REMOTE, dao.visits.getValue("p").readOn)
+            assertEquals(1, dao.photos.size)
+            assertEquals("a repeated push leaves no stray files", 2, files.stored.size)
+        }
+
+    @Test
+    fun `a push at a higher revision of a Visit already held applies the correction, and a lower one does not`() =
+        runTest {
+            store.push(push("p", revision = 1))
+            assertEquals(3, store.push(push("p", revision = 3, darts = edit("p", 3, Ring.DOUBLE).darts)))
+            assertEquals(40, dao.visits.getValue("p").score)
+            assertEquals(3, store.push(push("p", revision = 2)))
+            assertEquals(40, dao.visits.getValue("p").score)
             assertEquals(1, dao.photos.size)
             assertEquals("a repeated push leaves no stray files", 2, files.stored.size)
         }
