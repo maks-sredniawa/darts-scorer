@@ -6,8 +6,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.floor
 
 class PhotoReaderTest {
     @Test
@@ -70,12 +72,12 @@ class PhotoReaderTest {
         val photo = RgbImage(SIZE, SIZE, IntArray(SIZE * SIZE))
         val faceOn = FakeKeypoints(heads)
         val darts = FakeDarts(WholeDartCase(Fixtures.WHOLE_DART_CASES.first()).dart)
-        PhotoReader(faceOn, darts).read(photo)
+        assertEquals(ReadRoute.Keypoint, PhotoReader(faceOn, darts).read(photo).route)
         assertEquals(2, faceOn.runs)
         assertEquals(0, darts.runs)
 
         val forced = FakeKeypoints(heads)
-        PhotoReader(forced, darts, SecondPass.WholeDarts).read(photo)
+        assertEquals(ReadRoute.WholeDart, PhotoReader(forced, darts, SecondPass.WholeDarts).read(photo).route)
         assertEquals(1, forced.runs)
         assertEquals(1, darts.runs)
     }
@@ -86,7 +88,7 @@ class PhotoReaderTest {
         val photo = RgbImage(case.width, case.height, IntArray(case.width * case.height))
         val keypoints = FakeKeypoints(case.first)
         val darts = FakeDarts(case.dart)
-        PhotoReader(keypoints, darts, SecondPass.Routed).read(photo)
+        assertEquals(ReadRoute.WholeDart, PhotoReader(keypoints, darts, SecondPass.Routed).read(photo).route)
         assertEquals(1, keypoints.runs)
         assertEquals(1, darts.runs)
 
@@ -97,6 +99,19 @@ class PhotoReaderTest {
     }
 
     @Test
+    fun theRouteIsTheOneTheFirstPassChoseWhenTheSecondPassBoardFallsAcrossTheCutoff() {
+        val keypoints = SequenceKeypoints(squashedHeads(0.96), squashedHeads(0.94))
+        val darts = FakeDarts(WholeDartCase(Fixtures.WHOLE_DART_CASES.first()).dart)
+        val located = PhotoReader(keypoints, darts, SecondPass.Routed).read(RgbImage(SIZE, SIZE, IntArray(SIZE * SIZE)))
+
+        assertEquals(2, keypoints.runs)
+        assertEquals(0, darts.runs)
+        val secondPass = Route.axisRatio(checkNotNull(located.toBoard))
+        assertTrue("second pass ratio $secondPass", secondPass < Route.FACE_ON_CUTOFF && secondPass > 0.93)
+        assertEquals(ReadRoute.Keypoint, located.route)
+    }
+
+    @Test
     fun noBoardRunsNoSecondPass() {
         val record = Fixtures.json("heads-no-board.json").jsonObject
         val keypoints =
@@ -104,6 +119,7 @@ class PhotoReaderTest {
         val darts = FakeDarts(WholeDartCase(Fixtures.WHOLE_DART_CASES.first()).dart)
         val located = PhotoReader(keypoints, darts).read(RgbImage(150, 600, IntArray(150 * 600)))
         assertFalse(located.found)
+        assertEquals(ReadRoute.Keypoint, located.route)
         assertEquals(1, keypoints.runs)
         assertEquals(0, darts.runs)
     }
@@ -121,6 +137,35 @@ class PhotoReaderTest {
         }
     }
 
+    private class SequenceKeypoints(
+        private vararg val passes: Heads,
+    ) : KeypointModel {
+        var runs = 0
+        override val inputSize = SIZE
+
+        override fun run(input: FloatArray): Heads = passes[runs++]
+    }
+
+    private fun squashedHeads(ratio: Double): Heads {
+        val grid = SIZE / Decoding.BOARD_STRIDE
+        val plane = grid * grid
+        val channels = Decoding.CALIBRATION_CHANNELS
+        val board = FloatArray((channels + 2) * plane)
+        board.fill(NO_PEAK, 0, channels * plane)
+        Board.CALIBRATION_POINTS.forEachIndexed { channel, point ->
+            val x = (SIZE / 2 + MM_TO_INPUT * point.mm.x) / Decoding.BOARD_STRIDE
+            val y = (SIZE / 2 + MM_TO_INPUT * ratio * point.mm.y) / Decoding.BOARD_STRIDE
+            val cell = floor(y).toInt() * grid + floor(x).toInt()
+            board[channel * plane + cell] = PEAK
+            board[channels * plane + cell] = (x - floor(x)).toFloat()
+            board[(channels + 1) * plane + cell] = (y - floor(y)).toFloat()
+        }
+        val entryGrid = SIZE / 2
+        val entry = FloatArray(3 * entryGrid * entryGrid)
+        entry.fill(NO_PEAK, 0, entryGrid * entryGrid)
+        return Heads(Tensor3(channels + 2, grid, grid, board), Tensor3(3, entryGrid, entryGrid, entry))
+    }
+
     private class FakeDarts(
         private val dart: Tensor3,
     ) : DartModel {
@@ -136,5 +181,8 @@ class PhotoReaderTest {
 
     private companion object {
         const val SIZE = 640
+        const val MM_TO_INPUT = 1.5
+        const val PEAK = 10f
+        const val NO_PEAK = -30f
     }
 }

@@ -127,7 +127,10 @@ class VisitViewModelTest {
 
     @Test
     fun `the origin says how the Photo came, and a restore keeps it, or reads it as picked`() {
-        photos.next = board(FoundDart(400.0, 194.0, 0.4, Score(Ring.TREBLE, 20))).copy(route = ReadRoute.WholeDart)
+        photos.next =
+            board(FoundDart(400.0, 194.0, 0.4, Score(Ring.TREBLE, 20))).let {
+                it.copy(located = it.located.copy(route = ReadRoute.WholeDart))
+            }
         val saved = SavedStateHandle()
         val visit = viewModel(saved)
         visit.photoChosen("content://picked/1")
