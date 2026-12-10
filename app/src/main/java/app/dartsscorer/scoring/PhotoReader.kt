@@ -38,20 +38,32 @@ data class Located(
 
 /**
  * `ml/`'s `locate` for one Photo: letterboxed and read once to find the Board, re-framed on it and
- * read again for the Darts (phase-1.md §0). With [darts], that second read is the whole-dart model's,
- * framed at [Warp.WHOLE_DART_FILL], and the Board stays the first read's (phase-W.md §2). The class the
- * Visit screen calls, and the one the parity test holds to Python.
+ * read again for the Darts (phase-1.md §0). The whole-dart model's second read is framed at
+ * [Warp.WHOLE_DART_FILL] and keeps the first read's Board (phase-W.md §2); [pass] picks it, and
+ * [SecondPass.Routed] picks it only for a Board not seen face-on (phase-W.md §5). The class the Visit
+ * screen calls, and the one the parity test holds to Python.
  */
 class PhotoReader(
     private val model: KeypointModel,
     private val darts: DartModel? = null,
+    private val pass: SecondPass = if (darts == null) SecondPass.Points else SecondPass.Routed,
 ) {
+    init {
+        require(darts != null || pass == SecondPass.Points) { "the $pass pass needs the whole-dart model" }
+    }
+
     fun read(photo: RgbImage): Located {
         val size = model.inputSize
         val first = Warp.letterbox(photo.width, photo.height, size)
         val board = located(first, model.run(Warp.input(photo, first, size)))
         val toBoard = board.toBoard ?: return Located(null)
-        if (darts == null) {
+        val wholeDarts =
+            when (pass) {
+                SecondPass.Routed -> !Route.faceOn(toBoard)
+                SecondPass.WholeDarts -> true
+                SecondPass.Points -> false
+            }
+        if (darts == null || !wholeDarts) {
             val second = Warp.framing(toBoard.inverse(), size)
             return located(second, model.run(Warp.input(photo, second, size)))
         }

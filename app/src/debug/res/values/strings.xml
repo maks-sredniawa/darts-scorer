@@ -24,6 +24,7 @@
         <item quantity="other">%1$d threads per Photo read</item>
     </plurals>
     <string name="debug_second_pass" translatable="false">Second pass (phase W)</string>
+    <string name="debug_second_pass_routed" translatable="false">By angle</string>
     <string name="debug_second_pass_whole_darts" translatable="false">Whole Darts</string>
     <string name="debug_second_pass_points" translatable="false">Points (shipped)</string>
     <string name="debug_capture" translatable="false">Capture a Photo (debug, logs it)</string>

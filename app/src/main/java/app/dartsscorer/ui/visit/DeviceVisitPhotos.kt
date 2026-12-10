@@ -112,7 +112,7 @@ class DeviceVisitPhotos(
     ) {
         private val model = LiteRtModel(context, threads)
         private val darts =
-            if (pass == SecondPass.WholeDarts) {
+            if (pass != SecondPass.Points) {
                 try {
                     LiteRtDartModel(context, threads)
                 } catch (e: Throwable) {
@@ -122,7 +122,7 @@ class DeviceVisitPhotos(
             } else {
                 null
             }
-        val reader = PhotoReader(model, darts)
+        val reader = PhotoReader(model, darts, pass)
 
         fun close() {
             model.close()

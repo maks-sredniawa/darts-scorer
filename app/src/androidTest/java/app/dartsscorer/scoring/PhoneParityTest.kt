@@ -19,7 +19,7 @@ import kotlin.math.hypot
 
 /**
  * Phase 1's gate (phase-1.md §1), and phase W's when `expected.json` names a whole-dart run
- * (phase-W.md §1), driven by `darts-ml phone-parity`, which pushes the Photos and Python's results into
+ * (phase-W.md §1): then the app's route (phase-W.md §5) picks the second pass, as Python's did. Driven by `darts-ml phone-parity`, which pushes the Photos and Python's results into
  * the app's external files and runs one method at a time. Without them both methods are skipped, so
  * CI's instrumented legs stay green with no `DARTS_DATA`.
  */
@@ -53,6 +53,7 @@ class PhoneParityTest {
         val expected = JSONObject(expectedFile.readText())
         val photos = expected.getJSONArray("photos")
         val wholeDart = expected.has("whole_dart")
+        val pythonCutoff = expected.optDouble("face_on_cutoff", Route.FACE_ON_CUTOFF)
         val reader = LiteRtModel(context)
         val darts = if (wholeDart) LiteRtDartModel(context) else null
         val lines = mutableListOf<String>()
@@ -118,7 +119,8 @@ class PhoneParityTest {
         val count = photos.length()
         val sameDarts = count - dartsDiffer.size
         val pass =
-            boardOnOneSide.isEmpty() &&
+            pythonCutoff == Route.FACE_ON_CUTOFF &&
+                boardOnOneSide.isEmpty() &&
                 crossingsOver.isEmpty() &&
                 if (wholeDart) {
                     countsDiffer.isEmpty() && entriesOver.isEmpty()
@@ -134,6 +136,7 @@ class PhoneParityTest {
             "kept Darts' Scores the same in $sameDarts of $count Photos (%.1f%%; the bar is %.0f%%)"
                 .format(100.0 * sameDarts / count, 100 * SAME_DARTS)
         if (wholeDart) {
+            lines += "route: face-on from an axis ratio of ${Route.FACE_ON_CUTOFF} here, $pythonCutoff in Python"
             lines += "whole-dart run ${expected.getString("whole_dart")}: the same number of Darts in " +
                 "${bothFound - countsDiffer.size} of $bothFound Photos with a Board"
             lines +=
