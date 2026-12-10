@@ -246,11 +246,11 @@ class RoleVisitLinks(
 
             override fun edited(
                 photo: String,
-                visit: VisitPhase.Shown,
+                visit: VisitPhase,
             ) {
                 val held = onHub ?: return
                 val number = held.numbers[photo] ?: return
-                val darts = visit.darts.map { it.toEdited() }
+                val darts = (visit as? VisitPhase.Shown)?.darts.orEmpty().map { it.toEdited() }
                 synchronized(held) {
                     val sent = held.sent[photo]
                     if (sent == null) held.sent[photo] = darts
