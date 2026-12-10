@@ -36,35 +36,7 @@
     <string name="debug_link_address" translatable="false">Camera address, host:port (debug, instead of NSD)</string>
     <string name="debug_link_address_use" translatable="false">Use</string>
     <string name="debug_link_capture" translatable="false">Capture through the link (debug, logs it)</string>
-    <string name="debug_role" translatable="false">This phone is (debug, phase H)</string>
-    <string name="debug_role_player" translatable="false">As release</string>
-    <string name="debug_role_hub" translatable="false">A hub</string>
-    <string name="debug_role_remote" translatable="false">A remote</string>
-    <string name="debug_hub_serving" translatable="false">Serving as the hub while this screen is open</string>
-    <string name="debug_hub_code" translatable="false">Code for the remote: %1$s</string>
-    <string name="debug_hub_remote" translatable="false">Remote paired: %1$s; connected: %2$s</string>
-    <string name="debug_hub_camera" translatable="false">Camera: %1$s, %2$s</string>
-    <string name="debug_copy" translatable="false">Copy the code</string>
-    <string name="debug_new_code" translatable="false">New code</string>
-    <string name="debug_unpair_remote" translatable="false">Unpair the remote</string>
-    <string name="debug_none" translatable="false">none</string>
-    <string name="debug_remote_code" translatable="false">The hub\'s code</string>
-    <string name="debug_pair" translatable="false">Pair</string>
-    <string name="debug_remote_not_a_code" translatable="false">That is not a pairing code</string>
-    <string name="debug_remote_camera_code" translatable="false">That is a mounted camera\'s code. Pair the camera on the hub, Add a mounted camera.</string>
-    <string name="debug_remote_pairing" translatable="false">Pairing…</string>
-    <string name="debug_remote_pairing_result" translatable="false">Pairing: %1$s</string>
-    <string name="debug_remote_hub" translatable="false">Hub: %1$s</string>
-    <string name="debug_unpair_hub" translatable="false">Unpair the hub</string>
     <string name="debug_hub_address" translatable="false">Hub address, host:port (debug, instead of NSD)</string>
-    <string name="debug_remote_status" translatable="false">Remote link (debug): %1$s</string>
-    <string name="debug_remote_looking" translatable="false">Looking for the hub</string>
-    <string name="debug_remote_connected" translatable="false">Hub connected, %1$d of %2$d cameras</string>
-    <string name="debug_remote_reading" translatable="false">, reading</string>
-    <string name="debug_remote_not_found" translatable="false">Hub not found</string>
-    <string name="debug_remote_pair_again" translatable="false">Pair again</string>
-    <string name="debug_remote_update_hub" translatable="false">Update Darts Scorer on the hub</string>
-    <string name="debug_remote_update_remote" translatable="false">Update Darts Scorer on the remote</string>
     <plurals name="debug_marked_visits" translatable="false">
         <item quantity="one">%1$d marked Visit kept for darts-ml pull-marked</item>
         <item quantity="other">%1$d marked Visits kept for darts-ml pull-marked</item>

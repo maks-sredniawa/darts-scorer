@@ -23,6 +23,7 @@ data class SettingsUiState(
     val materialYou: Boolean = false,
     val cameraRole: Boolean = false,
     val cameraPaired: Boolean = false,
+    val role: PhoneRole = PhoneRole.PLAYER,
 )
 
 class SettingsViewModel(
@@ -36,7 +37,7 @@ class SettingsViewModel(
             pairing.role,
             pairing.cameraPins,
         ) { theme, materialYou, role, cameras ->
-            SettingsUiState(theme, materialYou, role == PhoneRole.MOUNTED_CAMERA, cameras.isNotEmpty())
+            SettingsUiState(theme, materialYou, role == PhoneRole.MOUNTED_CAMERA, cameras.isNotEmpty(), role)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     /**

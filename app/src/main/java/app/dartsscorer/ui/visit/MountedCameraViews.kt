@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -26,26 +27,34 @@ import app.dartsscorer.R
 import app.dartsscorer.link.PlayerLinkState
 import app.dartsscorer.theme.Spacing
 
+/**
+ * The chip, its hint, the last failure and *Take with the mounted camera*: the Player's phone's camera,
+ * or on a Remote its Hub's, whose button gives way to *Take a Photo* while the Hub cannot be reached.
+ */
 @Composable
 fun MountedCameraActions(
     camera: MountedCameraUi,
     onTake: () -> Unit,
 ) {
+    val hub = camera.hub
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
-        LinkChip(camera.link)
+        if (hub == null) LinkChip(camera.link) else HubChipLine(hubChip(camera.link, hub))
         when (camera.link) {
-            PlayerLinkState.NOT_FOUND -> Hint(R.string.visit_camera_not_found_hint)
-            PlayerLinkState.PAIR_AGAIN -> Hint(R.string.visit_camera_pair_again_hint)
+            PlayerLinkState.NOT_FOUND ->
+                Hint(if (hub == null) R.string.visit_camera_not_found_hint else R.string.visit_hub_not_found_hint)
+            PlayerLinkState.PAIR_AGAIN ->
+                Hint(if (hub == null) R.string.visit_camera_pair_again_hint else R.string.visit_hub_pair_again_hint)
             else -> Unit
         }
         camera.failure?.takeUnless { it.saidBy(camera.link) }?.let { failure ->
             Text(
-                stringResource(failure.message()),
+                stringResource(if (hub == null) failure.message() else failure.hubMessage()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
         }
+        if (!takesWithCamera(camera.link, hub)) return@Column
         val taking = stringResource(R.string.visit_taking_photo)
         // Left enabled while capturing, so TalkBack's focus never sits on a control just disabled.
         Button(
@@ -95,6 +104,39 @@ private fun LinkChip(link: PlayerLinkState) {
     }
 }
 
+/** A Remote's chip: its Hub's state, and the Hub's cameras once connected (`phase-H.md` §5). */
+@Composable
+fun HubChipLine(
+    chip: HubChip,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
+        modifier = modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        val icon =
+            when (chip) {
+                is HubChip.Cameras, HubChip.NoCamera -> rememberVectorPainter(Icons.Filled.CheckCircle)
+                HubChip.Looking -> painterResource(R.drawable.ic_hourglass_empty)
+                else -> rememberVectorPainter(Icons.Filled.Warning)
+            }
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val words =
+            when (chip) {
+                HubChip.Looking -> stringResource(R.string.hub_looking)
+                is HubChip.Cameras ->
+                    pluralStringResource(R.plurals.hub_connected_cameras, chip.paired, chip.connected, chip.paired)
+                HubChip.NoCamera -> stringResource(R.string.hub_connected_no_camera)
+                HubChip.NotFound -> stringResource(R.string.hub_not_found)
+                HubChip.PairAgain -> stringResource(R.string.link_pair_again)
+                HubChip.UpdateHub -> stringResource(R.string.hub_update_hub)
+                HubChip.UpdateRemote -> stringResource(R.string.hub_update_remote)
+            }
+        Text(words, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
 @Composable
 private fun Hint(
     @StringRes text: Int,
@@ -122,6 +164,16 @@ private fun CameraFailure.saidBy(link: PlayerLinkState): Boolean =
         CameraFailure.PairAgain -> link == PlayerLinkState.PAIR_AGAIN
         CameraFailure.Outdated -> link == PlayerLinkState.OUTDATED
         else -> false
+    }
+
+@StringRes
+private fun CameraFailure.hubMessage(): Int =
+    when (this) {
+        CameraFailure.NoReply -> R.string.visit_hub_no_reply
+        CameraFailure.Lost -> R.string.visit_hub_lost
+        CameraFailure.NotFound -> R.string.hub_not_found
+        CameraFailure.PairAgain -> R.string.visit_hub_pair_again_hint
+        else -> message()
     }
 
 @StringRes

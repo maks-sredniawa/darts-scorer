@@ -8,14 +8,17 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.dartsscorer.MainApplication
 import app.dartsscorer.camera.PairingStore
+import app.dartsscorer.camera.PhoneRole
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class MountedCameraUiState(
     val cameraPaired: Boolean = false,
+    /** On a Remote, cameras are added on its Hub (`phase-H.md` §5, *Choosing the role*). */
+    val onRemote: Boolean = false,
 )
 
 /**
@@ -26,9 +29,9 @@ class MountedCameraViewModel(
     private val pairing: PairingStore,
 ) : ViewModel() {
     val state: StateFlow<MountedCameraUiState> =
-        pairing.cameraPins
-            .map { MountedCameraUiState(cameraPaired = it.isNotEmpty()) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MountedCameraUiState())
+        combine(pairing.cameraPins, pairing.role) { pins, role ->
+            MountedCameraUiState(cameraPaired = pins.isNotEmpty(), onRemote = role == PhoneRole.REMOTE)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MountedCameraUiState())
 
     fun cameraPermissionAnswered() {
         viewModelScope.launch { pairing.markCameraAsked() }

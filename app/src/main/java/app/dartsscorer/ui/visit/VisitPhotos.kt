@@ -5,11 +5,15 @@ import app.dartsscorer.scoring.Located
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
-/** What one stored Photo gave: its size in pixels and what [app.dartsscorer.scoring.PhotoReader] found on it. */
+/**
+ * What one stored Photo gave: its size in pixels and what [app.dartsscorer.scoring.PhotoReader] found on
+ * it. [readHere] marks a Remote's Photo read on itself because its Hub could not be reached.
+ */
 data class PhotoReading(
     val width: Int,
     val height: Int,
     val located: Located,
+    val readHere: Boolean = false,
 )
 
 /**
@@ -66,4 +70,7 @@ interface VisitLinks {
     val pin: Flow<String?>
 
     val photos: VisitPhotos
+
+    /** On a Remote, what its Hub said beyond the link's state; null on the Player's phone. */
+    val hub: Flow<HubView?>
 }

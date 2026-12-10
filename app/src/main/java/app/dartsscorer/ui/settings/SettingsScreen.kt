@@ -1,5 +1,6 @@
 package app.dartsscorer.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.dartsscorer.R
+import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.data.ThemeMode
 import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.appViewModelExtras
@@ -40,6 +42,7 @@ fun SettingsScreen(
     onOpenLicences: () -> Unit,
     onOpenSupport: () -> Unit,
     onOpenMountedCamera: () -> Unit,
+    onOpenHubAndRemote: (remote: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel =
         viewModel(factory = SettingsViewModel.Factory, extras = appViewModelExtras()),
@@ -75,7 +78,7 @@ fun SettingsScreen(
             LanguageRow()
             LanguageReportRow()
 
-            SectionHeader(stringResource(R.string.settings_camera))
+            SectionHeader(stringResource(R.string.settings_more_phones))
             LinkRow(
                 title = stringResource(R.string.settings_mounted_camera),
                 subtitle =
@@ -88,6 +91,12 @@ fun SettingsScreen(
                     ),
                 target = LinkTarget.Inside,
                 onClick = onOpenMountedCamera,
+            )
+            LinkRow(
+                title = stringResource(R.string.settings_hub_remote),
+                subtitle = stringResource(hubAndRemoteSubtitle(state.role)),
+                target = LinkTarget.Inside,
+                onClick = { onOpenHubAndRemote(state.role == PhoneRole.REMOTE) },
             )
 
             SectionHeader(stringResource(R.string.settings_data))
@@ -165,6 +174,15 @@ private fun RestoreDefaultsRow(onRestore: () -> Unit) {
         )
     }
 }
+
+/** The *Hub and remote* row's subtitle: a remote is a remote once paired (`phase-H.md` §5, *Choosing the role*). */
+@StringRes
+internal fun hubAndRemoteSubtitle(role: PhoneRole): Int =
+    when (role) {
+        PhoneRole.HUB -> R.string.settings_hub_remote_hub
+        PhoneRole.REMOTE -> R.string.settings_hub_remote_remote
+        PhoneRole.PLAYER, PhoneRole.MOUNTED_CAMERA -> R.string.settings_hub_remote_off
+    }
 
 private fun ThemeMode.labelRes(): Int =
     when (this) {

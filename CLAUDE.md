@@ -51,6 +51,7 @@ let us do otherwise".">
 | Coil 3 images | Compose-native, local files only |
 | Play Billing (`tip/`), for the tip only | Unlocks nothing; adds `BILLING`. `INTERNET` is kept for the link, and billing's logging backend (`transport-backend-cct`) is excluded — ADR-0007, ADR-0009 decision 12 |
 | The link (`link/`): NSD, then mutual TLS pinned both ways | Platform `SSLSocket` and a Keystore EC key, no library; local peers only; the pins in the no-backup pairing store — ADR-0009 decisions 2 to 4 |
+| Four roles: the Player's phone (the default), Mounted camera, Hub and Remote | A Hub reads and keeps the Visits while its screen is in front; a Remote holds the controls and reads on itself only while its Hub cannot be reached; the Remote link is the camera link's shape — ADR-0010 |
 | On-device storage only | No backend. Auto Backup, include-only: the preferences, never a photo — ADR-0005 |
 | `ml/`: uv, Python 3.12, code only | The data tools, off the phone; Photos, labels and training weights live in `DARTS_DATA`, never in git. The exported model the app ships is committed, in `assets/model/` — ADR-0008 (2026-11-20), `docs/phase-1.md` D1 |
 | LiteRT 1.4.2 (`scoring/`), on the CPU | The model on the phone; its Kotlin pipeline is held to `ml/`'s `locate()` by phase 1's gate — ADR-0008 (2026-11-19) |
@@ -134,11 +135,12 @@ app/src/main/java/<namespace>/
   scoring/     a Photo in, the Board and its Darts out: the port of ml/'s locate(), on LiteRT
   camera/      the Mounted camera (ADR-0009): CameraX, the pairing payload, the no-backup pairing
                store with the role, and the dim rules; its screens are in ui/camera/
-  link/        the Mounted camera's link (ADR-0009): the Keystore key, NSD, the frames, the pinned TLS,
-               the pairing proof and the local-peer check
+  link/        the Mounted camera's link (ADR-0009) and the Remote link (ADR-0010): the Keystore key, NSD,
+               the frames, the pinned TLS, the pairing proof and the local-peer check
   tip/         the tip through Play Billing, held by AppContainer so a purchase finishes after its
                screen is gone, and the rule for its one ask on the home screen (ADR-0007)
-  ui/          Compose screens + ViewModels, one package per area; ui/visit/ is the home tab
+  ui/          Compose screens + ViewModels, one package per area; ui/visit/ is the home tab, and
+               ui/roles/ holds the Hub's screen, the Remote's pairing and the choice between them
   ui/support/  Help and feedback, Credits and Settings' About rows — shared by every app. Only
                SupportConfig.kt is this app's; the rest, and each strings.xml's shared:support block,
                arrive from android-starter's scripts/sync-support.py, so change them there

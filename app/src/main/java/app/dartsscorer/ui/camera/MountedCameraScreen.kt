@@ -74,10 +74,10 @@ fun MountedCameraScreen(
                 title = stringResource(R.string.mounted_camera_add),
                 subtitle =
                     stringResource(
-                        if (state.cameraPaired) {
-                            R.string.mounted_camera_add_paired
-                        } else {
-                            R.string.mounted_camera_add_hint
+                        when {
+                            state.onRemote -> R.string.mounted_camera_on_hub
+                            state.cameraPaired -> R.string.mounted_camera_add_paired
+                            else -> R.string.mounted_camera_add_hint
                         },
                     ),
                 target = LinkTarget.Inside,

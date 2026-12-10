@@ -37,6 +37,14 @@ class DimTimerTest {
     }
 
     @Test
+    fun `the hub's timer dims 30 s after it starts, with no capture, and an open code holds it off`() {
+        val hub = DimTimer.alwaysArmed(now = 1_000)
+        assertEquals(31_000L, hub.dimsAt())
+        assertNull(hub.input(active = true, now = 2_000).dimsAt())
+        assertEquals(40_000L, hub.touched(10_000).dimsAt())
+    }
+
+    @Test
     fun `the status line always moves to another row and stays on the grid`() {
         val random = Random(7)
         var slot = DimSlot.Start

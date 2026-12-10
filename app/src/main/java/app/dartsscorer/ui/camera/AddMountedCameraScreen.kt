@@ -96,13 +96,28 @@ fun AddMountedCameraScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { modifier ->
         Column(modifier.verticalScroll(rememberScrollState())) {
+            if (state.onRemote) {
+                Text(
+                    stringResource(R.string.mounted_camera_on_hub),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = Spacing.base),
+                )
+                return@Column
+            }
             if (state.paired) SectionHeader(stringResource(R.string.add_camera_paired_header))
             // One node in both states, so pairing is announced as a change of this live region.
             LinkStatus(state)
             if (state.paired) {
                 PairedActions(state.link, viewModel::unpair)
             } else {
-                state.code?.let { PairingCode(it, snackbar) }
+                state.code?.let {
+                    PairingCodeBlock(
+                        it,
+                        snackbar,
+                        listOf(stringResource(R.string.add_camera_step_1), stringResource(R.string.add_camera_step_2)),
+                        stringResource(R.string.add_camera_qr_description),
+                    )
+                }
             }
             DebugPlayerLink(viewModel::capture)
         }
@@ -176,22 +191,25 @@ private fun PlayerLinkState.label(): Int =
         PlayerLinkState.OUTDATED -> R.string.link_outdated
     }
 
+/** The QR, its text to copy or share, and the caption: a camera's code here, a Remote's on the Hub's screen. */
 @Composable
-private fun PairingCode(
+internal fun PairingCodeBlock(
     code: String,
     snackbar: SnackbarHostState,
+    steps: List<String>,
+    qrDescription: String,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val copied = stringResource(R.string.add_camera_copied)
     Column(
-        modifier = Modifier.padding(horizontal = Spacing.base),
+        modifier = modifier.padding(horizontal = Spacing.base),
         verticalArrangement = Arrangement.spacedBy(Spacing.tight),
     ) {
-        Text(stringResource(R.string.add_camera_step_1), style = MaterialTheme.typography.bodyLarge)
-        Text(stringResource(R.string.add_camera_step_2), style = MaterialTheme.typography.bodyLarge)
-        Qr(code, Modifier.padding(vertical = Spacing.base))
+        steps.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        Qr(code, qrDescription, Modifier.padding(vertical = Spacing.base))
         val label = stringResource(R.string.add_camera_copy)
         OutlinedButton(
             onClick = {
@@ -239,6 +257,7 @@ private fun PairingCode(
 @Composable
 private fun Qr(
     code: String,
+    description: String,
     modifier: Modifier = Modifier,
 ) {
     val matrix = remember(code) { qrMatrix(code) }
@@ -246,7 +265,6 @@ private fun Qr(
     val dark = colors.surface.luminance() < 0.5f
     val ground = if (dark) colors.inverseSurface else colors.surface
     val modules = if (dark) colors.inverseOnSurface else colors.onSurface
-    val description = stringResource(R.string.add_camera_qr_description)
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, QR_MAX)
         Surface(shape = MaterialTheme.shapes.medium, color = ground) {

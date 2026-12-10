@@ -193,10 +193,7 @@ fun VisitScreen(
             SnackbarHost(snackbar, Modifier.onSizeChanged { snackbarHeight = with(density) { it.height.toDp() } })
         },
     ) { insets ->
-        val notice: @Composable () -> Unit = {
-            Notice(state.notice)
-            DebugRemoteStatus()
-        }
+        val notice: @Composable () -> Unit = { Notice(state.notice) }
         val details: @Composable ColumnScope.() -> Unit = {
             when (phase) {
                 VisitPhase.Empty -> EmptyVisit(state.showTipAsk, viewModel::answerTipAsk, onOpenSupport)
@@ -205,6 +202,7 @@ fun VisitScreen(
                 is VisitPhase.Shown ->
                     ShownDetails(
                         phase,
+                        state.readHere,
                         state.focus,
                         onOpenDart = viewModel::openDart,
                         onRemoveDart = viewModel::removeDart,
@@ -234,7 +232,7 @@ fun VisitScreen(
                 // player taps the one they want (phase-G.md §5).
                 is VisitPhase.Shown ->
                     Actions(
-                        stringResource(if (mounted == null) R.string.visit_next else R.string.visit_take_photo),
+                        stringResource(if (mounted?.takes == true) R.string.visit_take_photo else R.string.visit_next),
                         takePhoto,
                         choosePhoto,
                         mounted,
@@ -396,8 +394,8 @@ private fun Actions(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.base, vertical = Spacing.tight),
         verticalArrangement = Arrangement.spacedBy(Spacing.tight),
     ) {
-        if (mounted != null) {
-            MountedCameraActions(mounted.camera, mounted.onTake)
+        if (mounted != null) MountedCameraActions(mounted.camera, mounted.onTake)
+        if (mounted?.takes == true) {
             OutlinedButton(onClick = onTake, modifier = Modifier.fillMaxWidth()) { Text(takeLabel) }
         } else {
             Button(onClick = onTake, modifier = Modifier.fillMaxWidth()) { Text(takeLabel) }
@@ -420,7 +418,10 @@ private fun Actions(
 private class MountedAction(
     val camera: MountedCameraUi,
     val onTake: () -> Unit,
-)
+) {
+    /** Whether *Take with the mounted camera* is the main button, so *Take a Photo* is not. */
+    val takes: Boolean get() = takesWithCamera(camera.link, camera.hub)
+}
 
 private class EnterScoreAction(
     val onClick: () -> Unit,

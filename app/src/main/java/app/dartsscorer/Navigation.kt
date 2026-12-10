@@ -33,6 +33,9 @@ import app.dartsscorer.ui.camera.AddMountedCameraScreen
 import app.dartsscorer.ui.camera.CameraRoleScreen
 import app.dartsscorer.ui.camera.MountedCameraScreen
 import app.dartsscorer.ui.common.isShortWindow
+import app.dartsscorer.ui.roles.HubAndRemoteScreen
+import app.dartsscorer.ui.roles.HubScreen
+import app.dartsscorer.ui.roles.RemotePairingScreen
 import app.dartsscorer.ui.settings.SettingsScreen
 import app.dartsscorer.ui.support.LicenceTextScreen
 import app.dartsscorer.ui.support.LicencesScreen
@@ -80,18 +83,23 @@ fun MainNavigation(modifier: Modifier = Modifier) {
     val rail = isShortWindow()
     val onSelect = { destination: TopLevelDestination -> backStack.showTopLevel(destination) }
     val pairing = (LocalContext.current.applicationContext as MainApplication).container.pairing
-    // A phone left in the camera role opens straight into the camera screen (ADR-0009, decision 9).
+    // A phone left in the camera or the hub role opens straight into its screen (ADR-0009, decision 9;
+    // phase-H.md §5).
     LaunchedEffect(Unit) {
-        if (pairing.role.first() == PhoneRole.MOUNTED_CAMERA && backStack.lastOrNull() != CameraRole) {
-            backStack.add(CameraRole)
-        }
+        val screen =
+            when (pairing.role.first()) {
+                PhoneRole.MOUNTED_CAMERA -> CameraRole
+                PhoneRole.HUB -> HubRole
+                else -> null
+            }
+        if (screen != null && backStack.lastOrNull() != screen) backStack.add(screen)
     }
-    val cameraScreen = backStack.lastOrNull() == CameraRole
+    val cameraScreen = backStack.lastOrNull().let { it == CameraRole || it == HubRole }
 
     Scaffold(
         modifier = modifier,
         bottomBar = { if (showTabs && !rail) AppNavigationBar(current, onSelect) },
-        // The camera screen draws edge to edge and pads its own panes.
+        // The camera and hub screens draw edge to edge and pad their own panes.
         contentWindowInsets = if (cameraScreen) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets,
     ) { insets ->
         // The NavDisplay keeps this one parent, so neither a window resized across 480 dp without a relaunch
@@ -130,6 +138,9 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                                 onOpenLicences = { backStack.add(Licences) },
                                 onOpenSupport = { backStack.add(Support) },
                                 onOpenMountedCamera = { backStack.add(MountedCamera) },
+                                onOpenHubAndRemote = { paired ->
+                                    backStack.add(if (paired) RemotePairing else HubAndRemote)
+                                },
                             )
                         }
                         entry<MountedCamera> {
@@ -137,6 +148,28 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                                 onBack = { backStack.removeLastOrNull() },
                                 onAddCamera = { backStack.add(AddMountedCamera) },
                                 onUseAsCamera = { backStack.add(CameraRole) },
+                            )
+                        }
+                        entry<HubAndRemote> {
+                            HubAndRemoteScreen(
+                                onBack = { backStack.removeLastOrNull() },
+                                onUseAsHub = {
+                                    backStack.removeLastOrNull()
+                                    backStack.add(HubRole)
+                                },
+                                onUseAsRemote = {
+                                    backStack.removeLastOrNull()
+                                    backStack.add(RemotePairing)
+                                },
+                            )
+                        }
+                        entry<RemotePairing> {
+                            RemotePairingScreen(onBack = { backStack.removeLastOrNull() })
+                        }
+                        entry<HubRole> {
+                            HubScreen(
+                                onAddCamera = { backStack.add(AddMountedCamera) },
+                                onStop = { backStack.removeLastOrNull() },
                             )
                         }
                         entry<AddMountedCamera> {

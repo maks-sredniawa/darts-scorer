@@ -31,6 +31,9 @@ data class DimTimer(
     companion object {
         const val IDLE_MILLIS = 30_000L
         const val MOVE_MILLIS = 60_000L
+
+        /** The Hub's: there is nothing to aim, so it dims from the first 30 s without a touch (`phase-H.md` §5). */
+        fun alwaysArmed(now: Long): DimTimer = DimTimer(armed = true, lastActivity = now)
     }
 }
 
