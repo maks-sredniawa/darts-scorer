@@ -11,10 +11,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +27,7 @@ import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.data.ThemeMode
 import app.dartsscorer.theme.Spacing
 import app.dartsscorer.ui.appViewModelExtras
+import app.dartsscorer.ui.common.DetailScaffold
 import app.dartsscorer.ui.common.LinkRow
 import app.dartsscorer.ui.common.LinkTarget
 import app.dartsscorer.ui.common.SectionHeader
@@ -45,16 +44,14 @@ fun SettingsScreen(
     onOpenMountedCamera: () -> Unit,
     onOpenHubAndRemote: (remote: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     viewModel: SettingsViewModel =
         viewModel(factory = SettingsViewModel.Factory, extras = appViewModelExtras()),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    Scaffold(
-        modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.tab_settings)) }) },
-    ) { insets ->
-        Column(modifier = Modifier.padding(insets).verticalScroll(rememberScrollState())) {
+    DetailScaffold(title = stringResource(R.string.tab_settings), onBack = onBack, modifier = modifier) { padded ->
+        Column(modifier = padded.verticalScroll(rememberScrollState())) {
             SectionHeader(stringResource(R.string.settings_appearance))
 
             Row(modifier = Modifier.padding(horizontal = Spacing.base)) {

@@ -78,10 +78,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
     val activity = LocalActivity.current
 
     val current = backStack.currentTab()
-    val onDetailScreen = backStack.lastOrNull()?.let(::isTopLevel) == false
-    // Hidden on a detail screen: a detail screen has its own back affordance, and tabs that stay
-    // visible invite a tap that silently discards an unsaved form.
-    val showTabs = !onDetailScreen
+    val showTabs = backStack.showsTabs()
     val rail = isShortWindow()
     val onSelect = { destination: TopLevelDestination -> backStack.showTopLevel(destination) }
     val tabs = visibleTabs()
@@ -138,13 +135,22 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                         }
                         historyEntries(backStack)
                         entry<Settings> {
+                            val onHub = HubRole in backStack
                             SettingsScreen(
                                 onOpenLicences = { backStack.add(Licences) },
                                 onOpenSupport = { backStack.add(Support) },
-                                onOpenMountedCamera = { backStack.add(MountedCamera) },
-                                onOpenHubAndRemote = { paired ->
-                                    backStack.add(if (paired) RemotePairing else HubAndRemote)
+                                // A Hub adds its cameras and pairs its remote on the hub screen.
+                                onOpenMountedCamera = {
+                                    if (onHub) backStack.returnTo(HubRole) else backStack.add(MountedCamera)
                                 },
+                                onOpenHubAndRemote = { paired ->
+                                    if (onHub) {
+                                        backStack.returnTo(HubRole)
+                                    } else {
+                                        backStack.add(if (paired) RemotePairing else HubAndRemote)
+                                    }
+                                },
+                                onBack = if (onHub) ({ backStack.removeLastOrNull() }) else null,
                             )
                         }
                         entry<MountedCamera> {
@@ -173,6 +179,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                         entry<HubRole> {
                             HubScreen(
                                 onAddCamera = { backStack.add(AddMountedCamera) },
+                                onOpenSettings = { backStack.add(Settings) },
                                 onStop = { backStack.removeLastOrNull() },
                             )
                         }
@@ -268,6 +275,17 @@ internal fun NavBackStack<NavKey>.showTopLevel(destination: TopLevelDestination)
     }
     while (size > 1) removeAt(lastIndex)
     if (destination.key != Visit) add(destination.key)
+}
+
+/**
+ * Hidden on a detail screen, which has its own back affordance, where tabs invite a tap that silently
+ * discards an unsaved form; and above the hub screen, where a tab would drop the hub screen beneath.
+ */
+internal fun List<NavKey>.showsTabs(): Boolean = lastOrNull()?.let(::isTopLevel) != false && HubRole !in this
+
+/** Pops down to [key], which must be in the stack. */
+internal fun NavBackStack<NavKey>.returnTo(key: NavKey) {
+    while (size > 1 && last() != key) removeAt(lastIndex)
 }
 
 /** The tab shown as selected: the topmost tab in the stack. */

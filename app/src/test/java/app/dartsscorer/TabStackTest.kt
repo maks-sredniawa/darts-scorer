@@ -3,6 +3,8 @@ package app.dartsscorer
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabStackTest {
@@ -41,5 +43,23 @@ class TabStackTest {
         val stack = NavBackStack<NavKey>(Settings)
         stack.showTopLevel(TopLevelDestination.VisitTab)
         assertEquals(listOf<NavKey>(Visit), stack.toList())
+    }
+
+    @Test
+    fun `a Hub's Settings sits on the hub screen without tabs, and Back returns to it`() {
+        val stack = NavBackStack<NavKey>(Visit, HubRole, Settings)
+        assertFalse(stack.showsTabs())
+        assertFalse(NavBackStack<NavKey>(Visit, HubRole, Settings, Licences).showsTabs())
+        stack.removeLastOrNull()
+        assertEquals(listOf(Visit, HubRole), stack.toList())
+        assertTrue(NavBackStack<NavKey>(Visit, Settings).showsTabs())
+        assertFalse(NavBackStack<NavKey>(Visit, Settings, Licences).showsTabs())
+    }
+
+    @Test
+    fun `a Hub's role rows in Settings return to the hub screen`() {
+        val stack = NavBackStack<NavKey>(Visit, HubRole, Settings, Licences)
+        stack.returnTo(HubRole)
+        assertEquals(listOf(Visit, HubRole), stack.toList())
     }
 }
