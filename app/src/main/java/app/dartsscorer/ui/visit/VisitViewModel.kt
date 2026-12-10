@@ -21,6 +21,7 @@ import app.dartsscorer.link.CaptureFailure
 import app.dartsscorer.link.MountedCameras
 import app.dartsscorer.link.PlayerLinkState
 import app.dartsscorer.scoring.Point
+import app.dartsscorer.scoring.ReadRoute
 import app.dartsscorer.scoring.Ring
 import app.dartsscorer.tip.TipJar
 import app.dartsscorer.tip.tipAskDue
@@ -111,6 +112,17 @@ private data class Capture(
 
 private val FROM_LINK = setOf(CameraFailure.NotFound, CameraFailure.PairAgain, CameraFailure.Outdated)
 
+/** How the Photo on screen reached the app: only one it took may be sent (`phase-S.md` D3). */
+enum class PhotoSource { Camera, Mounted, Picked, Sample }
+
+/** What a Sent Photo's labels need besides the Darts on screen (`phase-S.md` §2); [read] is every Dart the model found. */
+data class VisitOrigin(
+    val source: PhotoSource,
+    val route: ReadRoute?,
+    val calibration: Map<String, Point>,
+    val read: List<DartRead>,
+)
+
 /** Something that went wrong outside the Visit's own result, said in a banner until the next Photo. */
 enum class VisitNotice { NoCamera, CameraDenied, Unreadable }
 
@@ -138,6 +150,7 @@ data class VisitUiState(
     val sample: Boolean = false,
     val scoreboard: ScoreboardUi = ScoreboardUi(),
     val cameras: VisitCameras? = null,
+    val origin: VisitOrigin? = null,
 )
 
 /** What is on screen: the counting camera's Visit, or the camera chosen to look at. */
@@ -226,6 +239,7 @@ class VisitViewModel(
     /** Each camera's stored Photo of the Visit on screen, and the Darts as read on it. */
     private var cameraFiles: Map<Int, String> = emptyMap()
     private var cameraReads: Map<Int, List<ShownDart>> = emptyMap()
+    private var cameraOrigins: Map<Int, VisitOrigin> = emptyMap()
 
     /** Once the player picks the camera that scores, a camera answering later never takes it back. */
     private var playerChose = false
@@ -437,6 +451,7 @@ class VisitViewModel(
             return false
         }
         cameraReads = mapOf(number to readDarts)
+        cameraOrigins = visit.value.origin?.let { mapOf(number to it) }.orEmpty()
         visit.update { state -> state.copy(cameras = state.cameras?.copy(photos = state.cameraPhotos)) }
         return true
     }
@@ -454,14 +469,16 @@ class VisitViewModel(
                 null
             }
         withContext(io) { photos.discardCameraTarget(target) }
-        val phase =
-            photo?.let { stored -> readOrNull(stored, sample = false)?.let { phaseOf(photos.resolve(stored), it) } }
+        val reading = photo?.let { readOrNull(it, sample = false) }
+        val phase = photo?.let { stored -> reading?.let { phaseOf(photos.resolve(stored), it) } }
         if (photo != null) {
-            if (phase == null) {
+            if (reading == null || phase == null) {
                 withContext(io) { photos.delete(photo) }
             } else {
                 cameraFiles = cameraFiles + (number to photo)
-                cameraReads = cameraReads + (number to (phase as? VisitPhase.Scored)?.darts.orEmpty())
+                val darts = (phase as? VisitPhase.Scored)?.darts.orEmpty()
+                cameraReads = cameraReads + (number to darts)
+                cameraOrigins = cameraOrigins + (number to originOf(reading, PhotoSource.Mounted, darts))
                 if (phase is VisitPhase.NoBoard) withContext(io) { photos.keepNoBoard(phase) }
             }
         }
@@ -550,6 +567,7 @@ class VisitViewModel(
             state.copy(
                 phase = phase,
                 checkEach = checkEach,
+                origin = cameraOrigins[number],
                 keypad = null,
                 removed = null,
                 cameras =
@@ -615,6 +633,7 @@ class VisitViewModel(
         val beforeCameras = visit.value.cameras
         val ended = marked(before)
         val wasSample = visit.value.sample
+        val wasOrigin = visit.value.origin
         visit.update {
             it.copy(
                 phase = VisitPhase.Reading,
@@ -622,6 +641,7 @@ class VisitViewModel(
                 checkEach = false,
                 howToSheetOpen = false,
                 sample = sample,
+                origin = null,
                 notice = null,
                 keypad = null,
                 removed = null,
@@ -645,6 +665,7 @@ class VisitViewModel(
                 it.copy(
                     phase = before,
                     sample = wasSample,
+                    origin = wasOrigin,
                     cameras = beforeCameras,
                     notice = VisitNotice.Unreadable,
                     focus = null,
@@ -656,8 +677,10 @@ class VisitViewModel(
         val others = cameraFiles.values.filter { it != previous }
         cameraFiles = emptyMap()
         cameraReads = emptyMap()
+        cameraOrigins = emptyMap()
         saved[PHOTO] = photo
         saved[SAMPLE] = sample
+        saved[SOURCE] = sourceOf(cameraTarget, linked, sample).name
         withContext(io) {
             previous?.let { old ->
                 ended?.let { (shown, removed) -> photos.keep(shown, removed) }
@@ -843,6 +866,8 @@ class VisitViewModel(
         }
         val phase = phaseOf(photos.resolve(photo), reading)
         readDarts = (phase as? VisitPhase.Scored)?.darts.orEmpty()
+        val source = saved.get<String>(SOURCE)?.let { name -> PhotoSource.entries.firstOrNull { it.name == name } }
+        val origin = originOf(reading, source ?: PhotoSource.Picked, readDarts)
         val scoredBefore = saved.get<Int>(SCORED_BEFORE) ?: preferences.visitsScored.first()
         visit.update {
             it.copy(
@@ -851,6 +876,7 @@ class VisitViewModel(
                 checkEach = FirstRun.checkLine(scoredBefore, readDarts),
                 focus = null,
                 sample = sample,
+                origin = origin,
             )
         }
         if (phase is VisitPhase.NoBoard && keepNoBoard) {
@@ -885,8 +911,32 @@ class VisitViewModel(
     private suspend fun forget(photo: String) {
         saved.remove<String>(PHOTO)
         saved.remove<Boolean>(SAMPLE)
+        saved.remove<String>(SOURCE)
         withContext(io) { photos.delete(photo) }
     }
+
+    private fun originOf(
+        reading: PhotoReading,
+        source: PhotoSource,
+        darts: List<ShownDart>,
+    ) = VisitOrigin(
+        source = source,
+        route = reading.route,
+        calibration = reading.located.calibration,
+        read = darts.mapNotNull { it.read },
+    )
+
+    private fun sourceOf(
+        cameraTarget: String?,
+        linked: Boolean,
+        sample: Boolean,
+    ): PhotoSource =
+        when {
+            sample -> PhotoSource.Sample
+            linked -> PhotoSource.Mounted
+            cameraTarget != null -> PhotoSource.Camera
+            else -> PhotoSource.Picked
+        }
 
     private fun sweep(
         keep: String?,
@@ -903,6 +953,9 @@ class VisitViewModel(
 
         /** Whether the Photo in [PHOTO] is the Sample Photo, so a restored one is still neither counted nor kept. */
         internal const val SAMPLE = "sample"
+
+        /** A [PhotoSource] by name; a restored Photo without one reads as picked, so it is never sent. */
+        internal const val SOURCE = "source"
 
         /** `visits_scored` when the Photo on screen started reading, which its own count then moves. */
         internal const val SCORED_BEFORE = "scored_before"

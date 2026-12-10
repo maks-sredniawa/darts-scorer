@@ -138,6 +138,8 @@ app/src/main/java/<namespace>/
                store with the role, and the dim rules; its screens are in ui/camera/
   link/        the Mounted camera's link (ADR-0009) and the Remote link (ADR-0010): the Keystore key, NSD,
                the frames, the pinned TLS, the pairing proof and the local-peer check
+  share/       the share route (ADR-0011): ShareEndpoint, its own host guard, ShareClient over
+               HttpsURLConnection, the receipt and the labels; only the debug build calls it yet
   tip/         the tip through Play Billing, held by AppContainer so a purchase finishes after its
                screen is gone, and the rule for its one ask on the home screen (ADR-0007)
   ui/          Compose screens + ViewModels, one package per area; ui/visit/ is the home tab,
@@ -153,7 +155,8 @@ app/src/debug/    the developer-only build: Settings' debug section (R2's thread
                   the camera screen's capture button, the link's address field, its capture
                   button and R2's MulticastLock switch, the seed receiver that sets `visits_scored`
                   for `edge-to-edge.py`'s scenes, the Scoreboard's safe-area frame and idle in
-                  seconds, and the debug app name
+                  seconds, the Visit screen's *Send (staging)* with the staging Worker's host, and
+                  the debug app name
 app/src/release/  only the no-op half of each seam, so main/ can call it unconditionally
 scripts/          the Python toolchain. project.py is the one place the app's identity lives
 ml/               the data tools for ADR-0008's model, a uv project with its own lockfile; code

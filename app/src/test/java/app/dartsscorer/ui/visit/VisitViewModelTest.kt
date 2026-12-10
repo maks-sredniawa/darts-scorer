@@ -18,6 +18,7 @@ import app.dartsscorer.scoring.FoundDart
 import app.dartsscorer.scoring.Homography
 import app.dartsscorer.scoring.Located
 import app.dartsscorer.scoring.Point
+import app.dartsscorer.scoring.ReadRoute
 import app.dartsscorer.scoring.Ring
 import app.dartsscorer.scoring.Score
 import app.dartsscorer.tip.TipBilling
@@ -122,6 +123,33 @@ class VisitViewModelTest {
         visit.scored()
         assertEquals(listOf(saved.get<String>(VisitViewModel.PHOTO)), photos.stored)
         assertTrue(photos.camera.isEmpty())
+    }
+
+    @Test
+    fun `the origin says how the Photo came, and a restore keeps it, or reads it as picked`() {
+        photos.next = board(FoundDart(400.0, 194.0, 0.4, Score(Ring.TREBLE, 20))).copy(route = ReadRoute.WholeDart)
+        val saved = SavedStateHandle()
+        val visit = viewModel(saved)
+        visit.photoChosen("content://picked/1")
+        assertEquals(PhotoSource.Picked, visit.stateWhen { it.origin != null }.origin?.source)
+        photos.camera += visit.cameraTarget()
+        visit.cameraReturned(taken = true)
+        val taken = checkNotNull(visit.stateWhen { it.origin?.source == PhotoSource.Camera }.origin)
+        assertEquals(ReadRoute.WholeDart, taken.route)
+        assertEquals(listOf(0.4), taken.read.map { it.confidence })
+        val photo = saved.get<String>(VisitViewModel.PHOTO)
+        val restored =
+            viewModel(
+                SavedStateHandle(
+                    mapOf(
+                        VisitViewModel.PHOTO to photo,
+                        VisitViewModel.SOURCE to saved.get<String>(VisitViewModel.SOURCE),
+                    ),
+                ),
+            )
+        assertEquals(PhotoSource.Camera, restored.stateWhen { it.origin != null }.origin?.source)
+        val unnamed = viewModel(SavedStateHandle(mapOf(VisitViewModel.PHOTO to photo)))
+        assertEquals(PhotoSource.Picked, unnamed.stateWhen { it.origin != null }.origin?.source)
     }
 
     @Test
@@ -315,7 +343,7 @@ class VisitViewModelTest {
         visit.openDart(1)
         visit.commitKeypad()
         val dart = visit.scored().darts.single { it.number == 1 }
-        val read = DartRead(Point(400.0, 194.0), Score(Ring.TREBLE, 20), unsure = true)
+        val read = DartRead(Point(400.0, 194.0), Score(Ring.TREBLE, 20), unsure = true, confidence = 0.3)
         assertEquals(ShownDart(1, Point(400.0, 194.0), Score(Ring.TREBLE, 20), read = read), dart)
     }
 

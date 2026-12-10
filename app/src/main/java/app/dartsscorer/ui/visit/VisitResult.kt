@@ -18,11 +18,15 @@ data class Crop(
     val height: Double get() = bottom - top
 }
 
-/** Where the model put a Dart, its Score and whether it was unsure, before any correction. */
+/**
+ * Where the model put a Dart, its Score and whether it was unsure, before any correction; [confidence]
+ * is null where another phone read it.
+ */
 data class DartRead(
     val at: Point,
     val score: Score,
     val unsure: Boolean,
+    val confidence: Double? = null,
 )
 
 /**
@@ -130,7 +134,13 @@ fun phaseOf(
             .sortedWith(compareBy({ it.y }, { it.x }))
             .mapIndexed { i, dart ->
                 val at = Point(dart.x, dart.y)
-                ShownDart(i + 1, at, dart.score, dart.unsure, read = DartRead(at, dart.score, dart.unsure))
+                ShownDart(
+                    i + 1,
+                    at,
+                    dart.score,
+                    dart.unsure,
+                    read = DartRead(at, dart.score, dart.unsure, dart.confidence),
+                )
             }
     return VisitPhase.Scored(photo, reading.width, reading.height, crop, toBoard, Correction.withMisses(darts))
 }
