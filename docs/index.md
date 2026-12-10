@@ -23,6 +23,11 @@ Darts Scorer is still being built, and is not on Google Play yet.
   QR code shown on your phone, or you paste that code into it. After a visit, tap on your phone; the
   mounted camera takes the photo and sends it to your phone, which scores it. The photo goes only
   between your two phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server.
+- **Lets a second phone do the work, if you have one.** Leave it by the board on a charger as a
+  hub, and the phone you hold becomes its remote: the hub reads every photo, from the remote or
+  from your mounted cameras, and keeps the history of your visits, while the remote takes the
+  photos and shows the result. If the hub cannot be reached, the remote reads the photo itself.
+  Pair them once, like a mounted camera.
   Both phones need to be on the same network.
 
 ## What it does not do

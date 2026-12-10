@@ -101,8 +101,8 @@ In the Console the questionnaire shows one section at a time, and *Next* stays d
 
 **The Mounted camera keeps every answer No** (ADR-0009, decision 13). *Do users interact or exchange
 content?* is about people reaching each other through the app; the Mounted camera's link joins one
-player's own two phones, the Player's phone and the spare phone it paired, and carries only that
-player's Photo between them. No user reaches another user, and nothing a user makes is shown to anyone
+player's own paired phones, a Mounted camera and the Player's phone or Hub it answers, and carries
+only that player's Photo between them; the Remote link joins the same player's Hub and its Remote. No user reaches another user, and nothing a user makes is shown to anyone
 else. Nothing is re-answered for it. **The Hub and the Remote keep them No too** (ADR-0010, decision
 13): the Remote link joins the same player's own Hub and Remote, one Remote to a Hub, and carries
 only that player's Photos and Visits.
