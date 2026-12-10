@@ -192,23 +192,29 @@ test days stay unread.
 
 ## Phase T — the Scoreboard on a Second screen
 
-[`phase-T.md`](phase-T.md). Planned 2026-12-10 from Fable's design review; it asks for nothing, and
-nothing reaches a release build before A's readings.
+[`phase-T.md`](phase-T.md). Planned 2026-12-10 from Fable's design review; it asks for nothing. On
+2026-12-10 the owner waived the real-hardware gate, "no matter which tv", and asked for B to be built
+at once without D15's hardware (`phase-T.md` §1).
 
 - [x] **Answer D1 to D14**, Fable's design questions, at the top of `phase-T.md`: answered
       2026-12-10, each as recommended.
 - [ ] **Answer D15**, the TV and the phones for the readings: the recommendation is taken
       (2026-12-10); the hardware is still to be named: the TV's make, whether it has Miracast, and
-      which phone has USB-C video out.
-- [ ] **The gate (R1)**, before any code: `dumpsys display` lists a presentation display from the
-      owner's phone cast to the TV, and over a cable where a phone has video out. The verdict
-      written in `phase-T.md` §1.
-- [ ] **A**, debug build only: the Scoreboard behind the debug seam, `CONTEXT.md`'s two words,
-      accepted on the emulators' simulated secondary display; then the four platform facts, R2 to
-      R5, read on real hardware and their verdicts written in §1 before B.
+      which phone has USB-C video out. Since the 2026-12-10 waiver it holds back the readings only,
+      not B.
+- [x] **A**, debug build only: the Scoreboard behind the debug seam, `CONTEXT.md`'s two words,
+      accepted on the emulators' simulated secondary display (PRs #132, #136). Its gate, R1 and the
+      four platform facts R2 to R5 on real hardware before B, was waived by the owner on 2026-12-10
+      ("no matter which tv"); the verdict is written in `phase-T.md` §1, with what the emulator
+      showed, and the readings moved to the box below.
+- [ ] **Readings R1 to R5**, no longer a gate, on the released version once B ships, on D15's
+      hardware: a presentation display over Miracast and a cable, the system camera and the Picker
+      in front, Miracast against the camera link, the TV's overscan, a sleeping phone. A miss against
+      §1's verdicts is fixed in a later release: it can add R2's or R3's line to the help text, move
+      the safe-area inset or change D11's keep-screen-on rule.
 - [ ] **B**, released: Settings' *Second screen* section, the chip, the screen kept on, Polish, the
       privacy-policy and listing lines, phase H's *Last Visit* string (B adds it if phase H's B has
-      not landed); R6 to R8 on the TV.
+      not landed); R6 to R8 on the TV, as readings on the released version since the waiver.
 - [ ] **C**, with a Hub, once phase H's B is released (its several-camera half after phase H's D);
       R9.
 

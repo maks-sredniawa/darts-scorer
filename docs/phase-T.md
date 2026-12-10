@@ -46,7 +46,9 @@ review (§2, 2026-12-10) put to the owner, each with its answer as the recommend
 where the plan's review found Fable's button leads to Google Cast on a Pixel; D14 is answered as
 this plan recommends. D15 is this plan's own, as phase H's D2 was: the hardware the readings need.
 Its recommendation is taken, but the hardware is still to be named, and nothing in A starts before
-it is. D1 to D14 shape A and B, and the plan below is written on these answers.
+it is. D1 to D14 shape A and B, and the plan below is written on these answers. **On 2026-12-10 the
+owner waived the real-hardware gate for B**, "no matter which tv" (§1): B is built without waiting
+for D15's hardware, and R1 to R5 become readings on the released version.
 
 | # | Decision | Options | Recommendation | Owner |
 | --- | --- | --- | --- | --- |
@@ -64,7 +66,7 @@ it is. D1 to D14 shape A and B, and the plan below is written on these answers.
 | **D12** | **Idle stages** | Rest at 2 min and Sleep at 10 min; other times | **Rest at 2, Sleep at 10**, Fable's, tuned on the owner's TV (R7) | As recommended: Rest at 2, Sleep at 10 |
 | **D13** | **If the platform hides the Scoreboard while the system camera is in front** (§1, fact 1; only if R2 finds it does: the app itself keeps the Scoreboard up through a stop, §3) | (a) leave it to the platform, the player told in the help text; (b) a foreground service and its notification to hold a Scoreboard of its own | **(a)**, Fable's. (b) is what ADR-0003's amendment removed: `FOREGROUND_SERVICE`, `POST_NOTIFICATIONS`, a Play declaration with a video. A Mounted camera or a Hub never sends the Player's phone to the system camera | As recommended: (a), left to the platform and the help text |
 | **D14** | **How the player is pointed to the system's wireless display** | (a) the help text alone, no button; (b) a *Wireless display settings* button opening `Settings.ACTION_CAST_SETTINGS` | **(a)**, this plan's after review; Fable's was (b). On a Pixel that action opens Google Cast, which only mirrors (*Known gaps*), so the button would lead a player to the Photo on the TV while the app says *No second screen connected*; and no public API says whether a phone's cast screen offers a wireless display that gives a presentation display, so the button cannot be shown only where it works. The help text says where to connect and that a Chromecast mirrors | As recommended: (a), the help text alone, no button |
-| **D15** | **The hardware for the readings** | the owner's Xiaomi 24115RA8EG and Redmi Note 8 Pro, the owner's TV, any monitor, a USB-C to HDMI adapter, another phone with video out | **The Xiaomi over Miracast to the owner's TV for every reading, and a cable leg on whichever phone has USB-C video out**. Both of the owner's phones are probably USB 2.0 with no video out; R1 reads it rather than assuming. A cable leg with no phone to take it is read on the emulator alone and named in *Known gaps*. Still to be named: the TV's make, whether it has screen mirroring (Miracast), and whether any phone or monitor at hand takes a cable | Recommendation taken: the Xiaomi over Miracast, and a cable leg where a phone has video out. **The hardware is still to be named**: the TV's make, whether it has Miracast, which phone has USB-C video out |
+| **D15** | **The hardware for the readings** | the owner's Xiaomi 24115RA8EG and Redmi Note 8 Pro, the owner's TV, any monitor, a USB-C to HDMI adapter, another phone with video out | **The Xiaomi over Miracast to the owner's TV for every reading, and a cable leg on whichever phone has USB-C video out**. Both of the owner's phones are probably USB 2.0 with no video out; R1 reads it rather than assuming. A cable leg with no phone to take it is read on the emulator alone and named in *Known gaps*. Still to be named: the TV's make, whether it has screen mirroring (Miracast), and whether any phone or monitor at hand takes a cable | Recommendation taken: the Xiaomi over Miracast, and a cable leg where a phone has video out. **The hardware is still to be named**: the TV's make, whether it has Miracast, which phone has USB-C video out. No longer holds B back: waived 2026-12-10 (§1) |
 
 ---
 
@@ -92,7 +94,8 @@ it is. D1 to D14 shape A and B, and the plan below is written on these answers.
   Android. What a real phone does around the Scoreboard cannot: whether the owner's phones can drive
   a Second screen at all, what the TV shows while the system camera is in front, whether Miracast's
   Wi-Fi Direct slows the local link, what the TV's overscan cuts and what a sleeping phone takes with
-  it. Those are the four platform facts of §1, read on real hardware before B.
+  it. Those are the four platform facts of §1, to be read on real hardware before B; the owner
+  waived that on 2026-12-10, and R1 to R5 are read on the released version instead (§1).
 
 ## What is in, and what is deliberately not
 
@@ -144,8 +147,8 @@ line in a composable.
 | | Checkpoint | Merges | Depends on |
 | --- | --- | --- | --- |
 | **0** | **This plan**: `PLAN.md`'s paragraph pointed here, `DOD.md`'s boxes | `docs:` | — |
-| **A** | **The Scoreboard behind the debug seam, and the gate**: R1 read before any code; then the projection, the `Presentation`, the drawn Board, every state of §2, Rest and Sleep, all under `app/src/debug/` with a no-op in `src/release/`; `CONTEXT.md`'s two words; accepted on the emulator's secondary display (§3); then R2 to R5 on D15's hardware, and the verdicts written in §1 | `chore:` (the debug build only, `feat:` withheld); a `docs:` with the verdicts | 0, D15's hardware named |
-| **B** | **The Scoreboard, released**: the code moved to `main/`, Settings' *Second screen* section, the chip and its announcements, keeping the screen on, the copy translated into Polish, the privacy-policy and listing lines, and whatever A's verdicts added; R6 to R8 | `feat:` | A's verdicts; phase H's *Last Visit: %1$d, %2$s* for Sleep, which B adds itself if phase H's B has not landed (whichever lands first owns it) |
+| **A** | **The Scoreboard behind the debug seam, and the gate**: R1 read before any code; then the projection, the `Presentation`, the drawn Board, every state of §2, Rest and Sleep, all under `app/src/debug/` with a no-op in `src/release/`; `CONTEXT.md`'s two words; accepted on the emulator's secondary display (§3); then R2 to R5 on D15's hardware, and the verdicts written in §1; that gate, R1 to R5, waived on 2026-12-10 (§1) | `chore:` (the debug build only, `feat:` withheld); a `docs:` with the verdicts | 0, D15's hardware named (waived, §1) |
+| **B** | **The Scoreboard, released**: the code moved to `main/`, Settings' *Second screen* section, the chip and its announcements, keeping the screen on, the copy translated into Polish, the privacy-policy and listing lines, and whatever A's verdicts added; R6 to R8, and R1 to R5, as readings on the released version | `feat:` | A (its gate waived, §1); phase H's *Last Visit: %1$d, %2$s* for Sleep, which B adds itself if phase H's B has not landed (whichever lands first owns it) |
 | **C** | **With a Hub**: the Hub and the Remote drive a Second screen, the Hub's status line, the Mounted camera's row, the camera that counts | `feat:` | B, phase H's B; its several-camera half phase H's D |
 
 **Why R1 comes before A's code.** It is the only question that can stop the phase, and it costs no
@@ -272,9 +275,34 @@ read on, and the help text's line is shown on every phone, since the app cannot 
    way, `DimTimer`'s rule), a touch brings it back; the help text says *Keep this phone on a
    charger.* (the camera screen's string).
 
-### The verdicts, taken
+### The verdicts, taken (10 December 2026)
 
-*(Filled in when A's readings are read.)*
+**None on real hardware: the owner waived the gate on 2026-12-10**, in their words "no matter which
+tv", under that day's standing order to skip real-device gates and build fast. B is built now,
+without waiting for D15's hardware (the TV's make, Miracast, a phone with USB-C video out). A's
+emulator acceptance (§3) stands, merged in PRs #132 and #136. R1 to R5 become **readings taken on
+the released version** rather than a gate, on D15's hardware once it is named. The verdicts above
+still say what a miss means, but a miss is now fixed in a later release instead of holding B back,
+and a tester may meet it first: each reading's verdict can still add a line to B's help text (R2's,
+R3's), move the safe-area inset (R4's) or change D11's keep-screen-on rule (R5's), in a later
+`fix:`.
+
+What an emulator's simulated secondary display (`overlay_display_devices`) can show is read there,
+and noted as read on the emulator, from A's acceptance (PR #132, `pixel-api37`, 1920x1080/320):
+
+- **R1**, the emulator's half only: `dumpsys display` lists the overlay display with
+  `FLAG_PRESENTATION`, and the Scoreboard draws on it. Whether a real phone exposes one over Miracast
+  or a cable is not something an emulator can show.
+- **R2**, the emulator's half: with the system camera in front and the Activity stopped, the
+  Scoreboard stayed and kept drawing (it reached Sleep and drew *Last Visit: 150, 6:50 PM*), which
+  is verdict 1 there: nothing added to the help text. A real phone's ROM and Miracast may still
+  differ, so R2 stays owed on the Xiaomi.
+- **R4**, the emulator's half: at 1280x720, 1920x1080 and 3840x2160 everything stays inside the 5%
+  frame. API 37 draws the system's status bar and at times a taskbar over the Presentation, the
+  taskbar covering up to the bottom 10%; that is the platform's, and a TV's overscan is not
+  something an emulator has, so the inset stays 5% until R4 is read on the TV.
+- **R3** and **R5** cannot be read on an emulator: it has no Miracast, and its sleeping screen says
+  nothing about a wireless session. They wait for the hardware.
 
 ## 2. The Scoreboard: the design review
 
@@ -532,7 +560,21 @@ arrive as §2 says, with the lines A's verdicts added, and `CLAUDE.md`'s layout 
   inert, a system control that appears broken, caused by the app. The help text says so: *While the
   Scoreboard is showing, this phone's screen stays on.* (This line is the plan's, not the review's.)
 
-**Acceptance (B)**, on emulators with the overlay display, and R6 to R8 on D15's hardware:
+**Built 2026-12-10, as above, with these choices of B's own:**
+
+- **No *Wireless display settings* button**, as D14 was answered: the help text is the whole way to
+  a Second screen, and the manifest gains no `<queries>` entry.
+- **A Hub shows no Scoreboard until C.** Its screen does not feed the Scoreboard yet, so on a Hub
+  it would sit on *Ready for a Visit* through every Visit. `showScoreboard` is true on the Player's
+  phone and a Remote (whose Visit screen feeds it), and Settings' *Second screen* section shows on
+  those two roles only; C adds the Hub.
+- **The Sleep line is phase H's `hub_last_visit`**, which phase H's B landed first.
+- **The chip opens the Settings tab**, where *Second screen* is the section after *Language*; it
+  does not scroll to it.
+- R2's and R3's help-text lines are not added: R2 read verdict 1 on the emulator and R3 is unread.
+
+**Acceptance (B)**, on emulators with the overlay display; R6 to R8, like R1 to R5, are readings on
+the released version on D15's hardware since the waiver (§1):
 
 - A fresh install and an update from 0.5.0: the switch off, no chip, nothing on the overlay display
   beyond the system's mirror.
@@ -689,11 +731,11 @@ another session's.
 
 | # | Reading | Command | Result |
 | --- | --- | --- | --- |
-| R1 | **The gate**: a presentation display over Miracast from the Xiaomi and the Redmi to the owner's TV, and over a cable on any phone of D15 with video out | `adb shell dumpsys display`, its `DisplayDeviceInfo` lines and `FLAG_PRESENTATION` | |
-| R2 | Fact 1: what the Second screen shows while the system camera, then the Photo Picker, is in front, the Scoreboard on; over Miracast and a cable; each phone's Android version and the `enable_presentation_for_connected_displays` flag | by eye, a photo of the TV; `dumpsys display`; `adb shell aflags list` where it exists | |
-| R3 | Fact 2: 20 Mounted camera captures tap to result with Miracast on, against 20 with it off in the same session; NSD's time to find the camera both ways | the debug timing line, `adb logcat -s` on the link's tag | |
-| R4 | Fact 3: the TV's and a monitor's reported size and density; the Board's numbers and rows against the safe-area frame | `dumpsys display`; *Debug: show the safe area*, a photo of each screen | |
-| R5 | Fact 4: the phone's screen off by its timeout at Sleep, then by the power button: the Scoreboard, and whether the Miracast session holds | by eye; `adb shell dumpsys power`, `dumpsys display` | |
+| R1 | **The gate** until its waiver (§1), then a reading on the released version: a presentation display over Miracast from the Xiaomi and the Redmi to the owner's TV, and over a cable on any phone of D15 with video out | `adb shell dumpsys display`, its `DisplayDeviceInfo` lines and `FLAG_PRESENTATION` | Read on the emulator only (§1): the overlay display listed with `FLAG_PRESENTATION`. Real phones owed |
+| R2 | Fact 1 (a gate until its waiver, §1): what the Second screen shows while the system camera, then the Photo Picker, is in front, the Scoreboard on; over Miracast and a cable; each phone's Android version and the `enable_presentation_for_connected_displays` flag | by eye, a photo of the TV; `dumpsys display`; `adb shell aflags list` where it exists | Read on the emulator only (§1, `pixel-api37`): the Scoreboard stays and keeps drawing behind the system camera. Real phones owed |
+| R3 | Fact 2 (a gate until its waiver, §1): 20 Mounted camera captures tap to result with Miracast on, against 20 with it off in the same session; NSD's time to find the camera both ways | the debug timing line, `adb logcat -s` on the link's tag | |
+| R4 | Fact 3 (a gate until its waiver, §1): the TV's and a monitor's reported size and density; the Board's numbers and rows against the safe-area frame | `dumpsys display`; *Debug: show the safe area*, a photo of each screen | Read on the emulator only (§1): inside the 5% frame at 720, 1080 and 2160 lines; API 37's own bars drawn over it. The TV owed |
+| R5 | Fact 4 (a gate until its waiver, §1): the phone's screen off by its timeout at Sleep, then by the power button: the Scoreboard, and whether the Miracast session holds | by eye; `adb shell dumpsys power`, `dumpsys display` | |
 | R6 | Read from across the room: ten Visits on the TV, the owner reading the Score and each row aloud at 2, 3 and 4 m, against the phone | by eye, counted | |
 | R7 | Rest and Sleep on the owner's TV over an evening (D12): Rest reads as resting and Sleep as asleep; no image left on the panel after | by eye, a photo at each stage | |
 | R8 | The Second screen dropped mid-reading, cable pulled and Miracast stopped: the Visit's result on the phone unchanged, the chip, the announcement with TalkBack on; reconnected, the Scoreboard back on the last Visit | by hand | |
