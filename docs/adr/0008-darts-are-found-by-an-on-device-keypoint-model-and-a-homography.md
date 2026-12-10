@@ -421,3 +421,8 @@ cannot see a Dart photographed face-on, where its shaft points at the camera, be
 1522 training Photos with Darts are face-on; on angled Photos it beats the keypoint pass, on face-on
 ones it loses to it (`phase-W.md` R4). What the app does about it is the owner's decision, recorded
 when taken.
+
+**Taken 2026-12-10 (owner):** until one model reads both views, the app routes each Photo by how
+face-on its first-pass Board is: from an axis ratio of 0.95 (`phase-W.md` §5, chosen outside the
+test set in R5) to the keypoint second pass, otherwise to the whole-dart pass. From 0.6.1; on the 36
+Visits it reads 4 exactly right and 47/108 Darts (`phase-W.md` R6).
