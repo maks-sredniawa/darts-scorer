@@ -84,7 +84,17 @@ fun HistoryVisitScreen(
             when (photo) {
                 HistoryPhotoState.Loading ->
                     Box(Modifier.fillMaxWidth().aspectRatio(4f / 3), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(Spacing.base),
+                        ) {
+                            CircularProgressIndicator()
+                            Text(
+                                stringResource(R.string.history_photo_fetching),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
                     }
                 HistoryPhotoState.NotKept -> PhotoPlaceholder(stringResource(R.string.history_photo_not_kept))
                 HistoryPhotoState.HubNotFound -> PhotoPlaceholder(stringResource(R.string.history_hub_not_found))
@@ -120,7 +130,7 @@ private fun PhotoPlaceholder(text: String) {
                 text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(Spacing.base),
+                modifier = Modifier.padding(Spacing.base).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }
