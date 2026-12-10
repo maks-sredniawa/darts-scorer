@@ -321,7 +321,7 @@ internal fun ShownDetails(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
-    if (checkEach && shown is VisitPhase.Scored && !shown.darts.all { it.filled }) {
+    if (checkEach && shown is VisitPhase.Scored) {
         Text(
             text = stringResource(R.string.visit_check_each),
             style = MaterialTheme.typography.bodyMedium,

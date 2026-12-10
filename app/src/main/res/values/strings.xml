@@ -53,7 +53,7 @@
     <string name="visit_how_to_check">After the Photo, check each Dart against it. The app still gets some wrong, and not only the ones marked Check. Tap a Dart\'s chip under the Score, or the Dart on the Photo, to change its Score. On the Photo you can also hold a Dart\'s marker and drag it onto the Dart.</string>
     <!-- Names settings_more_phones, the Settings section that sets up a Mounted camera. -->
     <string name="visit_how_to_more_phones">A spare phone on a stand can take the Photo for you. Set one up in Settings, More phones.</string>
-    <!-- Under the Score of the first five results: an instruction to the player, never a claim the app checked. -->
+    <!-- Under the Score of the first five scored results, none on No Darts found: an instruction to the player, never a claim the app checked. -->
     <string name="visit_check_each">Check each Dart against the Photo: the app still gets some wrong. Tap a Dart\'s chip below, or the Dart on the Photo, to change it.</string>
     <string name="visit_take_another">Take another Photo</string>
     <string name="visit_next">Next Visit</string>

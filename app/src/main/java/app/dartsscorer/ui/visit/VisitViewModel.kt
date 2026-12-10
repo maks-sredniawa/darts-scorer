@@ -495,7 +495,7 @@ class VisitViewModel(
             it.copy(
                 phase = phase,
                 readHere = reading.readHere,
-                checkEach = FirstRun.checkLine(scoredBefore),
+                checkEach = FirstRun.checkLine(scoredBefore, readDarts),
                 focus = null,
             )
         }

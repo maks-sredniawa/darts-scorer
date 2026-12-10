@@ -447,7 +447,7 @@ class VisitViewModelTest {
     }
 
     @Test
-    fun `the check line is decided by the count when the reading started, so exactly five results carry it`() {
+    fun `the check line is decided by the count when the reading started, so the first five scored results carry it`() {
         photos.next = board(FoundDart(400.0, 400.0, 0.9, Score.BULL))
         val visit = viewModel()
         val lines =
@@ -456,6 +456,18 @@ class VisitViewModelTest {
                 visit.stateWhen { it.visitsScored == i && it.phase is VisitPhase.Scored }.checkEach
             }
         assertEquals(listOf(true, true, true, true, true, false), lines)
+    }
+
+    @Test
+    fun `a No Darts found result counts toward the five but shows no check line`() {
+        val visit = viewModel()
+        val lines =
+            (1..6).map { i ->
+                photos.next = if (i == 1) board() else board(FoundDart(400.0, 400.0, 0.9, Score.BULL))
+                visit.photoChosen("content://picked/$i")
+                visit.stateWhen { it.visitsScored == i && it.phase is VisitPhase.Scored }.checkEach
+            }
+        assertEquals(listOf(false, true, true, true, true, false), lines)
     }
 
     @Test
