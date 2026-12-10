@@ -51,7 +51,6 @@ class AppPreferencesTest {
             with(preferences) {
                 setThemeMode(ThemeMode.DARK)
                 setMaterialYou(true)
-                setOnboardingDone(true)
                 markTipAsked()
                 incrementVisitsScored("photos/a.jpg")
 
@@ -59,7 +58,6 @@ class AppPreferencesTest {
 
                 assertEquals(ThemeMode.SYSTEM, themeMode.first())
                 assertFalse(materialYou.first())
-                assertTrue(onboardingDone.first())
                 assertTrue(tipAsked.first())
                 assertEquals(1, visitsScored.first())
             }

@@ -201,4 +201,7 @@ sealed interface VisitFocus {
     data object EnterScore : VisitFocus
 
     data object Reading : VisitFocus
+
+    /** The *How to take the Photo* button that opened the sheet. */
+    data object HowTo : VisitFocus
 }

@@ -3,7 +3,7 @@
 Hand this to whoever translates the app — including yourself with a machine translator, which is a
 legitimate first pass and never a last one.
 
-**Sections 1 and 2 are yours to write** for this app. Everything from section 3 on is craft that
+**Sections 1 and 2 are this app's own.** Everything from section 3 on is craft that
 transfers between apps unchanged, and is the reason this file is worth having rather than a one-line
 "please translate `strings.xml`".
 
@@ -12,22 +12,26 @@ translator made gets compounded, silently.
 
 ## 1. What the app is, in one paragraph
 
-<Write this. A translator who does not know what the app is *for* will produce fluent sentences that
-are wrong about the thing. Say who uses it and in what situation — copy for someone worried at 2am
-reads differently from copy for a productivity tool.>
+A darts player stands at the Board between throws, one hand free, and photographs it with the Darts
+still in. The app reads the Photo on the phone, finds each Dart and adds up the Visit's Score; the
+player looks at the result, corrects any Dart it got wrong, and throws again. The copy is read in
+seconds, at arm's length, often by someone who has never used the app. **The app reads; the player
+judges.** Every sentence about a Score is written so that the player stays the one who decides it is
+right.
 
 ## 2. The rules that outrank fluency
 
-<Write these. They are the promises the copy makes that a translator must not soften, sharpen, or
-"improve". Number them, and say what each one protects — a translator will follow a rule they
-understand the reason for and will helpfully fix one they do not. Shapes that recur:
-
-- *Never state something the app does not know.* Where a value is absent because nobody entered it,
-  the copy says so — it does not say everything is fine.
-- *The app observes; it never advises.* A verb that becomes an imperative in translation changes what
-  the app claims to be, and in some domains that is a regulatory question rather than a stylistic one.
-- *A unit that is always shown one way stays that way*, however unnatural it reads, because the whole
-  point is that a small change stays visible.>
+1. **The app never says a Score is right.** It reads and it marks; the player checks. *The app still
+   gets some wrong* stays exactly that plain: not *may occasionally*, not *rarely*, not *in some
+   cases*. It protects the player who trusts a total the app misread, which today is most Visits
+   (`docs/phase-W.md` R3, R6). Softening it is the one change that makes a translation dangerous.
+2. **Check is an instruction to the player and a mark on a Dart, never a claim that the app checked
+   anything.** *Check each Dart* tells the player to look; *Check* on a chip says the app was unsure
+   of that Dart. A form that reads as *checked* or *verified* says the opposite. Wherever a sentence
+   names the chip's word, it uses `visit_chip_check`'s exact text (`TranslationTest`'s `quotedPairs`).
+3. **Steel-tip and soft-tip are the board types' names, never *tip* alone, which is the payment**
+   (`CONTEXT.md`, *Words we deliberately avoid*). The Photo advice (`visit_how_to`, `visit_advice_*`)
+   is advice, and never takes the payment's word either.
 
 ## 3. Register
 
@@ -78,6 +82,12 @@ most languages.
 | --- | --- | --- | --- |
 | **Hub** (the phone by the Board that reads and keeps the Visits, `CONTEXT.md`) | phase H's role strings, from its checkpoint B | Polish **baza**, one word in every context, declined as a noun: *baza*, *bazy*, *bazie*, *bazę*, *bazą*. Not *hub*, an English loanword that Polish declines as *hubu*, *hubie*, and that reads as jargon beside *tarcza* and *pilot*; not *serwer*, which the privacy policy says the app has none of (`phase-H.md` D1); not *stacja*, which reads as a charging dock. *Base* is barred in English because it is vague beside *Board*; *baza* and *tarcza* are not confused | *Użyj tego telefonu jako bazy*; *Nie znaleziono bazy* |
 | **Remote** (the phone the player holds, which controls the Hub) | phase H's role strings, from its checkpoint B | Polish **pilot**, as a TV's remote, one word in every context, declined as a device, so its accusative is *pilot*: *pilot*, *pilota*, *pilotowi*, *pilotem*, *pilocie*. The owner's own word for the role (`phase-H.md` D1). Never *zdalny*: *remote camera* is barred for the Mounted camera, so *zdalny aparat* is too | *Użyj tego telefonu jako pilota*; *Usunąć parowanie pilota?* |
+
+| **Board** (the regulation steel-tip dartboard) | every `visit_*` string, `keypad_*` | Polish **tarcza**, in every context, declined: *tarcza*, *tarczy*, *tarczę*, *tarczą*. Never *dartboard* calqued, never *cel* | *Zmieść w kadrze całą tarczę* |
+| **Dart** (one dart stuck in the Board) | every `visit_*` string, `keypad_title_*` | Polish **rzutka**, declined: *rzutka*, *rzutki*, *rzutkę*, *rzutek*. Never *lotka*, which is the flight, nor *strzałka* | *Sprawdź na zdjęciu każdą rzutkę* |
+| **Visit** (a player's turn of usually three Darts, and its total) | `tab_visit`, `visit_empty_*`, `visit_score_label`, `visit_next` | Polish **podejście**, declined: *podejście*, *podejścia*, *podejściu*. Never *tura* or *runda* | *Policz podejście*; *Wynik podejścia* |
+| **Photo** (one picture of the Board after a Visit) | every `visit_*` string that names it | Polish **zdjęcie**, declined: *zdjęcie*, *zdjęcia*, *zdjęciu*. Never *fotka* or *obraz* | *Jak zrobić zdjęcie* |
+| **Check** (the mark on an unsure Dart, and the instruction to look) | `visit_chip_check`, `visit_check_dart`, `visit_how_to_check`, `visit_check_each` | Polish **Sprawdź**, an imperative, quoted by name where a sentence names the chip: *oznaczonych „Sprawdź”*. Never *sprawdzone* or *zweryfikowane* (§2, rule 2) | *Sprawdź rzutkę 2* |
 
 Words that genuinely *are* one word everywhere — *Settings*, *Close*, *Edit*, *Delete* — belong in
 the same table with a note saying so, otherwise someone will vary them for variety.

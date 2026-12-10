@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -202,11 +203,23 @@ private fun Modifier.photoSize(
 }
 
 @Composable
-internal fun NoBoardBanner(result: VisitPhase.NoBoard) {
+internal fun NoBoardBanner(
+    result: VisitPhase.NoBoard,
+    onHowTo: () -> Unit,
+    howToFocus: Boolean = false,
+    onFocusPlaced: () -> Unit = {},
+) {
     NoticeBanner(
         title = stringResource(R.string.visit_no_board_title),
-        body = stringResource(R.string.visit_no_board_hint),
+        body = stringResource(R.string.visit_no_board_hint) + " " + stringResource(R.string.visit_no_board_steel_tip),
         modifier = Modifier.padding(bottom = Spacing.base).focusOnArrival(result),
+        action = {
+            HowToButton(
+                onHowTo,
+                Modifier.takesFocusWhen(howToFocus, onFocusPlaced).focusableInTouchMode(),
+                ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+            )
+        },
     )
 }
 
@@ -235,6 +248,7 @@ internal fun WholePhoto(
 internal fun ShownDetails(
     shown: VisitPhase.Shown,
     readHere: Boolean,
+    checkEach: Boolean,
     focus: VisitFocus?,
     onOpenDart: (Int) -> Unit,
     onRemoveDart: (Int) -> Unit,
@@ -252,7 +266,7 @@ internal fun ShownDetails(
                 when (focus) {
                     is VisitFocus.Chip -> chips[focus.number]
                     VisitFocus.AddDart -> addDart.takeIf { Correction.canAdd(shown.darts) }
-                    VisitFocus.EnterScore, VisitFocus.Reading -> null
+                    VisitFocus.EnterScore, VisitFocus.Reading, VisitFocus.HowTo -> null
                 }
             target?.requestFocus()
             onFocusPlaced()
@@ -305,6 +319,14 @@ internal fun ShownDetails(
             text = stringResource(R.string.visit_no_darts),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    if (checkEach && shown is VisitPhase.Scored && !shown.darts.all { it.filled }) {
+        Text(
+            text = stringResource(R.string.visit_check_each),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(top = Spacing.tight),
         )
     }
     FlowRow(

@@ -95,6 +95,12 @@ data class VisitUiState(
     val camera: MountedCameraUi? = null,
     /** The Visit on screen was read on this Remote because its Hub could not be reached (ADR-0010, decision 9). */
     val readHere: Boolean = false,
+    /** Null until the stored count is read, so the empty state never decides on a count it has not seen. */
+    val visitsScored: Int? = null,
+    /** Whether the result on screen carries the check line: decided when its reading started (phase-3.md §2). */
+    val checkEach: Boolean = false,
+    /** *How to take the Photo*'s sheet is open. */
+    val howTo: Boolean = false,
 )
 
 class VisitViewModel(
@@ -131,6 +137,7 @@ class VisitViewModel(
     val state: StateFlow<VisitUiState> =
         combine(visit, preferences.tipAsked, preferences.visitsScored, tipJar.offers) { visit, asked, visits, offers ->
             visit.copy(
+                visitsScored = visits,
                 showTipAsk =
                     visit.phase == VisitPhase.Empty &&
                         offers.isNotEmpty() &&
@@ -288,6 +295,8 @@ class VisitViewModel(
             it.copy(
                 phase = VisitPhase.Reading,
                 readHere = false,
+                checkEach = false,
+                howTo = false,
                 notice = null,
                 keypad = null,
                 removed = null,
@@ -296,6 +305,7 @@ class VisitViewModel(
         }
         arriving =
             viewModelScope.launch {
+                saved[SCORED_BEFORE] = preferences.visitsScored.first()
                 swept.join()
                 val photo =
                     try {
@@ -463,6 +473,10 @@ class VisitViewModel(
 
     fun focusPlaced() = visit.update { it.copy(focus = null) }
 
+    fun openHowTo() = visit.update { it.copy(howTo = true) }
+
+    fun closeHowTo() = visit.update { it.copy(howTo = false, focus = VisitFocus.HowTo) }
+
     /** When [keepNoBoard] applies: `phase-G.md` §5. */
     private suspend fun show(
         photo: String,
@@ -476,7 +490,15 @@ class VisitViewModel(
         }
         val phase = phaseOf(photos.resolve(photo), reading)
         readDarts = (phase as? VisitPhase.Scored)?.darts.orEmpty()
-        visit.update { it.copy(phase = phase, readHere = reading.readHere, focus = null) }
+        val scoredBefore = saved.get<Int>(SCORED_BEFORE) ?: preferences.visitsScored.first()
+        visit.update {
+            it.copy(
+                phase = phase,
+                readHere = reading.readHere,
+                checkEach = FirstRun.checkLine(scoredBefore),
+                focus = null,
+            )
+        }
         if (phase is VisitPhase.NoBoard && keepNoBoard) {
             withContext(io) { photos.keepNoBoard(phase) }
         }
@@ -519,6 +541,9 @@ class VisitViewModel(
     companion object {
         internal const val PHOTO = "photo"
         internal const val CAMERA = "camera"
+
+        /** `visits_scored` when the Photo on screen started reading, which its own count then moves. */
+        internal const val SCORED_BEFORE = "scored_before"
 
         /** How long a tap waits for the link to come up before saying why it did not (ADR-0009, decision 8). */
         internal const val CONNECT_WAIT_MILLIS = 5_000L

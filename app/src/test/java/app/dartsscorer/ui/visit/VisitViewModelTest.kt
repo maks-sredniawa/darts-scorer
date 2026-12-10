@@ -447,6 +447,46 @@ class VisitViewModelTest {
     }
 
     @Test
+    fun `the check line is decided by the count when the reading started, so exactly five results carry it`() {
+        photos.next = board(FoundDart(400.0, 400.0, 0.9, Score.BULL))
+        val visit = viewModel()
+        val lines =
+            (1..6).map { i ->
+                visit.photoChosen("content://picked/$i")
+                visit.stateWhen { it.visitsScored == i && it.phase is VisitPhase.Scored }.checkEach
+            }
+        assertEquals(listOf(true, true, true, true, true, false), lines)
+    }
+
+    @Test
+    fun `the check line stays while the count moves under the result`() {
+        runBlocking { repeat(4) { preferences.incrementVisitsScored("photos/earlier-$it.jpg") } }
+        photos.next = board(FoundDart(400.0, 400.0, 0.9, Score.BULL))
+        val visit = viewModel()
+        visit.photoChosen("content://picked/1")
+        runBlocking { preferences.incrementVisitsScored("photos/elsewhere.jpg") }
+        assertTrue(visit.stateWhen { it.visitsScored == 6 }.checkEach)
+    }
+
+    @Test
+    fun `a result restored after process death keeps the check line its reading decided`() {
+        runBlocking { repeat(5) { preferences.incrementVisitsScored("photos/earlier-$it.jpg") } }
+        photos.next = board(FoundDart(400.0, 400.0, 0.9, Score.BULL))
+        val saved =
+            SavedStateHandle(mapOf(VisitViewModel.PHOTO to "photos/earlier-4.jpg", VisitViewModel.SCORED_BEFORE to 4))
+        assertTrue(viewModel(saved).stateWhen { it.phase is VisitPhase.Scored }.checkEach)
+    }
+
+    @Test
+    fun `closing How to take the Photo hands focus back to its button`() {
+        val visit = viewModel()
+        visit.openHowTo()
+        assertTrue(visit.stateWhen { it.howTo }.howTo)
+        visit.closeHowTo()
+        assertEquals(VisitFocus.HowTo, visit.stateWhen { !it.howTo }.focus)
+    }
+
+    @Test
     fun `a keypad closed without Done changes nothing and enters nothing`() {
         photos.next = PhotoReading(800, 600, Located(null))
         val visit = viewModel()

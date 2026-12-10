@@ -44,7 +44,6 @@ class AppPreferences(
     internal object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val MATERIAL_YOU = booleanPreferencesKey("material_you")
-        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val TIP_ASKED = booleanPreferencesKey("tip_asked")
         val VISITS_SCORED = intPreferencesKey("visits_scored")
         val LAST_COUNTED_PHOTO = stringPreferencesKey("last_counted_photo")
@@ -62,7 +61,6 @@ class AppPreferences(
          */
         val KEPT: List<Preferences.Key<*>> =
             listOf(
-                ONBOARDING_DONE,
                 TIP_ASKED,
                 VISITS_SCORED,
                 LAST_COUNTED_PHOTO,
@@ -90,9 +88,6 @@ class AppPreferences(
      */
     val materialYou: Flow<Boolean> = store.data.map { it[Keys.MATERIAL_YOU] ?: false }
 
-    /** Whether first-run setup has been completed. */
-    val onboardingDone: Flow<Boolean> = store.data.map { it[Keys.ONBOARDING_DONE] ?: false }
-
     /** Whether the home screen's one tip ask has been answered, either way (ADR-0007). */
     val tipAsked: Flow<Boolean> = store.data.map { it[Keys.TIP_ASKED] ?: false }
 
@@ -115,10 +110,6 @@ class AppPreferences(
 
     suspend fun setMaterialYou(enabled: Boolean) {
         store.edit { it[Keys.MATERIAL_YOU] = enabled }
-    }
-
-    suspend fun setOnboardingDone(done: Boolean) {
-        store.edit { it[Keys.ONBOARDING_DONE] = done }
     }
 
     suspend fun markTipAsked() {

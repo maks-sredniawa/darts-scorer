@@ -190,6 +190,14 @@ fun VisitScreen(
     // Beside the Photo in a short window the title would only take height from it; the rail's
     // selected tab already says where the player is.
     val photoBeside = photo != null && isShortWindow()
+    val emptyBeside = phase == VisitPhase.Empty && isShortWindow()
+    // Latched while the empty state is shown, so the advice never folds under the player's eyes (phase-3.md §2).
+    val adviceInFull =
+        remember(
+            phase == VisitPhase.Empty,
+            state.visitsScored != null,
+        ) { state.visitsScored?.let(FirstRun::adviceInFull) }
+    val howToFocus = state.focus == VisitFocus.HowTo
     Scaffold(
         modifier = modifier,
         topBar = { if (!photoBeside) TopAppBar(title = { Text(stringResource(R.string.tab_visit)) }) },
@@ -199,15 +207,25 @@ fun VisitScreen(
         },
     ) { insets ->
         val notice: @Composable () -> Unit = { Notice(state.notice) }
+        val noBoard: @Composable (VisitPhase.NoBoard) -> Unit = {
+            NoBoardBanner(it, viewModel::openHowTo, howToFocus, viewModel::focusPlaced)
+        }
         val details: @Composable ColumnScope.() -> Unit = {
             when (phase) {
-                VisitPhase.Empty -> EmptyVisit(state.showTipAsk, viewModel::answerTipAsk, onOpenSupport)
+                VisitPhase.Empty ->
+                    EmptyVisit(
+                        state.showTipAsk,
+                        viewModel::answerTipAsk,
+                        onOpenSupport,
+                        adviceInFull == true,
+                    )
                 VisitPhase.Reading -> ReadingPhoto(state.focus == VisitFocus.Reading, viewModel::focusPlaced)
-                is VisitPhase.NoBoard -> NoBoardBanner(phase)
+                is VisitPhase.NoBoard -> noBoard(phase)
                 is VisitPhase.Shown ->
                     ShownDetails(
                         phase,
                         state.readHere,
+                        state.checkEach,
                         state.focus,
                         onOpenDart = viewModel::openDart,
                         onRemoveDart = viewModel::removeDart,
@@ -219,7 +237,21 @@ fun VisitScreen(
         val mounted = state.camera?.let { MountedAction(it, viewModel::takeWithMountedCamera) }
         val actions: @Composable () -> Unit = {
             when (phase) {
-                VisitPhase.Empty -> Actions(stringResource(R.string.visit_take_photo), takePhoto, choosePhoto, mounted)
+                VisitPhase.Empty ->
+                    Actions(
+                        stringResource(R.string.visit_take_photo),
+                        takePhoto,
+                        choosePhoto,
+                        mounted,
+                        howTo =
+                            if (adviceInFull ==
+                                false
+                            ) {
+                                HowToAction(viewModel::openHowTo, howToFocus, viewModel::focusPlaced)
+                            } else {
+                                null
+                            },
+                    )
                 VisitPhase.Reading -> Unit
                 is VisitPhase.NoBoard ->
                     Actions(
@@ -257,13 +289,26 @@ fun VisitScreen(
                     Spacer(Modifier.height(snackbarHeight))
                 }
             }
+        } else if (emptyBeside) {
+            // phase-3.md D14: one column would put the advice and the buttons below the fold.
+            Row(modifier = Modifier.fillMaxSize().padding(insets)) {
+                Column(modifier = Modifier.weight(3f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    notice()
+                    Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base), content = details)
+                }
+                Column(modifier = Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    Spacer(Modifier.weight(1f))
+                    actions()
+                    Spacer(Modifier.height(snackbarHeight))
+                }
+            }
         } else {
             // fillMaxSize's minimum height reaches the scrolled Column, so the Spacer's weight keeps the
             // buttons at the bottom whenever everything fits, and everything scrolls when it does not.
             Column(modifier = Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState())) {
                 notice()
                 Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base)) {
-                    if (phase is VisitPhase.NoBoard) NoBoardBanner(phase)
+                    if (phase is VisitPhase.NoBoard) noBoard(phase)
                     if (photo != null) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { photo(false) }
                     }
@@ -280,6 +325,8 @@ fun VisitScreen(
             }
         }
     }
+
+    if (state.howTo) HowToSheet(onClose = viewModel::closeHowTo)
 
     state.keypad?.let { keypad ->
         KeypadSheet(
@@ -340,6 +387,7 @@ private fun EmptyVisit(
     showTipAsk: Boolean,
     answerTipAsk: () -> Unit,
     onOpenSupport: () -> Unit,
+    adviceInFull: Boolean,
 ) {
     if (showTipAsk) {
         TipAskCard(
@@ -361,6 +409,14 @@ private fun EmptyVisit(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = Spacing.tight),
     )
+    if (adviceInFull) {
+        Text(
+            text = stringResource(R.string.visit_how_to),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = Spacing.section).semantics { heading() },
+        )
+        PhotoAdvice(inlineAdvice(), Modifier.padding(top = Spacing.tight))
+    }
 }
 
 @Composable
@@ -394,6 +450,7 @@ private fun Actions(
     onChoose: () -> Unit,
     mounted: MountedAction?,
     enterScore: EnterScoreAction? = null,
+    howTo: HowToAction? = null,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.base, vertical = Spacing.tight),
@@ -440,7 +497,17 @@ private fun Actions(
                 Text(stringResource(R.string.visit_enter_score))
             }
         }
+        howTo?.let { FoldedHowTo(it) }
     }
+}
+
+/** The empty state's third slot once the Photo advice has folded (phase-3.md D2). */
+@Composable
+internal fun FoldedHowTo(action: HowToAction) {
+    HowToButton(
+        action.onClick,
+        Modifier.fillMaxWidth().takesFocusWhen(action.focusRequested, action.onFocusPlaced).focusableInTouchMode(),
+    )
 }
 
 private class MountedAction(
@@ -452,6 +519,12 @@ private class MountedAction(
 }
 
 private class EnterScoreAction(
+    val onClick: () -> Unit,
+    val focusRequested: Boolean,
+    val onFocusPlaced: () -> Unit,
+)
+
+internal class HowToAction(
     val onClick: () -> Unit,
     val focusRequested: Boolean,
     val onFocusPlaced: () -> Unit,

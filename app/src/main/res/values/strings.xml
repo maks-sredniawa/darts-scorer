@@ -26,6 +26,7 @@
     <!-- Common actions -->
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
     <!-- Opens this app's page in the system settings, where a denied permission is allowed. -->
     <string name="action_open_settings">Open settings</string>
 
@@ -42,6 +43,18 @@
     <string name="visit_empty_body">After a Visit, take a Photo of the Board with its Darts still in it.</string>
     <string name="visit_take_photo">Take a Photo</string>
     <string name="visit_choose_photo">Choose a Photo</string>
+    <!-- The Photo advice (phase-3.md §2): the empty state's heading, the button it folds into after
+         3 Visits, and the sheet's title. Never "tip", which is the payment. -->
+    <string name="visit_how_to">How to take the Photo</string>
+    <string name="visit_advice_whole_board">Fit the whole Board in the frame, as large as it will go.</string>
+    <string name="visit_advice_light">Use plenty of even light, with no glare on the Board.</string>
+    <string name="visit_advice_darts_in">Leave the Darts in the Board, as they landed.</string>
+    <!-- Names visit_chip_check's word. "The app still gets some wrong" stays that plain: translator brief §2. -->
+    <string name="visit_how_to_check">After the Photo, check each Dart against it. The app still gets some wrong, and not only the ones marked Check. Tap a Dart\'s chip under the Score, or the Dart on the Photo, to change its Score. On the Photo you can also hold a Dart\'s marker and drag it onto the Dart.</string>
+    <!-- Names settings_more_phones, the Settings section that sets up a Mounted camera. -->
+    <string name="visit_how_to_more_phones">A spare phone on a stand can take the Photo for you. Set one up in Settings, More phones.</string>
+    <!-- Under the Score of the first five results: an instruction to the player, never a claim the app checked. -->
+    <string name="visit_check_each">Check each Dart against the Photo: the app still gets some wrong. Tap a Dart\'s chip below, or the Dart on the Photo, to change it.</string>
     <string name="visit_take_another">Take another Photo</string>
     <string name="visit_next">Next Visit</string>
     <string name="visit_reading">Reading the Photo…</string>
@@ -74,6 +87,8 @@
     <string name="visit_chip_description_unsure">%1$s, %2$s, %3$s, check</string>
     <string name="visit_no_board_title">No Board found</string>
     <string name="visit_no_board_hint">Take the Photo with the whole Board in the frame, in more light.</string>
+    <!-- Follows visit_no_board_hint in the same paragraph. -->
+    <string name="visit_no_board_steel_tip">Only steel-tip Boards are read.</string>
     <string name="visit_no_camera_title">No camera app</string>
     <string name="visit_no_camera_body">This phone has no camera app to take a Photo with. A Photo already on the phone can still be scored.</string>
     <!-- The handheld Take a Photo asks for the camera permission (docs/phase-G.md D5): one line before

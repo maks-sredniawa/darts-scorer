@@ -1260,9 +1260,22 @@ def ensure_seed(variant: str) -> None:
     if _SEEDED == variant:
         return
     print(f"  -- resetting to the fixture{f' + {variant}' if variant else ''}")
-    if variant:
-        raise StepFailed(f"scene asks for seed variant {variant!r}, and this app has no debug seeder")
     reset_to_seeded()
+    if variant:
+        seed_variant(variant)
+
+
+def seed_variant(variant: str) -> None:
+    """Ask the debug build's `data/SeedReceiver` for [variant], checked on the broadcast's result.
+
+    A receiver that ignored an unknown name would leave the plain fixture under the variant's scenes, so
+    anything but RESULT_OK (-1) fails the scene by name.
+    """
+    out = shell(f"am broadcast -n {PACKAGE}/app.dartsscorer.data.SeedReceiver --es variant {variant}")
+    if "result=-1" not in out:
+        raise StepFailed(f"the debug seeder did not take variant {variant!r}: {out.strip()[-120:]}")
+    global _SEEDED
+    _SEEDED = variant
 
 
 DATABASE = f"/data/data/{PACKAGE}/databases/{project.DATABASE_FILE}"
@@ -1378,6 +1391,8 @@ SCENES = [
     Scene("visit-first-run", "tab", [("wipe", "")], suite="empty"),
 
     Scene("visit", "tab", []),
+    # phase-3.md §2: the sheet opens from the folded button, which needs three Visits scored.
+    Scene("visit-how-to", "sheet", [("tap", "How to take the Photo")], seed="folded"),
     Scene("settings", "tab", [("tap", "Settings")]),
     Scene("settings-bottom", "tab", [("tap", "Settings"), ("swipe_end", "")]),
 
