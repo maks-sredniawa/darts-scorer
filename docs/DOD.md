@@ -98,7 +98,9 @@ only on a model that met this phase's bar.
 
 [`phase-W.md`](phase-W.md). ADR-0008's two gates for the whole-dart model were read on 2026-12-09:
 the pass at 640 px costs the shipped pass's 282 ms on the owner's phone, and the marked Visits read
-41/101 exactly right against 22/101.
+41/101 exactly right against 22/101. Restated on 2026-12-10 on the fenced 36 handheld Visits, the
+whole-dart model reads 0/36 against the keypoint pass's 4/36, because it cannot see a Dart
+photographed face-on (`phase-W.md` R4).
 
 - [x] **Answer the three decisions** at the top of `phase-W.md`. All three taken as recommended on
       2026-12-09.
