@@ -53,7 +53,7 @@ import java.util.concurrent.ConcurrentHashMap
 class RoleVisitLinks(
     private val pairing: PairingStore,
     private val playerLink: PlayerLink,
-    private val base: DeviceVisitPhotos,
+    private val base: VisitPhotos,
     private val remote: RemoteLink,
     private val visits: VisitStore,
     private val scope: CoroutineScope,
@@ -153,6 +153,8 @@ class RoleVisitLinks(
                 VisitTiming.via = "the hub"
                 return reading(photo, visit)
             }
+
+            override suspend fun readOnThisPhone(photo: String): PhotoReading? = base.read(photo)
 
             override fun edited(
                 photo: String,

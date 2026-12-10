@@ -47,7 +47,7 @@ interface VisitPhotos {
     suspend fun read(photo: String): PhotoReading?
 
     /** [read], but on this phone even on a Remote, so the Sample Photo never reaches a Hub (phase-3.md D5). */
-    suspend fun readOnThisPhone(photo: String): PhotoReading? = read(photo)
+    suspend fun readOnThisPhone(photo: String): PhotoReading?
 
     /** The bundled Sample Photo, written as a new camera target so it takes a chosen Photo's path from here. */
     suspend fun sample(): String

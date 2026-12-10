@@ -878,6 +878,16 @@ TAP_SCROLL_CAP = 16
 MIN_TAP_TRIES = 4
 
 
+def wait_for(needle: str, timeout: float = 20.0) -> None:
+    """Until a node carries [needle]: a reading takes as long as the phone needs, not a fixed wait."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if find(dump_ui(), needle) is not None:
+            return
+        settle(0.5)
+    raise StepFailed(f"{needle!r} never appeared in {timeout:.0f} s")
+
+
 def tap(needle: str, *, optional: bool = False, text_only: bool = False) -> None:
     # Retried rather than waited on a fixed delay: a screen that is still composing dumps as an
     # empty ComposeView, and how long that takes depends on the screen, not on the driver. An
@@ -1332,6 +1342,7 @@ STEP_RUNNERS = {
     "tap_field": tap_field,
     "type": type_text,
     "wait": lambda arg: settle(float(arg)),
+    "wait_for": wait_for,
     "wipe": lambda arg: wipe(),
     "fake_schema_mismatch": lambda arg: fake_schema_mismatch(),
 }
@@ -1394,8 +1405,8 @@ SCENES = [
     # phase-3.md §2: the sheet opens from the folded button, which needs three Visits scored.
     Scene("visit-how-to", "sheet", [("tap", "How to take the Photo")], seed="folded"),
     # phase-3.md D5: the plain fixture has no Visit scored, so the Sample is offered; its result is the
-    # store's scored-Visit shot, and the wait covers its reading.
-    Scene("visit-sample", "tab", [("tap", "Try a Sample Photo"), ("wait", "4")]),
+    # store's scored-Visit shot.
+    Scene("visit-sample", "tab", [("tap", "Try a Sample Photo"), ("wait_for", "Visit Score")]),
     Scene("settings", "tab", [("tap", "Settings")]),
     Scene("settings-bottom", "tab", [("tap", "Settings"), ("swipe_end", "")]),
 
@@ -1492,7 +1503,7 @@ def scene_needles() -> set[str]:
     if PROMPT_DISMISS is not None:
         needles.add(PROMPT_DISMISS)
     for scene in SCENES:
-        needles.update(arg for kind, arg in scene.steps if kind in ("tap", "tap?", "tap_text", "align_top", "align_top?"))
+        needles.update(arg for kind, arg in scene.steps if kind in ("tap", "tap?", "tap_text", "align_top", "align_top?", "wait_for"))
     return needles
 
 

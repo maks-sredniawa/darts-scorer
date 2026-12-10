@@ -22,6 +22,7 @@ import app.dartsscorer.tip.TipJar
 import app.dartsscorer.tip.tipAskDue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -222,18 +223,24 @@ class VisitViewModel(
     }
 
     fun trySample() {
-        viewModelScope.launch {
-            // The sweep deletes every camera target it finds, so the Sample is written after it.
-            swept.join()
-            val target =
-                try {
-                    photos.sample()
-                } catch (e: IOException) {
-                    visit.update { it.copy(notice = VisitNotice.Unreadable) }
-                    return@launch
-                }
-            arrive(target, cameraTarget = target, sample = true)
-        }
+        arriving?.cancel()
+        // Started only once tracked, so a second tap or a Photo chosen meanwhile cancels it: an
+        // immediate dispatcher would otherwise run it into arrive() before it is tracked.
+        val sampling =
+            viewModelScope.launch(start = CoroutineStart.LAZY) {
+                // The sweep deletes every camera target it finds, so the Sample is written after it.
+                swept.join()
+                val target =
+                    try {
+                        photos.sample()
+                    } catch (e: IOException) {
+                        visit.update { it.copy(notice = VisitNotice.Unreadable) }
+                        return@launch
+                    }
+                arrive(target, cameraTarget = target, sample = true)
+            }
+        arriving = sampling
+        sampling.start()
     }
 
     /** The link is held only while the Visit screen is in front: nothing runs in the background. */
