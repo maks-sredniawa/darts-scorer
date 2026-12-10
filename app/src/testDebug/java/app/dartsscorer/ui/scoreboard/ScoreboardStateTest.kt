@@ -205,6 +205,34 @@ class ScoreboardStateTest {
     }
 
     @Test
+    fun `a badge drawn alone leaves its treble, double or bull showing, and sits at a wide Bed's centre`() {
+        val badges = listOf(17.0 to 17.0, 22.0 to 17.0, 30.0 to 20.0)
+        val narrow =
+            Board.SEGMENTS.flatMap { listOf(Score(Ring.TREBLE, it), Score(Ring.DOUBLE, it)) } + Score.BULL
+        for (score in narrow) {
+            val centre = Board.bedCentre(score)!!
+            for ((halfWidth, halfHeight) in badges) {
+                val spot = badgeSpot(score, centre, halfWidth, halfHeight)
+                for (i in 0..10) {
+                    for (j in 0..10) {
+                        val x = spot.x - halfWidth + 2 * halfWidth * i / 10
+                        val y = spot.y - halfHeight + 2 * halfHeight * j / 10
+                        assertNotEquals(
+                            "$score's badge $halfWidth by $halfHeight at ($x, $y)",
+                            score,
+                            Board.score(x, y),
+                        )
+                    }
+                }
+                assertTrue("$score's badge stays on the Board", hypot(spot.x, spot.y) < Board.OUTER_DOUBLE.outerMm)
+            }
+        }
+        val single = Score(Ring.SINGLE, 20)
+        val singleCentre = Board.bedCentre(single)!!
+        assertEquals(singleCentre, badgeSpot(single, singleCentre, 17.0, 17.0))
+    }
+
+    @Test
     fun `the single filled is the one nearer the Dart`() {
         val five = Score(Ring.SINGLE, 5)
         assertEquals(

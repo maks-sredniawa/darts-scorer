@@ -38,6 +38,15 @@ class IdleStageTest {
     }
 
     @Test
+    fun `the same Visit shown again, as a recreated Activity does, keeps Rest or Sleep, and a change wakes it`() {
+        val now = start + 30 * minute
+        val visit = ScoreboardState.NoBoard
+        assertEquals(clock, clock.after(visit, visit, now))
+        assertEquals(IdleStage.Sleep, clock.after(visit, visit, now).stage(now, IdleTiming.Minutes))
+        assertEquals(IdleStage.Awake, clock.after(visit, ScoreboardState.Reading, now).stage(now, IdleTiming.Minutes))
+    }
+
+    @Test
     fun `the layout moves each minute, one step, and never further than one step`() {
         val step = 32f
         var previous: Pair<Float, Float>? = null

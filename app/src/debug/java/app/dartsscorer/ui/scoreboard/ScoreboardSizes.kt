@@ -35,8 +35,17 @@ data class ScoreboardSizes(
     val rowScoreWidth: Float get() = row * SCORE_EM
     val rowValueWidth: Float get() = row * VALUE_EM
 
-    /** More than three Darts share three rows' height, down to the smallest text allowed. */
-    fun rowFor(darts: Int): Float = if (darts <= ROWS) row else maxOf(smallest, row * ROWS / darts)
+    /**
+     * The rows share three rows' and one note's height with their notes, one per unsure Dart
+     * ([checks]), each at [note]; down to the smallest text allowed.
+     */
+    fun rowFor(
+        darts: Int,
+        checks: Int = 0,
+    ): Float {
+        val room = ROWS * row + note - maxOf(checks, 1) * note
+        return maxOf(smallest, minOf(row, room / darts.coerceAtLeast(1)))
+    }
 
     /** The column's tallest content: the label, the Score, three rows and one note. */
     val columnContentHeight: Float

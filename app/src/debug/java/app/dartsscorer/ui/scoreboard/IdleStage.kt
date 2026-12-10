@@ -53,6 +53,13 @@ data class IdleClock(
 
     /** A new reading, a result or a correction. */
     fun woken(now: Long): IdleClock = IdleClock(now)
+
+    /** Woken only when what the Scoreboard shows changes, so the same Visit shown again stays at Rest or Sleep. */
+    fun after(
+        before: ScoreboardState,
+        after: ScoreboardState,
+        now: Long,
+    ): IdleClock = if (after != before) woken(now) else this
 }
 
 /** The resting layout's offset for [move], one spacing [step] around a square, so nothing stays on one pixel. */

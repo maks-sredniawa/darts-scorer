@@ -33,7 +33,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -66,6 +65,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ScoreboardScreen(
     state: ScoreboardState,
+    clock: IdleClock,
     timing: IdleTiming,
     showSafeArea: Boolean,
     keepScreenOn: (Boolean) -> Unit,
@@ -79,14 +79,15 @@ fun ScoreboardScreen(
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest),
         ) {
             val sizes = ScoreboardSizes.of(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-            val (stage, move) = idleOf(state, timing, keepScreenOn)
+            val (stage, move) = idleOf(clock, timing, keepScreenOn)
+            val shownFirst = remember { state }
             val summary = LocalResources.current.summary(state)
             Box(Modifier.fillMaxSize().clearAndSetSemantics { contentDescription = summary }) {
                 if (stage == IdleStage.Sleep) {
                     Sleeping(state, sizes, move)
                 } else {
                     val (dx, dy) = if (stage == IdleStage.Rest) restShift(move, sizes.shift) else 0f to 0f
-                    Awake(state, sizes, stage == IdleStage.Rest, Offset(dx, dy))
+                    Awake(state, state != shownFirst, sizes, stage == IdleStage.Rest, Offset(dx, dy))
                 }
                 if (showSafeArea) SafeArea(sizes.safe)
             }
@@ -97,14 +98,12 @@ fun ScoreboardScreen(
 /** The idle stage and move, logged as they change, on the Scoreboard's own clock rather than its frames. */
 @Composable
 private fun idleOf(
-    state: ScoreboardState,
+    clock: IdleClock,
     timing: IdleTiming,
     keepScreenOn: (Boolean) -> Unit,
 ): Pair<IdleStage, Long> {
-    var clock by remember { mutableStateOf(IdleClock(SystemClock.elapsedRealtime())) }
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     val keep by rememberUpdatedState(keepScreenOn)
-    LaunchedEffect(state) { clock = clock.woken(SystemClock.elapsedRealtime()) }
     LaunchedEffect(clock, timing) {
         var logged: IdleStage? = null
         while (true) {
@@ -124,13 +123,14 @@ private fun idleOf(
 @Composable
 private fun Awake(
     state: ScoreboardState,
+    arrived: Boolean,
     sizes: ScoreboardSizes,
     resting: Boolean,
     shift: Offset,
 ) {
     val density = LocalDensity.current
     val darts = (state as? ScoreboardState.Result)?.darts.orEmpty()
-    val scale = scaleIn(state)
+    val scale = scaleIn(state, arrived)
     with(density) {
         ScoreboardBoard(
             darts,
@@ -192,12 +192,12 @@ private fun Result(
             maxLines = 1,
         )
         Spacer(Modifier.height(sizes.steps.tight.toDp()))
-        val unsure = state.darts.firstOrNull { it.unsure }
+        val unsure = state.darts.filter { it.unsure }
         if (state.noDartsFound) {
             Line(stringResource(R.string.visit_no_darts), sizes.row, resting)
             return
         }
-        val row = sizes.rowFor(state.darts.size)
+        val row = sizes.rowFor(state.darts.size, unsure.size)
         state.darts.forEach { dart ->
             Row(horizontalArrangement = Arrangement.spacedBy(sizes.steps.base.toDp())) {
                 val score = resources.shortName(dart.score).let { if (dart.unsure) "$it?" else it }
@@ -207,11 +207,10 @@ private fun Result(
             }
         }
         Spacer(Modifier.height(sizes.steps.tight.toDp()))
-        when {
-            state.enteredByHand ->
-                Line(stringResource(R.string.visit_entered_by_hand), sizes.note, resting, secondary = true)
-            unsure != null ->
-                Line(stringResource(R.string.visit_check_dart, unsure.number), sizes.note, resting)
+        if (state.enteredByHand) {
+            Line(stringResource(R.string.visit_entered_by_hand), sizes.note, resting, secondary = true)
+        } else {
+            unsure.forEach { Line(stringResource(R.string.visit_check_dart, it.number), sizes.note, resting) }
         }
     }
 }
@@ -301,12 +300,18 @@ private fun ReadingSquares(sizes: ScoreboardSizes) {
     }
 }
 
-/** A short scale-in when a result arrives, a cut with animations off. */
+/**
+ * A short scale-in when a result arrives, a cut with animations off. Not for the result a new
+ * Presentation opens on ([arrived] false), so a rotation does not replay it.
+ */
 @Composable
-private fun scaleIn(state: ScoreboardState): Float {
+private fun scaleIn(
+    state: ScoreboardState,
+    arrived: Boolean,
+): Float {
     val arriving = state is ScoreboardState.Result
     val animated = remember { ValueAnimator.areAnimatorsEnabled() }
-    val scale = remember(arriving) { Animatable(if (arriving && animated) SCALE_FROM else 1f) }
+    val scale = remember(arriving) { Animatable(if (arriving && arrived && animated) SCALE_FROM else 1f) }
     LaunchedEffect(scale) { scale.animateTo(1f, tween(SCALE_MS)) }
     return scale.value
 }
