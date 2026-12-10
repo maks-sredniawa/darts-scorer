@@ -54,15 +54,23 @@ class RemoteLinkTest {
         val waiting = CompletableDeferred<Frame>()
         val pending = mutableMapOf(7 to waiting)
         val visit = Frame.Visit(7, "v", "0.7.0", 1200, 0, emptyList())
-        assertNull(pending.claim(visit))
+        assertNull(pending.claim(visit, abandonedTakes = setOf("v")))
         assertSame(visit, waiting.getCompleted())
         assertTrue(pending.isEmpty())
     }
 
     @Test
-    fun `a VISIT for an abandoned request is answered with its VISIT_DELETE`() {
+    fun `a VISIT for a TAKE given up on is answered with its VISIT_DELETE`() {
         val pending = mutableMapOf<Int, CompletableDeferred<Frame>>()
-        assertEquals(Frame.VisitDelete("v"), pending.claim(Frame.Visit(7, "v", "0.7.0", 1200, 0, emptyList())))
+        val late = Frame.Visit(7, "v", "0.7.0", 1200, 0, emptyList())
+        assertEquals(Frame.VisitDelete("v"), pending.claim(late, abandonedTakes = setOf("v")))
+    }
+
+    @Test
+    fun `a VISIT for a READ given up on is left to the Hub, which absorbs this phone's push of the same id`() {
+        val pending = mutableMapOf<Int, CompletableDeferred<Frame>>()
+        val late = Frame.Visit(7, "v", "0.7.0", 1200, 0, emptyList())
+        assertNull(pending.claim(late, abandonedTakes = emptySet()))
     }
 
     @Test

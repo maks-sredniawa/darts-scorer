@@ -235,17 +235,18 @@ class FramesTest {
         val input =
             reader(
                 bytesOf(
-                    Frame.Take(3),
-                    Frame.Read(4, jpeg),
+                    Frame.Take(3, "visit-take"),
+                    Frame.Read(4, "visit-read", jpeg),
                     status,
                     visit(photo(), VisitPhoto(null, 4000, 3000, null, null, emptyList())),
                     edit,
                     Frame.Ack("visit-1", 2),
                 ),
             )
-        assertEquals(Frame.Take(3), input.readFrame())
+        assertEquals(Frame.Take(3, "visit-take"), input.readFrame())
         val read = input.readFrame() as Frame.Read
         assertEquals(4, read.requestId)
+        assertEquals("visit-read", read.visitId)
         assertArrayEquals(jpeg, read.jpeg)
         assertEquals(status, input.readFrame())
         val visit = input.readFrame() as Frame.Visit
@@ -297,7 +298,7 @@ class FramesTest {
     fun `each frame type is held to its own bound before anything is allocated`() {
         assertThrows(FrameException::class.java) { reader(raw(MAX_FRAME_BYTES, 99)).readFrame() }
         assertThrows(FrameException::class.java) { reader(raw(1, 2)).readFrame() }
-        assertThrows(FrameException::class.java) { reader(raw(5, 8)).readFrame() }
+        assertThrows(FrameException::class.java) { reader(raw(257, 8)).readFrame() }
         assertThrows(FrameException::class.java) { reader(raw(MAX_EDIT_BYTES + 1, 12)).readFrame() }
         assertThrows(FrameException::class.java) { reader(raw(MAX_HELLO_BYTES + 1, 1)).readFrame() }
     }

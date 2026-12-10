@@ -5,7 +5,6 @@ import app.dartsscorer.link.Frame
 import app.dartsscorer.link.ReadDart
 import app.dartsscorer.link.UNKNOWN_REVISION
 import app.dartsscorer.link.VisitPhoto
-import app.dartsscorer.link.settle
 import app.dartsscorer.media.PhotoFiles
 import app.dartsscorer.media.StoredFiles
 import app.dartsscorer.scoring.Ring
@@ -128,22 +127,38 @@ class VisitStoreTest {
         }
 
     @Test
-    fun `a Visit whose VISIT never reached the Remote is not kept, so its push later counts once`() =
+    fun `a READ whose VISIT a silent drop lost, read and pushed by the Remote under its id, is one Visit`() =
         runTest {
-            store.read(visit("v"))
-            store.settle(visit("v"), listOf(byteArrayOf(1)), delivered = false)
-            assertTrue(dao.visits.isEmpty())
-            assertTrue(dao.photos.isEmpty())
-            assertTrue(files.stored.isEmpty())
+            val remoteDao = FakeVisitDao()
+            val remote = VisitStore({ remoteDao }, { remoteDao.visits.isNotEmpty() }, FakeFiles(), { now }, { zone })
+
+            assertTrue(store.read(visit("v")))
+            store.keepPhotos(visit("v"), listOf(byteArrayOf(1)))
+            remote.keepWaiting("photos/screen.jpg", photo, "0.7.0", visitId = "v")
+            remote.waiting().forEach { store.push(it) }
+
+            assertEquals(listOf("v"), dao.visits.keys.toList())
+            assertEquals("the Hub keeps its own copy", ReadOn.HUB, dao.visits.getValue("v").readOn)
+            assertEquals(1, dao.photos.size)
+            assertEquals(2, files.stored.size)
         }
 
     @Test
-    fun `a Visit whose VISIT reached the Remote keeps its Photo`() =
+    fun `a correction the Remote made to that Visit while the Hub was away still lands`() =
         runTest {
             store.read(visit("v"))
-            store.settle(visit("v"), listOf(byteArrayOf(1)), delivered = true)
+            assertEquals(1, store.push(push("v", revision = 1, darts = edit("v", 1, Ring.DOUBLE).darts)))
+            assertEquals(1, dao.visits.size)
+            assertEquals(40, dao.visits.getValue("v").score)
+        }
+
+    @Test
+    fun `a READ the Hub finishes after the push of its id keeps the pushed Visit and no second Photo`() =
+        runTest {
+            store.push(push("v"))
+            assertFalse(store.read(visit("v")))
+            assertEquals(ReadOn.REMOTE, dao.visits.getValue("v").readOn)
             assertEquals(1, dao.photos.size)
-            assertEquals(2, files.stored.size)
         }
 
     @Test

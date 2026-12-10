@@ -108,14 +108,19 @@ sealed interface Frame {
     /** The Mounted camera's answer to a phone it is not paired with, sent over the completed handshake. */
     data object NotPaired : Frame
 
-    /** The Remote asks its Hub for this Visit's Photo from the Hub's camera (ADR-0010, decision 3). */
+    /**
+     * The Remote asks its Hub for this Visit's Photo from the Hub's camera (ADR-0010, decision 3), to be
+     * kept under [visitId], which the Remote chose.
+     */
     data class Take(
         val requestId: Int,
+        val visitId: String,
     ) : Frame
 
-    /** A handheld Photo from the Remote, to be read on the Hub. */
+    /** A handheld Photo from the Remote, to be read on the Hub and kept under [visitId], which the Remote chose. */
     class Read(
         val requestId: Int,
+        val visitId: String,
         val jpeg: ByteArray,
     ) : Frame
 
@@ -186,7 +191,7 @@ sealed interface Frame {
         val photos: List<VisitPhoto>,
     ) : Frame
 
-    /** *Delete Visit* on the Remote's history: the Visit and its Photos go from the Hub. */
+    /** *Delete Visit* on the Remote's history, or a `TAKE` it gave up on: the Visit and its Photos go from the Hub. */
     data class VisitDelete(
         val visitId: String,
     ) : Frame
@@ -291,7 +296,7 @@ private val BODY_LIMITS =
         PHOTO to MAX_FRAME_BYTES,
         ERROR to 256,
         NOT_PAIRED to 0,
-        TAKE to 4,
+        TAKE to 256,
         READ to MAX_FRAME_BYTES,
         STATUS to 64,
         VISIT to MAX_FRAME_BYTES,
@@ -334,10 +339,11 @@ fun DataInputStream.readFrame(limit: Int = MAX_FRAME_BYTES): Frame {
             Frame.Error(requestId, CaptureError.entries.firstOrNull { it.name == name } ?: CaptureError.UNKNOWN)
         }
         NOT_PAIRED -> Frame.NotPaired
-        TAKE -> Frame.Take(input.readInt())
+        TAKE -> Frame.Take(input.readInt(), input.readUTF())
         READ -> {
             val requestId = input.readInt()
-            Frame.Read(requestId, input.readBytes())
+            val visitId = input.readUTF()
+            Frame.Read(requestId, visitId, input.readBytes())
         }
         STATUS ->
             Frame.Status(input.readInt(), input.readInt(), input.readBoolean(), input.readInt(), input.readInt())
@@ -389,10 +395,12 @@ fun DataOutputStream.writeFrame(frame: Frame) {
                 Frame.NotPaired -> NOT_PAIRED
                 is Frame.Take -> {
                     out.writeInt(frame.requestId)
+                    out.writeUTF(frame.visitId)
                     TAKE
                 }
                 is Frame.Read -> {
                     out.writeInt(frame.requestId)
+                    out.writeUTF(frame.visitId)
                     out.write(frame.jpeg)
                     READ
                 }

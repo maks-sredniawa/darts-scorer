@@ -117,16 +117,16 @@ The shape of ADR-0009's camera link, with the Hub in the camera's place:
 
 | Frame | From | Carries |
 | --- | --- | --- |
-| `TAKE` | Remote | a request id: take this Visit's Photos with every connected camera |
-| `READ` | Remote | a request id and a handheld Photo's JPEG: the copy `MediaFiles` already stored on the Remote for the Visit on screen, sent as it is, so the Hub reads exactly the pixels the Remote shows and no second encode is spent |
+| `TAKE` | Remote | a request id and the Visit id the Remote chose: take this Visit's Photos with every connected camera |
+| `READ` | Remote | a request id, the Visit id the Remote chose, and a handheld Photo's JPEG: the copy `MediaFiles` already stored on the Remote for the Visit on screen, sent as it is, so the Hub reads exactly the pixels the Remote shows and no second encode is spent |
 | `STATUS` | Hub, on change and with every `PONG` | cameras paired and connected, reading or idle, the thermal state (decision 11) |
-| `VISIT` | Hub | a Visit id; per Photo, the camera it came from (or *handheld*), the display JPEG, whether a Board was found, and the app's reading of each Dart in Photo pixels and Board mm with its confidence; which Photo scores (decision 8) |
+| `VISIT` | Hub | the `TAKE`'s or `READ`'s Visit id; per Photo, the camera it came from (or *handheld*), the display JPEG, whether a Board was found, and the app's reading of each Dart in Photo pixels and Board mm with its confidence; which Photo scores (decision 8) |
 | `VISIT_EDIT` | Remote | that Visit id, a revision, and the corrected Visit whole |
 | `VISIT_PUSH` | Remote | a Visit read on the Remote in fallback, with its Photo, to be stored (decision 9) |
 | `ACK` | Hub | the id and revision it stored, for `VISIT_EDIT` and `VISIT_PUSH`, or that it deleted the Visit |
 | `HISTORY` / `HISTORY_PAGE` | Remote / Hub | a page request (before a date, at most 50) and its answer: date, Score, Darts, cameras, no Photo |
 | `PHOTO_GET` / `PHOTO` | Remote / Hub | a stored Photo or its thumbnail, asked for when a history row is opened |
-| `VISIT_DELETE` | Remote | a Visit id: *Delete Visit* on the history's detail, its Photos too; answered by `ACK` (added in C, 2026-12-10) |
+| `VISIT_DELETE` | Remote | a Visit id: *Delete Visit* on the history's detail, its Photos too; answered by `ACK` (added in C, 2026-12-10). Also a `TAKE` the Remote gave up on, sent when its late `VISIT` arrives and on every connection until acknowledged (decision 9) |
 
 - **The 16 MiB frame bound stays**, and a `VISIT` carries at most three display Photos of about
   0.5 MB each. A `HISTORY_PAGE` over 256 KiB is refused like any oversized frame.
@@ -283,7 +283,18 @@ cannot be combined honestly, so this phase **collects** them and does not merge 
   (checkpoint C), it lives as every Visit lives today, until the next. From C, the Remote keeps it
   in its own database, marked as waiting, and sends it with `VISIT_PUSH` when the link is back; it
   deletes its copy only after the Hub's `ACK` for that Visit id. A Hub that already has the id keeps
-  its own copy and acknowledges, so a push repeated after a lost `ACK` stores nothing twice.
+  its own copy and acknowledges, applying only a higher revision, so a push repeated after a lost
+  `ACK` stores nothing twice.
+- **The Remote chooses each Visit's id, and sends it in `TAKE` and `READ`** (2026-12-10). A sent
+  `VISIT` is not a delivered one: when Wi-Fi drops silently it sits in the Hub's socket buffer, the
+  Remote's request times out, and the Remote reads the Photo itself. So the Hub keeps every Visit it
+  read under the Remote's id, whatever its send did. A `READ` the Remote gave up on is read in
+  fallback under that same id, so its `VISIT_PUSH` is absorbed by the rule above and the throw counts
+  once. A `TAKE` it gave up on was reported as failed, so the Remote deletes it with `VISIT_DELETE`,
+  at once if the late `VISIT` arrives, and otherwise on each connection until the `ACK`. This changed
+  `TAKE` and `READ` without raising the Remote link's version: no released build starts the Remote
+  link yet (the release build constructs its ends without starting them, and the roles ship in B), so
+  no phone speaks the old layout.
 - **A Hub that drops mid-Visit** leaves the Visit on screen as it was; corrections made meanwhile
   stay on the Remote and go as the next `VISIT_EDIT` once the link is back. A `TAKE` in flight fails
   as a capture fails today (10 s, *Try again*), with *Take a Photo* beside it.

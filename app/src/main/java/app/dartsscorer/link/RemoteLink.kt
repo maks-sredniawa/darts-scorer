@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -39,12 +40,16 @@ internal fun hubAnswerOf(reply: Frame?): Answer {
 }
 
 /**
- * A `VISIT` completes the request waiting for it. One whose request was abandoned is answered with a
- * `VISIT_DELETE`: the player was told it failed, and a handheld Photo is read on this phone instead, so
- * the Hub keeping it too would count the throw twice.
+ * A `VISIT` completes the request waiting for it. One for a `TAKE` given up on is answered with a
+ * `VISIT_DELETE`, since the player was told it failed. One for a `READ` given up on is left to the Hub:
+ * this phone read that Photo under the same id, and the Hub absorbs its push.
  */
-internal fun MutableMap<Int, CompletableDeferred<Frame>>.claim(visit: Frame.Visit): Frame.VisitDelete? {
-    val request = remove(visit.requestId) ?: return Frame.VisitDelete(visit.visitId)
+internal fun MutableMap<Int, CompletableDeferred<Frame>>.claim(
+    visit: Frame.Visit,
+    abandonedTakes: Set<String>,
+): Frame.VisitDelete? {
+    val request = remove(visit.requestId)
+    if (request == null) return Frame.VisitDelete(visit.visitId).takeIf { visit.visitId in abandonedTakes }
     request.complete(visit)
     return null
 }
@@ -97,6 +102,13 @@ class RemoteLink(
     @Volatile private var unacked: Frame.VisitEdit? = null
 
     private val deletions = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+
+    /**
+     * The Visit ids of `TAKE`s not answered, from the moment each is sent: the Hub may have kept the
+     * Visit though its `VISIT` never arrived, so each goes as a `VISIT_DELETE` on the next connection,
+     * until its `ACK`. In memory only.
+     */
+    private val abandonedTakes = ConcurrentHashMap.newKeySet<String>()
 
     /** Pairing mode: proves [payload]'s token to the Hub it names, until one answers or the caller gives up. */
     suspend fun pair(payload: PairingPayload): RemotePairing =
@@ -262,8 +274,10 @@ class RemoteLink(
     }
 
     private suspend fun CoroutineScope.hold(session: LinkSession) {
+        val givenUp = abandonedTakes.toList()
         this@RemoteLink.session = session
         var lastPong = clock()
+        givenUp.forEach { session.send(Frame.VisitDelete(it)) }
         outbox?.let { push(session, it) }
         unacked?.let { session.send(it) }
         val pinger =
@@ -283,7 +297,7 @@ class RemoteLink(
                 when (val frame = session.read()) {
                     Frame.Pong -> lastPong = clock()
                     is Frame.Status -> mutableStatus.value = frame
-                    is Frame.Visit -> pending.claim(frame)?.let { session.send(it) }
+                    is Frame.Visit -> pending.claim(frame, abandonedTakes)?.let { session.send(it) }
                     is Frame.Error -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.HistoryPage -> pending.remove(frame.requestId)?.complete(frame)
                     is Frame.Photo -> pending.remove(frame.requestId)?.complete(frame)
@@ -302,6 +316,7 @@ class RemoteLink(
     private fun CoroutineScope.acknowledged(ack: Frame.Ack) {
         Log.i(LINK_TAG, "ACK ${ack.visitId} at revision ${ack.revision}")
         if (ack.revision == DELETED_REVISION) {
+            abandonedTakes.remove(ack.visitId)
             deletions.remove(ack.visitId)?.complete(Unit)
             return
         }
@@ -375,11 +390,28 @@ class RemoteLink(
      */
     suspend fun take(): Frame.Visit {
         val readAllowance = maxOf(MIN_READ_ALLOWANCE_MILLIS, 3L * (status.value?.readMillis ?: 0))
-        return request(PlayerLink.CAPTURE_TIMEOUT_MILLIS + readAllowance) { Frame.Take(it) }
+        val visitId = UUID.randomUUID().toString()
+        abandonedTakes += visitId
+        try {
+            val visit = request(PlayerLink.CAPTURE_TIMEOUT_MILLIS + readAllowance) { Frame.Take(it, visitId) }
+            abandonedTakes -= visitId
+            return visit
+        } catch (e: CaptureFailed) {
+            if (e.failure == CaptureFailure.NOT_CONNECTED || e.failure == CaptureFailure.CAMERA_ERROR) {
+                abandonedTakes -= visitId
+            }
+            throw e
+        }
     }
 
-    /** A handheld Photo read on the Hub; a failure is the caller's cue to read it on this phone. */
-    suspend fun read(jpeg: ByteArray): Frame.Visit = request(READ_TIMEOUT_MILLIS) { Frame.Read(it, jpeg) }
+    /**
+     * A handheld Photo read on the Hub, kept there as [visitId]; a failure is the caller's cue to read it
+     * on this phone under the same id, so the Hub, should it have read it after all, keeps one Visit.
+     */
+    suspend fun read(
+        visitId: String,
+        jpeg: ByteArray,
+    ): Frame.Visit = request(READ_TIMEOUT_MILLIS) { Frame.Read(it, visitId, jpeg) }
 
     private suspend fun request(
         timeout: Long,
