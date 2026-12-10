@@ -52,7 +52,7 @@ The line that appears under the name in search results, and the most-read text i
 Take a photo of the board after a visit, and it finds your darts and scores them
 ```
 
-### Full description — 2411/4000
+### Full description — 3119/4000
 
 **No health or safety claims**, here or on any page the listing links to — Play's enforcement reads a
 linked page as part of the listing. Say what the app cannot do instead.
@@ -78,16 +78,17 @@ HOW IT WORKS
 • A dart it is not sure of is marked Check. Drag it to where it really is, or set it on the keypad.
 • Add a dart it missed, or remove one it should not have found. If it finds no board at all, enter the score yourself.
 • Next Visit opens the camera for your next three darts. Close the camera without a photo, and the last result stays.
-• With a mounted camera: set up a spare Android phone running this app on a stand beside the board, and pair it with your phone once by scanning a QR code or pasting its code. After a visit, tap on your phone; the mounted camera takes the photo and sends it to your phone, which scores it. The photo goes only between your two phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server. Both phones need to be on the same network.
+• With a mounted camera: set up a spare Android phone running this app on a stand beside the board, and pair it with your phone once by scanning a QR code or pasting its code. After a visit, tap on your phone; the mounted camera takes the photo and sends it to your phone, which scores it. Pair up to three, with your phone or with a hub. The photo goes only between your own phones, encrypted, over your Wi-Fi or your phone's hotspot, never to a server. The phones need to be on the same network.
+• With a hub: leave a second phone by the board on a charger, and the phone you hold becomes its remote. The hub reads every photo, from the remote or from your mounted cameras, and keeps the history of your visits; the remote takes the photos, shows the result and the history. If the hub cannot be reached, the remote reads the photo itself and sends the visit to the hub when it is back. Pair them once, like a mounted camera.
 
 FREE, AND YOUR PHOTOS STAY ON YOUR OWN PHONES
-No ads, no account, no server. Your photos are read on your phone and never uploaded to a server or sent to anyone. The app keeps no history of your visits, only its settings, such as the theme and the language.
+No ads, no account, no server. Your photos are read on your own phones and never uploaded to a server or sent to anyone. On a single phone the app keeps no history of your visits, only its settings, such as the theme and the language. With a hub, the hub keeps your visits, and their photos for 30 days; Android's backup of the app carries the visits, never the photos.
 
 WHAT IT CANNOT DO
 • It is new, and it still gets darts wrong, most often on boards with printed decorations around the numbers, and on a dart hidden behind another. Check each dart before you trust the total.
 • It reads a regulation steel-tip board, not a soft-tip or electronic one.
 • It scores one visit at a time. It does not keep a game score, such as 501.
-• It reads one photo at a time. Combining photos taken from several sides comes later.
+• It reads each photo on its own. With several mounted cameras it scores the visit from one of them, which you can switch; combining their photos comes later.
 
 PERMISSIONS
 • The camera, asked the first time you tap Take a Photo, since Android requires it before the app can open your camera app; say no and you can still choose a photo already on your phone.
@@ -111,7 +112,7 @@ Darts Scorer
 Zrób zdjęcie tarczy po podejściu, a aplikacja znajdzie rzutki i policzy wynik
 ```
 
-### Full description — 2639/4000
+### Full description — 3361/4000
 
 ```
 Darts Scorer odczytuje wynik podejścia ze zdjęcia tarczy. Po rzutach zrób zdjęcie, a aplikacja znajdzie każdą rzutkę, zaznaczy ją na tarczy i zsumuje podejście, offline, na Twoim telefonie.
@@ -122,16 +123,17 @@ JAK TO DZIAŁA
 • Rzutka, której aplikacja nie jest pewna, ma oznaczenie Sprawdź. Przeciągnij ją tam, gdzie naprawdę jest, albo ustaw ją na klawiaturze.
 • Dodaj rzutkę, której aplikacja nie znalazła, albo usuń taką, której nie powinna była znaleźć. Jeśli nie znajdzie tarczy, wpisz wynik samodzielnie.
 • Przycisk Następne podejście otwiera aparat dla kolejnych trzech rzutek. Gdy zamkniesz aparat bez zdjęcia, poprzedni wynik zostaje.
-• Z aparatem przy tarczy: ustaw zapasowy telefon z Androidem i tą aplikacją na statywie przy tarczy i sparuj go raz ze swoim telefonem, skanując kod QR albo wklejając jego kod. Po podejściu dotknij przycisku na swoim telefonie; aparat przy tarczy zrobi zdjęcie i wyśle je na Twój telefon, który policzy wynik. Zdjęcie jest przesyłane tylko między Twoimi dwoma telefonami, zaszyfrowane, przez Twoje Wi-Fi albo hotspot Twojego telefonu, nigdy na serwer. Oba telefony muszą być w tej samej sieci.
+• Z aparatem przy tarczy: ustaw zapasowy telefon z Androidem i tą aplikacją na statywie przy tarczy i sparuj go raz ze swoim telefonem, skanując kod QR albo wklejając jego kod. Po podejściu dotknij przycisku na swoim telefonie; aparat przy tarczy zrobi zdjęcie i wyśle je na Twój telefon, który policzy wynik. Możesz sparować do trzech aparatów, z Twoim telefonem albo z bazą. Zdjęcie jest przesyłane tylko między Twoimi telefonami, zaszyfrowane, przez Twoje Wi-Fi albo hotspot Twojego telefonu, nigdy na serwer. Telefony muszą być w tej samej sieci.
+• Z bazą: zostaw drugi telefon przy tarczy na ładowarce, a telefon, który trzymasz, stanie się jej pilotem. Baza odczytuje każde zdjęcie, z pilota albo z aparatów przy tarczy, i zapisuje historię Twoich podejść; pilot robi zdjęcia, pokazuje wynik i historię. Jeśli pilot nie może połączyć się z bazą, sam odczyta zdjęcie i wyśle podejście do bazy, gdy znów będzie dostępna. Sparuj je raz, tak jak aparat przy tarczy.
 
 ZA DARMO, A ZDJĘCIA ZOSTAJĄ NA TWOICH TELEFONACH
-Bez reklam, bez konta, bez serwera. Zdjęcia są odczytywane na Twoim telefonie i nigdy nie trafiają na serwer ani do nikogo innego. Aplikacja nie zapisuje historii podejść, tylko swoje ustawienia, takie jak motyw i język.
+Bez reklam, bez konta, bez serwera. Zdjęcia są odczytywane na Twoich telefonach i nigdy nie trafiają na serwer ani do nikogo innego. Na jednym telefonie aplikacja nie zapisuje historii podejść, tylko swoje ustawienia, takie jak motyw i język. Z bazą to baza zapisuje Twoje podejścia, a ich zdjęcia przez 30 dni; kopia zapasowa aplikacji w Androidzie obejmuje podejścia, nigdy zdjęcia.
 
 CZEGO NIE POTRAFI
 • Jest nowa i wciąż myli się przy niektórych rzutkach, najczęściej na tarczach z nadrukami wokół liczb i przy rzutce zasłoniętej przez inną. Sprawdź każdą rzutkę, zanim zaufasz sumie.
 • Odczytuje regulaminową tarczę sizalową do rzutek ze stalowymi grotami, nie tarczę elektroniczną ani do rzutek z miękkimi końcówkami.
 • Liczy jedno podejście naraz. Nie prowadzi wyniku gry, na przykład 501.
-• Odczytuje jedno zdjęcie naraz. Łączenie zdjęć zrobionych z kilku stron pojawi się później.
+• Odczytuje każde zdjęcie osobno. Przy kilku aparatach przy tarczy wynik podejścia pochodzi z jednego z nich, a Ty możesz wybrać którego; łączenie ich zdjęć pojawi się później.
 
 UPRAWNIENIA
 • Aparat, o który aplikacja zapyta przy pierwszym dotknięciu Zrób zdjęcie, bo Android wymaga go, zanim aplikacja otworzy aplikację aparatu; po odmowie nadal możesz wybrać zdjęcie zapisane już w telefonie.
