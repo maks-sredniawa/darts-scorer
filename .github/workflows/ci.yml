@@ -150,7 +150,8 @@ jobs:
   # phase-M1.md §2
   ml:
     name: ml tests
-    runs-on: ubuntu-latest
+    # jpegtran's package, libjpeg-turbo-progs, is not in ubuntu-latest's 26.04 archive.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
 
