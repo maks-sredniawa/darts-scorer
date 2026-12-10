@@ -192,8 +192,12 @@ def _parser() -> argparse.ArgumentParser:
                        help="how many of those also go as a Display P3 copy, as a Xiaomi tags its Photos, to check "
                        "the app stores them as sRGB and reads them as Python reads the stored files; default 20")
     phone.add_argument("--workers", type=_non_negative, default=4)
-    phone.add_argument("--whole-dart", help="phase W's gate instead: the second pass is this whole-dart run's "
-                       "best.tflite, on manifest val Photos, each on --run's first-pass Board (phase-W.md §1)")
+    phone.add_argument("--whole-dart", help="phase W's gate instead: the app's route picks the second pass, the "
+                       "keypoint one where the first-pass Board is face-on and this whole-dart run's best.tflite on "
+                       "that Board elsewhere, on manifest val Photos and some face-on DeepDarts val (phase-W.md §1, §5)")
+    phone.add_argument("--face-on", type=_non_negative, default=30,
+                       help="with --whole-dart, how many DeepDarts val Photos join the manifest's, so the route's "
+                       "face-on side is read too; default 30")
     puller = step("pull-marked", _pull_marked, "copy the debug build's marked Visits off a phone into "
                   "$DARTS_DATA/phone-captures/<date>/, and again each one kept again since", capture_session=False)
     puller.add_argument("--serial", required=True, help="the adb serial of the phone or emulator to pull from")
@@ -207,7 +211,7 @@ def _parser() -> argparse.ArgumentParser:
                         "which finds the Board")
     marked.add_argument("--weights", choices=WEIGHTS, default="best")
     marked.add_argument("--whole-dart", help="a whole-dart run: also read its Darts on --run's Board, found by both "
-                        "passes and by the first pass alone")
+                        "passes and by the first pass alone, and the app's route between it and --run's second pass")
     marked.add_argument("--whole-dart-weights", choices=WEIGHTS, default="best")
     marked.add_argument("--device", choices=("auto", "gpu", "cpu"), default="auto")
     marked.add_argument("--workers", type=_non_negative, default=4)
@@ -791,11 +795,14 @@ def _phone_parity(args) -> int:
 
 
 def _whole_dart_parity_inputs(args, data: DataDir, first_run):
-    """Manifest val Photos, and Python's reading of the stored files: the first pass's Board, then the exported
-    whole-dart file on the crop framed from it, kept by the app's rule."""
+    """Manifest val Photos and some DeepDarts val, and Python's reading of the stored files as the app routes them:
+    the first pass's Board, then the keypoint second pass where it is face-on, else the exported whole-dart file on
+    the crop framed from it, kept by the app's rule."""
     from .export import WHOLE_DART, runtime
     from .locate import passes
-    from .phone import APP_WHOLE_DART_MODEL, manifest_name, picked, same_model
+    from .phone import APP_WHOLE_DART_MODEL, device_name, manifest_name, picked, same_model
+    from .route import FACE_ON_CUTOFF, face_on, routed
+    from .training_data import deepdarts_samples
     from .whole_dart_data import photos
     from .whole_dart_train import RunConfig, located_darts
 
@@ -807,9 +814,17 @@ def _whole_dart_parity_inputs(args, data: DataDir, first_run):
     framing = RunConfig(config["name"], device="cpu", size=config["size"], batch=1, workers=args.workers)
 
     def locate_written(written: list[Path]):
-        return located_darts(dart_run, "cpu", written, passes(first_run, written)[0], framing)
+        first, keypoint = passes(first_run, written)
+        whole = located_darts(dart_run, "cpu", written, first, framing)
+        faced = sum(b.found and face_on(b.to_board) for b in first)
+        print(f"the route at {FACE_ON_CUTOFF}: {faced} Photos to the keypoint pass, "
+              f"{sum(b.found for b in first) - faced} to the whole-dart model", file=sys.stderr, flush=True)
+        return routed(first, keypoint, whole)
 
-    return [(manifest_name(p), p.path) for p in picked(photos(data, "val"), args.photos)], locate_written
+    sources = [(manifest_name(p), p.path) for p in picked(photos(data, "val"), args.photos)]
+    if args.face_on:
+        sources += [(device_name(s), s.photo) for s in picked(deepdarts_samples(data, "val"), args.face_on)]
+    return sources, locate_written
 
 
 def _pull_marked(args) -> int:
@@ -865,6 +880,7 @@ def _evaluate_marked(args) -> int:
         print("\n".join(read_marked(visits, locate(inference, photos)).lines()))
         print(NOTE)
         return 0
+    from .route import FACE_ON_CUTOFF, face_on, routed
     from .whole_dart_train import RunConfig, load_weights as whole_dart_weights, located_darts
 
     first, both = passes(inference, photos)
@@ -876,11 +892,15 @@ def _evaluate_marked(args) -> int:
         memory_format=dart_run.speed.memory)
     print(f"{len(visits)} marked Visits through {args.whole_dart} {args.whole_dart_weights}.pt, on each Board ...",
           file=sys.stderr, flush=True)
+    on_both = located_darts(dart_model, device, photos, both, dart_run)
+    whole = located_darts(dart_model, device, photos, first, dart_run)
+    faced = sum(b.found and face_on(b.to_board) for b in first)
     readings = [
         ("Shipped model, both passes", both),
-        ("Whole-dart model, Board from both shipped passes", located_darts(dart_model, device, photos, both, dart_run)),
-        ("Whole-dart model, Board from the shipped first pass only",
-         located_darts(dart_model, device, photos, first, dart_run)),
+        ("Whole-dart model, Board from both shipped passes", on_both),
+        ("Whole-dart model, Board from the shipped first pass only", whole),
+        (f"The app's route (phase-W.md §5): {faced} face-on Boards (axis ratio >= {FACE_ON_CUTOFF}) to the shipped "
+         f"second pass, {sum(b.found for b in first) - faced} to the whole-dart model", routed(first, both, whole)),
     ]
     print(f"{header}; whole-dart run {args.whole_dart}, {args.whole_dart_weights}.pt")
     for heading, located in readings:

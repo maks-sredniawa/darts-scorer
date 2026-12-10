@@ -353,9 +353,12 @@ uv run --directory ml darts-ml phone-fixtures --run <run> --whole-dart <whole-da
   Without the pushed files both test methods are skipped, so CI's instrumented legs stay green.
 
   `--whole-dart <run>` makes it phase W's gate instead (`docs/phase-W.md` §1, R1). It pushes manifest
-  val Photos, not DeepDarts' val, and Python's reference reads each stored file as the app's new
-  pipeline does: `--run`'s first-pass Board, then the whole-dart run's exported LiteRT file on the
-  crop framed from that Board, its finds kept by the app's Entry point rule. The whole-dart run's
+  val Photos, not DeepDarts' val, and `--face-on` DeepDarts val Photos besides (30 by default), and
+  Python's reference reads each stored file as the app's pipeline does: `--run`'s first-pass Board,
+  then the app's route (`route.py`, `docs/phase-W.md` §5): `--run`'s second pass where that Board is
+  face-on, else the whole-dart run's exported LiteRT file on the crop framed from the Board, its finds
+  kept by the app's Entry point rule. The cut-off travels in `expected.json`, and the phone fails a
+  run whose cut-off is not its own. The whole-dart run's
   exported file (`best.tflite`, or the one `--weights` names) must also be byte for byte the debug
   app's `app/src/main/assets/model/darts-whole.tflite`. The phone passes when, beside the Board
   checks, every Photo has as many Darts on both sides and every matched Entry point lies within
@@ -403,7 +406,9 @@ uv run --directory ml darts-ml phone-fixtures --run <run> --whole-dart <whole-da
   whole-dart run's Darts on `--run`'s Board, found once by both passes and once by the first pass
   alone, the pipeline ADR-0008's whole-dart amendment would ship: each Photo framed on that Board as
   in training, its finds kept by the app's Entry point rule (its own threshold, at most three, none
-  beyond 1.8 Board radii).
+  beyond 1.8 Board radii). A fourth reading is the app's route between the two (`route.py`,
+  `docs/phase-W.md` §5): the shipped second pass where the first pass's Board is face-on, the
+  whole-dart reading on the first pass's Board elsewhere.
 
   ```bash
   uv run --directory ml darts-ml evaluate-marked --run <run> --whole-dart <whole-dart run>
