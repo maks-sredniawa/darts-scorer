@@ -24,11 +24,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import app.dartsscorer.scoring.Board
 import app.dartsscorer.scoring.Point
+import app.dartsscorer.scoring.Score
 import app.dartsscorer.ui.visit.BadgeObstacles
 import app.dartsscorer.ui.visit.badgeBeside
+import app.dartsscorer.ui.visit.badgeOn
 import app.dartsscorer.ui.visit.badgeOnClear
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** The drawn Board (`phase-T.md` §2): a schematic from `scoring/Board.kt`, every colour from the theme. */
 @Composable
@@ -178,32 +182,70 @@ private fun DrawScope.drawDarts(
         drawCircle(colors.surfaceContainerLowest, sizes.dot + keyline, centre)
         drawCircle(ink, sizes.dot, centre)
     }
-    val canvas = size
-    val badges = mutableListOf<Rect>()
-    placed
-        .sortedWith(compareBy({ !it.badgeOnly }, { it.number }))
-        .forEach { dart ->
-            val centre = at(dart.onBoard!!)
-            val text = measurer.measure(if (dart.unsure) "${dart.number}?" else "${dart.number}", style)
+    val badged = placed.sortedWith(compareBy({ !it.badgeOnly }, { it.number }))
+    val texts = badged.map { measurer.measure(if (it.unsure) "${it.number}?" else "${it.number}", style) }
+    val outers =
+        texts.map { text ->
             val height = text.size.height.toFloat()
-            val badge = Size(maxOf(height, text.size.width + 2 * sizes.steps.hair) + 2 * keyline, height + 2 * keyline)
-            val others = dots.filter { it !== dart }.map { at(it.onBoard!!) }
-            val rect =
-                if (dart.badgeOnly) {
-                    val spot =
-                        badgeSpot(
-                            dart.score,
-                            dart.onBoard!!,
-                            badge.width / 2.0 / scale,
-                            badge.height / 2.0 / scale,
-                        )
-                    badgeOnClear(at(spot), badge, canvas, others, ringOuter)
-                } else {
-                    badgeBeside(centre, badge, ringOuter, canvas, BadgeObstacles(others, ringOuter, badges))
-                }
-            badges += rect
-            drawBadge(rect, text, dart.unsure, resting, keyline, colors)
+            Size(maxOf(height, text.size.width + 2 * sizes.steps.hair) + 2 * keyline, height + 2 * keyline)
         }
+    badgeRects(badged, outers, at, scale, size, ringOuter).forEachIndexed { index, rect ->
+        drawBadge(rect, texts[index], badged[index].unsure, resting, keyline, colors)
+    }
+}
+
+/** Each of [darts]' badges, [outers] in size, placed in that order so each clears the badges before it and every dot. */
+internal fun badgeRects(
+    darts: List<ScoreboardDart>,
+    outers: List<Size>,
+    at: (Point) -> Offset,
+    scale: Float,
+    canvas: Size,
+    ringOuter: Float,
+): List<Rect> {
+    val dots = darts.filter { !it.badgeOnly }
+    val badges = mutableListOf<Rect>()
+    darts.forEachIndexed { index, dart ->
+        val badge = outers[index]
+        val obstacles = BadgeObstacles(dots.filter { it !== dart }.map { at(it.onBoard!!) }, ringOuter, badges.toList())
+        badges +=
+            if (dart.badgeOnly) {
+                badgeAlone(dart, badge, at, scale, canvas, obstacles)
+            } else {
+                badgeBeside(at(dart.onBoard!!), badge, ringOuter, canvas, obstacles)
+            }
+    }
+    return badges
+}
+
+/**
+ * At [badgeSpot], or turned about the Board's centre to the nearest clear spot at the same reach,
+ * which still leaves a treble, double or bull showing where a straight move off a badge might not.
+ */
+private fun badgeAlone(
+    dart: ScoreboardDart,
+    badge: Size,
+    at: (Point) -> Offset,
+    scale: Float,
+    canvas: Size,
+    obstacles: BadgeObstacles,
+): Rect {
+    val halfWidth = badge.width / 2.0 / scale
+    val halfHeight = badge.height / 2.0 / scale
+    val from = if (dart.score == Score.BULL) Point(0.0, 1.0) else dart.onBoard!!
+    val spotTurned = { degrees: Double -> at(badgeSpot(dart.score, from.turned(degrees), halfWidth, halfHeight)) }
+    return TURNS
+        .asSequence()
+        .map { badgeOn(spotTurned(it), badge, canvas) }
+        .firstOrNull { !obstacles.hit(it) }
+        ?: badgeOnClear(spotTurned(0.0), badge, canvas, obstacles)
+}
+
+private val TURNS = listOf(0.0) + (1..18).flatMap { listOf(it * 10.0, -it * 10.0) }
+
+private fun Point.turned(degrees: Double): Point {
+    val radians = Math.toRadians(degrees)
+    return Point(x * cos(radians) - y * sin(radians), x * sin(radians) + y * cos(radians))
 }
 
 private fun DrawScope.drawBadge(

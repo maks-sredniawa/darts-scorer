@@ -1,5 +1,7 @@
 package app.dartsscorer.ui.scoreboard
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import app.dartsscorer.scoring.Board
 import app.dartsscorer.scoring.Homography
 import app.dartsscorer.scoring.Point
@@ -230,6 +232,59 @@ class ScoreboardStateTest {
         val single = Score(Ring.SINGLE, 20)
         val singleCentre = Board.bedCentre(single)!!
         assertEquals(singleCentre, badgeSpot(single, singleCentre, 17.0, 17.0))
+    }
+
+    @Test
+    fun `badges entered by hand never cover one another, nor a treble, double or bull they mark`() {
+        val canvas = Size(1080f, 1080f)
+        val scale = canvas.width / (2 * DRAWN_HALF_MM).toFloat()
+        val at = { p: Point ->
+            Offset(
+                canvas.width / 2 + p.x.toFloat() * scale,
+                canvas.height / 2 - p.y.toFloat() * scale,
+            )
+        }
+        val tall = 34f * scale
+        val twenties = listOf(Score(Ring.SINGLE, 20), t20, Score(Ring.DOUBLE, 20))
+        val bulls = listOf(Score.BULL, Score.OUTER_BULL)
+        val visits =
+            listOf(twenties, bulls).flatMap { kinds ->
+                kinds.flatMap { a -> kinds.flatMap { b -> kinds.map { c -> listOf(a, b, c) } } }
+            }
+        for (scores in visits) {
+            for (wide in listOf(tall, 1.4f * tall)) {
+                val darts =
+                    scores.mapIndexed { index, score ->
+                        ScoreboardDart(
+                            index + 1,
+                            score,
+                            Board.bedCentre(score),
+                            score,
+                            unsure = false,
+                            badgeOnly = true,
+                        )
+                    }
+                val rects = badgeRects(darts, darts.map { Size(wide, tall) }, at, scale, canvas, ringOuter = 20f)
+                for (i in rects.indices) {
+                    for (j in i + 1 until rects.size) {
+                        assertFalse("$scores, $wide wide: ${i + 1} on ${j + 1}", rects[i].overlaps(rects[j]))
+                    }
+                    val score = scores[i]
+                    if (score.ring == Ring.SINGLE || score.ring == Ring.OUTER_BULL) continue
+                    for (u in 0..10) {
+                        for (v in 0..10) {
+                            val x = (rects[i].left + rects[i].width * u / 10 - canvas.width / 2) / scale
+                            val y = (canvas.height / 2 - rects[i].top - rects[i].height * v / 10) / scale
+                            assertNotEquals(
+                                "$scores: ${i + 1} covers its Bed",
+                                score,
+                                Board.score(x.toDouble(), y.toDouble()),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test
