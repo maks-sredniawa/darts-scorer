@@ -307,20 +307,23 @@ New in Settings: Hub and remote. Leave a second phone by the board as the hub, a
 Nowość w Ustawieniach: Baza i pilot. Zostaw drugi telefon przy tarczy jako bazę, a telefon, który trzymasz, stanie się jej pilotem: baza robi i odczytuje zdjęcia oraz zachowuje każde podejście, a zdjęcia przez 30 dni, a pilot pokazuje wynik, przyjmuje poprawki i pokazuje dawne podejścia w Historii. Gdy baza jest niedostępna, pilot sam odczytuje zdjęcie. Trafi ono do bazy, gdy ta wróci. Sparuj je raz kodem z bazy. Zdjęcia trafiają tylko między twoimi telefonami, zaszyfrowane, przez Wi-Fi.
 ```
 
-### 0.8.0 — the first Visits taught, and the Scoreboard
+### 0.8.0 — the first Visits taught, up to three mounted cameras, and the Scoreboard
 
 Phase 3's checkpoint B: the Photo advice on the empty state and its sheet, the line under the first
-five scored results saying to check each Dart, and *No Board found*'s steel-tip line. Phase T's
-checkpoint B: the Scoreboard on a Second screen.
+five scored results saying to check each Dart, and *No Board found*'s steel-tip line. Checkpoint C:
+*Try a Sample Photo* before the first Visit. Phase H's checkpoint D (`phase-H.md` §7): a Hub or
+Player's phone pairs with up to three Mounted cameras, each takes its own Photo, the main camera's
+reading scores and the player can switch which one does. Phase T's checkpoint B: the Scoreboard on a
+Second screen.
 
-**English** — 475/500:
-
-```
-For your first visits, the app now shows how to take the photo: the whole board in the frame, even light, the darts left in. Under your first scores it reminds you to check each dart against the photo, since the app still gets some wrong. The advice stays one tap away under How to take the Photo, also when no board is found. Before your first visit, you can try the app on a sample photo. Turn on the Scoreboard in Settings to show your last visit large on a second screen.
-```
-
-**Polish** — 492/500:
+**English** — 494/500:
 
 ```
-Przy pierwszych podejściach aplikacja pokazuje teraz, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki zostawione w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić na zdjęciu każdą rzutkę, bo aplikacja wciąż myli się przy niektórych. Porady są zawsze o jedno stuknięcie, pod Jak zrobić zdjęcie, także gdy nie znaleziono tarczy. Przed pierwszym podejściem możesz wypróbować aplikację na przykładowym zdjęciu. Tablica wyników pokaże ostatnie podejście na drugim ekranie.
+For your first visits, the app shows how to take the photo: the whole board in frame, even light, darts left in. Your first scores remind you to check each dart, as the app still gets some wrong. The advice stays under How to take the Photo. Try the app first on a sample photo. New: pair up to three mounted cameras. One tap takes a photo with each; the main camera's score counts and the others show their totals. Turn on the Scoreboard in Settings to show your last visit on a second screen.
+```
+
+**Polish** — 497/500:
+
+```
+Na początek aplikacja pokazuje, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić każdą rzutkę, bo wciąż czasem się myli. Porady są pod Jak zrobić zdjęcie. Przed pierwszym podejściem wypróbuj aplikację na przykładowym zdjęciu. Nowość: do trzech aparatów przy tarczy. Jedno dotknięcie robi zdjęcie każdym, liczy się wynik głównego, a pozostałe pokazują swoje sumy. Tablica wyników pokaże ostatnie podejście na drugim ekranie.
 ```
