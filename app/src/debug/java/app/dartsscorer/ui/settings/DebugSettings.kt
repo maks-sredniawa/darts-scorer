@@ -47,7 +47,7 @@ fun DebugSettings() {
     val threadsFlow = remember(context) { readThreads(context) }
     val threads by threadsFlow.collectAsState(initial = LiteRtModel.DEFAULT_THREADS)
     val passFlow = remember(context) { secondPass(context) }
-    val pass by passFlow.collectAsState(initial = SecondPass.WholeDarts)
+    val pass by passFlow.collectAsState(initial = SecondPass.Routed)
     val marked by produceState(0, context) { value = withContext(Dispatchers.IO) { markedVisits(context) } }
     SectionHeader(stringResource(R.string.debug_settings))
     Column(
@@ -87,6 +87,7 @@ fun DebugSettings() {
                         Text(
                             stringResource(
                                 when (choice) {
+                                    SecondPass.Routed -> R.string.debug_second_pass_routed
                                     SecondPass.WholeDarts -> R.string.debug_second_pass_whole_darts
                                     SecondPass.Points -> R.string.debug_second_pass_points
                                 },

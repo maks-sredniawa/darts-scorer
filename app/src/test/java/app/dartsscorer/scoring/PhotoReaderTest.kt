@@ -64,6 +64,39 @@ class PhotoReaderTest {
     }
 
     @Test
+    fun theRouteSendsAFaceOnBoardToTheKeypointPass() {
+        val record = Fixtures.json("heads-three-beds.json").jsonObject
+        val heads = Heads(Fixtures.tensor(record.getValue("board")), Fixtures.tensor(record.getValue("entry")))
+        val photo = RgbImage(SIZE, SIZE, IntArray(SIZE * SIZE))
+        val faceOn = FakeKeypoints(heads)
+        val darts = FakeDarts(WholeDartCase(Fixtures.WHOLE_DART_CASES.first()).dart)
+        PhotoReader(faceOn, darts).read(photo)
+        assertEquals(2, faceOn.runs)
+        assertEquals(0, darts.runs)
+
+        val forced = FakeKeypoints(heads)
+        PhotoReader(forced, darts, SecondPass.WholeDarts).read(photo)
+        assertEquals(1, forced.runs)
+        assertEquals(1, darts.runs)
+    }
+
+    @Test
+    fun theRouteSendsAnAngledBoardToTheWholeDartModel() {
+        val case = WholeDartCase(Fixtures.WHOLE_DART_CASES.first())
+        val photo = RgbImage(case.width, case.height, IntArray(case.width * case.height))
+        val keypoints = FakeKeypoints(case.first)
+        val darts = FakeDarts(case.dart)
+        PhotoReader(keypoints, darts, SecondPass.Routed).read(photo)
+        assertEquals(1, keypoints.runs)
+        assertEquals(1, darts.runs)
+
+        val forced = FakeKeypoints(case.first)
+        PhotoReader(forced, darts, SecondPass.Points).read(photo)
+        assertEquals(2, forced.runs)
+        assertEquals(1, darts.runs)
+    }
+
+    @Test
     fun noBoardRunsNoSecondPass() {
         val record = Fixtures.json("heads-no-board.json").jsonObject
         val keypoints =
