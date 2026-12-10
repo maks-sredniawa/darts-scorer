@@ -43,6 +43,8 @@ user-facing word genuinely differ, both are written here with the difference sta
 - **"tip"** means the payment (ADR-0007) and nothing else; `tip/` is the billing package. The part of
   a Dart that enters the Board is never its tip: where it enters is the **Entry point**. The board
   types *steel-tip* and *soft-tip* are the only other place the word appears.
+- **"share"** in the UI means Android's share sheet, never sending a Photo for training: that is
+  *Send*, and the Photo a **Sent Photo**.
 
 ## Naming conventions in code
 

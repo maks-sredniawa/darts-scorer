@@ -46,7 +46,7 @@ was extracted from and the first app built from it settled on exactly this split
   the Darts half closes it. It ships in 1.0.0. Planned **before the door**; the door moved (owner,
   2026-12-09), and 0.5.0 carries the Mounted camera to the testers. (Amended 2026-11-22: the owner
   chose the spare phone over a network camera or a GoPro, one camera first and before phase 2; no
-  Bluetooth. Phase S, if built after, adds only the sharing's own part)
+  Bluetooth. Phase S, if built after, adds only the sending's own part)
 - [x] **Phase W** — The app finds each Dart whole ([`phase-W.md`](phase-W.md), ADR-0008's 2026-12-08
   amendment): the shipped model's second pass is replaced by the whole-dart model, framed from the first
   pass's Board. Its two gates were read on 2026-12-09: the pass costs the shipped pass's 282 ms on the
@@ -133,7 +133,7 @@ was extracted from and the first app built from it settled on exactly this split
   so the fourteen days run while the rest is built. 0.5.0 already carries phase 1's pipeline, phase
   G's Mounted camera and phase W's whole-dart model; phases 1 and G are still open on their
   readings, and phases H, 2, T, S, 3 and N are still to build. What that costs: the testers' first
-  build has no first-run path, and phase S's photo sharing reaches them mid-test with its Data
+  build has no first-run path, and phase S's sending for training reaches them mid-test with its Data
   safety and privacy-policy change, rather than from their first install
 - [ ] **Phase N** — Ship shape: listing, screenshots, the App content answers
 

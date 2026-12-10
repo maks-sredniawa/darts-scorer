@@ -18,6 +18,10 @@ Three constraints shape it:
   opt-in as the only planned exception. A Mounted camera widens that to *the player's own phones*
   (ADR-0008's amendment), and all three are rewritten to say so (*Consequences*). There is no server, and
   there will be none for this.
+  - *Amended 2026-12-10:* the exception is decided in
+    [ADR-0011](0011-a-player-chooses-each-photo-sent-to-train-the-model-and-can-delete-it.md):
+    a Photo the player picks goes to the developer's store at `share.maksforge.com`. *There is no
+    server* holds for the links only.
 - **The app has no network today.** `INTERNET` is removed from the merged manifest, and
   `scripts/aab-permissions.py` forbids it, because the privacy policy and the Data safety answers
   rest on its absence (ADR-0007, `docs/play-app-content.md`). Any link between two devices needs it
@@ -125,6 +129,9 @@ either end:
   holds no URL. That check is a pure function with its own test (`phase-G.md`, *Tests*), and it is
   what stands where the forbidden `INTERNET` stood: the permission now exists, so the guard on where
   the app talks is the code's.
+- *Amended 2026-12-10 (ADR-0011 decision 4):* *no DNS lookup, no URL* is true of the link only. The
+  send route holds the app's one URL, `https://share.maksforge.com`, under its own guard; the
+  local-peer check above still guards every link connection.
 
 ### 4. Pairing and trust: a QR on the Player's phone or its text, mutual TLS pinned to both phones
 
@@ -331,6 +338,8 @@ ADR-0007 gains a dated amendment saying so.
   else. This makes the encryption load-bearing for the answer, not a nicety. The owner chose this
   answer on 2026-11-22 (`phase-G.md` D7) over declaring *Photos: collected, for app functionality,
   not shared*.
+- *Amended 2026-12-10 (ADR-0011 decision 10):* Data safety moves to *collected* for the Photos a
+  player sends for training. The exemption above still covers the link.
 - **The privacy policy** loses *the app has no permission to use the internet* and gains what is
   true: the app uses the local network for one thing, the Mounted camera, between the player's own
   phones; it never connects to a server; the camera permission is for the Mounted camera and the

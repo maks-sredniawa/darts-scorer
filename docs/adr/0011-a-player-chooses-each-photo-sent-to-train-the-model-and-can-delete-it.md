@@ -18,7 +18,7 @@ What exists, and what this builds on:
   What keeps those links local is code: `isLocalPeer` (private, link-local and unique-local addresses
   only), mutual TLS pinned to Keystore keys, and no URL and no DNS lookup anywhere in the app
   (ADR-0009 decisions 3 and 12). `PLAN.md`'s paragraph expected phase S's ADR to bring `INTERNET` back
-  for the whole app; phase G did that first, so this ADR adds only the sharing's own part: **the
+  for the whole app; phase G did that first, so this ADR adds only the sending's own part: **the
   first destination that is not a paired phone on the local network.**
 - **The billing library's logging has no backend** (ADR-0009 decision 12): `transport-backend-cct`
   is excluded and `aab-permissions.py`'s `backend:` check holds it out. With a real HTTPS route in
@@ -79,12 +79,13 @@ allowlist, held by `SharePayloadTest`):
 - **The Photo**: the stored bytes exactly as `MediaFiles` wrote them, the `photos` kind, 2048 px on
   the long edge, q85, rotation baked in, no metadata. Nothing is re-encoded and nothing new strips
   anything; the test holds the sent bytes to having no APP1 segment.
-- **The labels**: a random id made on the phone (the Sent Photo's code); the SHA-256 of a 256-bit
-  delete token; the consent version and the 18+ tick; a batch id for a multi-select send only; the
-  UTC day; `versionName`, `versionCode`, both models' file hashes and the route taken; the source
-  (`camera` or `mounted`); the first pass's Calibration points or `none`; the app's reading per Dart;
-  the Darts as confirmed, each with how it got there (`kept`, `dragged`, `keypad`, `tapped`,
-  `added-keypad`, `removed`, `miss`); and the Visit's Score, with whether it was entered by hand.
+- **The labels**: a random id made on the phone, whose first 8 characters are the Sent Photo's code;
+  the SHA-256 of a 256-bit delete token; the consent version and the 18+ tick; a batch id for a
+  multi-select send only; the UTC day; `versionName`, `versionCode`, both models' file hashes and the
+  route taken; the source (`camera` or `mounted`); the first pass's Calibration points or `none`; the
+  app's reading per Dart; the Darts as confirmed, each with how it got there (`kept`, `dragged`,
+  `keypad`, `tapped`, `added-keypad`, `removed`, `miss`); and the Visit's Score, with whether it was
+  entered by hand.
 - **Not sent**: the phone's model or Android version, the time of day, the location, the app's
   language, the player's name or address, anything from other Visits, and **no identifier that
   outlives the send**: no account, no player ID, no installation ID. A persistent ID would be a
@@ -116,14 +117,14 @@ allowlist, held by `SharePayloadTest`):
   so a deploy keeps the kill switch as the dashboard left it. The repository is public, so a player
   can read exactly what the endpoint keeps. It is deployed by `share-deploy.yml`, run by hand, with a
   token limited to Workers and R2 on that account; its tests run in CI when `share/` changes.
-- **The order of the Worker's reads and writes** is `phase-S.md` §5's and is part of this decision:
-  an upload checks the id first (a repeat of a stored id with the same hash answers `201` without
-  writing, before the kill switch and every limit), then writes the labels, then the Photo, then
-  looks again for a tombstone; a delete writes the tombstone first, removes the Photo before the
-  labels, and re-reads the labels before its `204`. R2's strong consistency makes that order close
-  the race between a `DELETE` and an upload of the same id inside the Worker (§5, *The race*), so
-  **a deleted Photo is gone from the bucket by the `204`, or, for one whose upload was still in
-  flight, by the end of that upload's request.**
+- **The order of the Worker's reads and writes** is `phase-S.md` §5's and is part of this decision: an
+  upload passes §7's size check, then checks the id (a repeat of a stored id with the same hash
+  answers `201` without writing, before the kill switch and every other limit), then writes the
+  labels, then the Photo, then looks again for a tombstone; a delete writes the tombstone first,
+  removes the Photo before the labels, and re-reads the labels before its `204`. R2's strong
+  consistency makes that order close the race between a `DELETE` and an upload of the same id inside
+  the Worker (§5, *The race*), so **a deleted Photo is gone from the bucket by the `204`, or, for one
+  whose upload was still in flight, by the end of that upload's request.**
 - **Every refusal is the Worker's own and says so**: the header `Darts-Share-Refusal` with one word
   (`paused`, `full`, `rate`, `delete-rate`, `delete-full`, `conflict`, `invalid`) and the same word
   as the JSON body, answered before anything is written. The app trusts the header alone; a `503` or

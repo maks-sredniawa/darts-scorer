@@ -426,3 +426,17 @@ when taken.
 face-on its first-pass Board is: from an axis ratio of 0.95 (`phase-W.md` §5, chosen outside the
 test set in R5) to the keypoint second pass, otherwise to the whole-dart pass. From 0.6.1; on the 36
 Visits it reads 4 exactly right and 47/108 Darts (`phase-W.md` R6).
+
+## Amendment — 2026-12-10: Sent Photos, by the player's choice
+
+[ADR-0011](0011-a-player-chooses-each-photo-sent-to-train-the-model-and-can-delete-it.md)
+lets a player send a Photo they pick to the developer's store to help train the model
+([`phase-S.md`](../phase-S.md)). Three things above change.
+
+- **The Context's "never leave the player's own phones"** (the 2026-11-22 amendment) gains *unless the
+  player sends one*.
+- ***Training data* gains Sent Photos**, as the source `shared`, each reviewed by the owner before it
+  can train (ADR-0011 decision 9).
+- **The 2026-12-09 fence gains ADR-0011 decision 9's rules**: a Sent Photo is never in the marked
+  Visits' test set nor read by `evaluate-marked`, one within 8 bits of pHash of a `phone-captures`
+  Photo is dropped as the owner's own, and one cluster of Sent Photos in five is held out.
