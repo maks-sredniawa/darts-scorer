@@ -451,7 +451,10 @@ class VisitViewModel(
             return false
         }
         cameraReads = mapOf(number to readDarts)
-        cameraOrigins = visit.value.origin?.let { mapOf(number to it) }.orEmpty()
+        cameraOrigins =
+            visit.value.origin
+                ?.let { mapOf(number to it) }
+                .orEmpty()
         visit.update { state -> state.copy(cameras = state.cameras?.copy(photos = state.cameraPhotos)) }
         return true
     }

@@ -1013,6 +1013,7 @@ class VisitViewModelTest {
         visit.showCamera(2)
         val shown = visit.stateWhen { it.cameras?.shown == 2 }
         assertFalse(shown.correctable)
+        assertEquals(listOf(Score(Ring.TREBLE, 20)), shown.origin?.read?.map { it.score })
         assertTrue(shown.cameras!!.switched)
         assertEquals(20, (shown.shownPhase as VisitPhase.Scored).darts.total)
         assertEquals(60, (shown.phase as VisitPhase.Scored).darts.total)
@@ -1022,6 +1023,8 @@ class VisitViewModelTest {
         val chosen = visit.stateWhen { it.cameras?.counting == 2 }
         assertTrue(chosen.correctable)
         assertEquals(20, (chosen.phase as VisitPhase.Scored).darts.total)
+        assertEquals(listOf(Score(Ring.SINGLE, 20)), chosen.origin?.read?.map { it.score })
+        assertEquals(PhotoSource.Mounted, chosen.origin?.source)
         assertEquals(60, (chosen.cameraPhotos.first { it.number == 1 }.phase as VisitPhase.Scored).darts.total)
         visit.openDart(1)
         assertTrue(visit.state.value.keypad != null)
