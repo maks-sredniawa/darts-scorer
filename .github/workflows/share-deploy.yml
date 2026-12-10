@@ -13,6 +13,9 @@ concurrency:
   group: share-deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   deploy:
     name: Deploy (${{ inputs.environment }})
