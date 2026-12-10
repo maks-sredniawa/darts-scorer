@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -88,9 +89,19 @@ class MarkerSpotTest {
     @Test
     fun `a badge alone moves off a Dart's ring by the shortest way`() {
         val ring = Offset(520f, 500f)
-        val rect = badgeOnClear(Offset(500f, 500f), badge, canvas, listOf(ring), ringOuter)
+        val rect = badgeOnClear(Offset(500f, 500f), badge, canvas, BadgeObstacles(listOf(ring), ringOuter))
         assertEquals(badge, rect.size)
         assertEquals(ring.x - ringOuter, rect.right, 0.01f)
         assertEquals(500f, rect.center.y, 0.01f)
+    }
+
+    @Test
+    fun `badges alone in one bed do not stack`() {
+        val at = Offset(500f, 500f)
+        val placed = mutableListOf<Rect>()
+        repeat(3) { placed += badgeOnClear(at, badge, canvas, BadgeObstacles(badges = placed.toList())) }
+        for (i in placed.indices) {
+            for (j in i + 1 until placed.size) assertFalse("$i and $j", placed[i].overlaps(placed[j]))
+        }
     }
 }
