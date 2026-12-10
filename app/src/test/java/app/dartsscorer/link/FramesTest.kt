@@ -4,6 +4,7 @@ import app.dartsscorer.camera.PhoneRole
 import app.dartsscorer.scoring.Ring
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -112,16 +113,56 @@ class FramesTest {
     }
 
     @Test
-    fun `a HELLO on another protocol version is read as foreign, whatever follows its version`() {
+    fun `a HELLO below version 1 is read as foreign, whatever follows its version`() {
+        val body =
+            ByteArrayOutputStream()
+                .also {
+                    DataOutputStream(it).use { data ->
+                        data.writeInt(0)
+                    }
+                }.toByteArray()
+        val hello = reader(raw(body.size, 1, body)).readFrame()
+        assertEquals(0, (hello as Frame.ForeignHello).version)
+    }
+
+    @Test
+    fun `a newer peer's HELLO is read whole, its nonce and proof kept and anything after them ignored`() {
+        val nonce = ByteArray(NONCE_BYTES) { 3 }
+        val proof = ByteArray(32) { 5 }
         val body =
             ByteArrayOutputStream()
                 .also {
                     DataOutputStream(it).use { data ->
                         data.writeInt(LINK_VERSION + 1)
+                        data.writeUTF(PhoneRole.HUB.name)
+                        data.writeUTF("0.9.0")
+                        data.writeByte(nonce.size)
+                        data.write(nonce)
+                        data.writeByte(proof.size)
+                        data.write(proof)
+                        data.writeUTF("a field from later")
                     }
                 }.toByteArray()
-        val hello = reader(raw(body.size, 1, body)).readFrame()
-        assertEquals(LINK_VERSION + 1, (hello as Frame.ForeignHello).version)
+        val hello = reader(raw(body.size, 1, body)).readFrame(MAX_HELLO_BYTES) as Frame.Hello
+        assertEquals(LINK_VERSION + 1, hello.version)
+        assertEquals(PhoneRole.HUB, hello.role)
+        assertArrayEquals(nonce, hello.nonce)
+        assertArrayEquals(proof, hello.proof)
+        assertEquals(LinkVersion.Run(LINK_VERSION), linkVersion(LINK_VERSION, hello.version, REMOTE_LINK_FLOOR))
+        assertFalse(cameraLinkAccepts(hello.version))
+    }
+
+    @Test
+    fun `a newer peer's HELLO with a role this build does not know is read as foreign`() {
+        val body =
+            ByteArrayOutputStream()
+                .also {
+                    DataOutputStream(it).use { data ->
+                        data.writeInt(LINK_VERSION + 1)
+                        data.writeUTF("SOMETHING_LATER")
+                    }
+                }.toByteArray()
+        assertEquals(LINK_VERSION + 1, (reader(raw(body.size, 1, body)).readFrame() as Frame.ForeignHello).version)
     }
 
     @Test

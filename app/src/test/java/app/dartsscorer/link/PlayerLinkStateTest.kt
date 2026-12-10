@@ -24,6 +24,7 @@ class PlayerLinkStateTest {
         assertEquals(Answer.REFUSED, answerOf(Frame.NotPaired))
         assertEquals(Answer.GREETED, answerOf(cameraHello(PhoneRole.MOUNTED_CAMERA, "0.3.0")))
         assertEquals(Answer.OUTDATED, answerOf(Frame.ForeignHello(LINK_VERSION + 1)))
+        assertEquals(Answer.OUTDATED, answerOf(Frame.Hello(LINK_VERSION + 1, PhoneRole.MOUNTED_CAMERA, "0.9.0")))
     }
 
     @Test
