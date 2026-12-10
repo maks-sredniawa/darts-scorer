@@ -146,16 +146,21 @@ carries the Mounted camera to the testers.
 ## Phase H — a Hub reads and keeps, a Remote holds the controls
 
 [`phase-H.md`](phase-H.md), ADR-0010. Planned 2026-12-09; the testers are live, so nothing reaches a
-release build before A's gate and E's paperwork.
+release build before E's paperwork. On 2026-12-10 the owner waived A's real-phone gate for speed and
+asked for E, B, C and D to be built at once (`phase-H.md` §1).
 
 - [x] **Answer D1 and D2** at the top of `phase-H.md`: answered 2026-12-09, *Hub* and *Remote*,
       and the Xiaomi as the Hub with the Redmi as the Remote for the gate.
 - [x] **Answer D3 to D10**: answered 2026-12-09, each as recommended, and D5 as (b), history only
       on a Hub. The phones for R8 beyond D2's two are not named yet.
-- [ ] **The gate (A)**, debug build only: the Remote link, pairing, reading on the Hub for one
-      camera (on emulators) and for handheld Photos, the fallback; R1 (handheld latency) and R2
-      (reliability) read on D2's two phones, with R3 and R4, and the verdict written in
-      `phase-H.md` §1. The camera leg on real phones is R8, in D.
+- [x] **A**, debug build only: the Remote link, pairing, reading on the Hub for one camera and for
+      handheld Photos, the fallback, accepted on emulators (PR #115). Its gate, R1 to R4 on D2's two
+      phones, was waived by the owner on 2026-12-10 for speed; the verdict is written in
+      `phase-H.md` §1, and the readings moved to the box below.
+- [ ] **Readings R1 to R4**, no longer a gate, on the released build once B ships, on D2's two
+      phones: handheld latency, an hour's reliability, the hotspot, pairing at arm's length and with
+      TalkBack. A miss against §1's verdicts is fixed in a later release. The camera leg on real
+      phones is R8, in D.
 - [ ] **The paperwork (E)** merged and the policy live, before B merges.
 - [ ] **B, C, D** in that order, each with its acceptance checks read. From C's first release the
       standing schema gate above is live again: every schema version that reaches a track carries
