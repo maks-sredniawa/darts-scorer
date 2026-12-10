@@ -6,4 +6,10 @@
     <include
         domain="file"
         path="androidx.appcompat.app.AppCompatDelegate.application_locales_record_file" />
+    <include
+        domain="database"
+        path="dartsscorer.db" />
+    <include
+        domain="database"
+        path="dartsscorer.db-journal" />
 </full-backup-content>

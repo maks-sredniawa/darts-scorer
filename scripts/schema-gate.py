@@ -67,6 +67,33 @@ def version_at(ref: str) -> int | None:
     return version_in(shown.stdout) if shown.returncode == 0 else None
 
 
+def proof_problems(current: int) -> list[str]:
+    """The exported shape and the launch gate's assertion, owed by every version that ships."""
+    problems: list[str] = []
+    # Room exports under a directory named for the database class, so glob rather than assume.
+    if not list(SCHEMAS.glob(f"*/{current}.json")):
+        problems.append(f"app/schemas/*/{current}.json is missing — export and commit it (ADR-0001)")
+    gate_test = GATE_TEST.read_text() if GATE_TEST.is_file() else ""
+    if f"appSchemaVersion = {current}" not in gate_test:
+        problems.append(
+            f"SchemaGateTest does not assert appSchemaVersion = {current} — the launch gate is "
+            "unproven for this version, and every migration test walks straight past that gate (ADR-0001)"
+        )
+    return problems
+
+
+def report(what: str, problems: list[str]) -> int:
+    print(f"schema-gate: {what}, and the proof is incomplete:", file=sys.stderr)
+    for problem in problems:
+        print(f"  ✗ {problem}", file=sys.stderr)
+    print(
+        "\nAn update must migrate an existing install without losing anything. See ADR-0001 "
+        "and docs/DOD.md's standing schema gate.",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def main() -> int:
     base = sys.argv[1] if len(sys.argv) > 1 else "origin/main"
 
@@ -81,7 +108,12 @@ def main() -> int:
 
     previous = version_at(base)
     if previous is None:
-        print(f"schema-gate: no {project.SCHEMA_VERSION_CONST} at {base}; nothing to compare, passing.")
+        # The first table: no install holds an older file, but this version is permanent from the
+        # first release that carries it, so its shape and the gate's assertion are owed already.
+        problems = proof_problems(current)
+        if problems:
+            return report(f"new database at schema {current}", problems)
+        print(f"schema-gate: a new database at schema {current}, shape exported, gate asserted.")
         return 0
 
     if current == previous:
@@ -97,7 +129,6 @@ def main() -> int:
         return 1
 
     migrations = MIGRATIONS.read_text()
-    gate_test = GATE_TEST.read_text() if GATE_TEST.is_file() else ""
     registered = re.search(rf"{project.MIGRATIONS_CONST}[^\n]*=\s*arrayOf\(([^)]*)\)", migrations)
     registered_names = registered.group(1) if registered else ""
 
@@ -110,26 +141,9 @@ def main() -> int:
         elif name not in registered_names:
             problems.append(f"{name} exists but is not in {project.MIGRATIONS_CONST} — Room will never run it")
 
-    # Room exports under a directory named for the database class, so glob rather than assume.
-    if not list(SCHEMAS.glob(f"*/{current}.json")):
-        problems.append(f"app/schemas/*/{current}.json is missing — export and commit it (ADR-0001)")
-
-    if f"appSchemaVersion = {current}" not in gate_test:
-        problems.append(
-            f"SchemaGateTest does not assert appSchemaVersion = {current} — the launch gate is "
-            "unproven for this bump, and every migration test walks straight past that gate (ADR-0001)"
-        )
-
+    problems += proof_problems(current)
     if problems:
-        print(f"schema-gate: schema {previous} → {current}, and the proof is incomplete:", file=sys.stderr)
-        for problem in problems:
-            print(f"  ✗ {problem}", file=sys.stderr)
-        print(
-            "\nAn update must migrate an existing install without losing anything. See ADR-0001 "
-            "and docs/DOD.md's standing schema gate.",
-            file=sys.stderr,
-        )
-        return 1
+        return report(f"schema {previous} → {current}", problems)
 
     print(f"schema-gate: schema {previous} → {current}, migration registered, shape exported, gate asserted.")
     return 0

@@ -35,6 +35,18 @@ const val MAX_VISIT_DARTS = 32
 /** A `VISIT_EDIT` carries Darts and no Photo. */
 const val MAX_EDIT_BYTES = 64 * 1024
 
+/** A page of the Hub's history carries no Photo (ADR-0010, decision 3). */
+const val MAX_HISTORY_PAGE_BYTES = 256 * 1024
+
+/** The most Visits a `HISTORY` asks for and a `HISTORY_PAGE` carries (`phase-H.md` §6). */
+const val MAX_HISTORY_VISITS = 50
+
+/** The revision an `ACK` names for a Visit the Hub has deleted. */
+const val DELETED_REVISION = -1
+
+/** The revision an `ACK` names for a Visit the Hub does not hold, so the Remote never takes it as stored. */
+const val UNKNOWN_REVISION = -2
+
 class FrameException(
     message: String,
 ) : IOException(message)
@@ -134,12 +146,74 @@ sealed interface Frame {
         val darts: List<EditedDart>,
     ) : Frame
 
-    /** The revision of [visitId] the Hub holds after an edit. */
+    /**
+     * The revision of [visitId] the Hub holds after a `VISIT_EDIT` or a `VISIT_PUSH`;
+     * [DELETED_REVISION] after a `VISIT_DELETE`, [UNKNOWN_REVISION] for an edit of a Visit it lacks.
+     */
     data class Ack(
         val visitId: String,
         val revision: Int,
     ) : Frame
+
+    /** The Remote asks for up to [limit] of the Hub's Visits read before [before], in epoch ms, newest first. */
+    data class History(
+        val requestId: Int,
+        val before: Long,
+        val limit: Int,
+    ) : Frame
+
+    class HistoryPage(
+        val requestId: Int,
+        val visits: List<HistoryVisit>,
+    ) : Frame
+
+    /** A stored Photo or its thumbnail, answered with a [Photo] or, when its files are gone, an [Error]. */
+    data class PhotoGet(
+        val requestId: Int,
+        val photoId: String,
+        val thumbnail: Boolean,
+    ) : Frame
+
+    /** A Visit the Remote read while its Hub was away, with its Photo, to be stored once (ADR-0010, decision 9). */
+    class VisitPush(
+        val visitId: String,
+        val readAt: Long,
+        val readBy: String,
+        val revision: Int,
+        val entered: Boolean,
+        val scoring: Int,
+        val darts: List<EditedDart>,
+        val photos: List<VisitPhoto>,
+    ) : Frame
+
+    /** *Delete Visit* on the Remote's history: the Visit and its Photos go from the Hub. */
+    data class VisitDelete(
+        val visitId: String,
+    ) : Frame
 }
+
+/** One Visit of a `HISTORY_PAGE`: its Darts as they stand, and its Photos without their pixels. */
+class HistoryVisit(
+    val visitId: String,
+    val readAt: Long,
+    val readBy: String,
+    val revision: Int,
+    val entered: Boolean,
+    val corrected: Boolean,
+    val scoring: Int,
+    val darts: List<EditedDart>,
+    val photos: List<HistoryPhoto>,
+)
+
+/** [kept] is false once retention or *Delete all Photos* removed its files; [toBoard] as in [VisitPhoto]. */
+class HistoryPhoto(
+    val photoId: String,
+    val camera: String?,
+    val width: Int,
+    val height: Int,
+    val kept: Boolean,
+    val toBoard: DoubleArray?,
+)
 
 /**
  * One Photo of a `VISIT`: [camera] is the Mounted camera's fingerprint, null for a handheld Photo, which
@@ -201,6 +275,11 @@ private const val STATUS = 10
 private const val VISIT = 11
 private const val VISIT_EDIT = 12
 private const val ACK = 13
+private const val HISTORY = 14
+private const val HISTORY_PAGE = 15
+private const val PHOTO_GET = 16
+private const val VISIT_PUSH = 17
+private const val VISIT_DELETE = 18
 
 /** The largest body each type may declare; a type missing here is unknown. */
 private val BODY_LIMITS =
@@ -218,6 +297,11 @@ private val BODY_LIMITS =
         VISIT to MAX_FRAME_BYTES,
         VISIT_EDIT to MAX_EDIT_BYTES,
         ACK to 256,
+        HISTORY to 16,
+        HISTORY_PAGE to MAX_HISTORY_PAGE_BYTES,
+        PHOTO_GET to 256,
+        VISIT_PUSH to MAX_FRAME_BYTES,
+        VISIT_DELETE to 256,
     )
 
 /**
@@ -260,6 +344,11 @@ fun DataInputStream.readFrame(limit: Int = MAX_FRAME_BYTES): Frame {
         VISIT -> input.readVisit()
         VISIT_EDIT -> input.readVisitEdit()
         ACK -> Frame.Ack(input.readUTF(), input.readInt())
+        HISTORY -> Frame.History(input.readInt(), input.readLong(), input.readInt())
+        HISTORY_PAGE -> input.readHistoryPage()
+        PHOTO_GET -> Frame.PhotoGet(input.readInt(), input.readUTF(), input.readBoolean())
+        VISIT_PUSH -> input.readVisitPush()
+        VISIT_DELETE -> Frame.VisitDelete(input.readUTF())
         else -> throw FrameException("Unknown frame type $type")
     }
 }
@@ -328,6 +417,30 @@ fun DataOutputStream.writeFrame(frame: Frame) {
                     out.writeInt(frame.revision)
                     ACK
                 }
+                is Frame.History -> {
+                    out.writeInt(frame.requestId)
+                    out.writeLong(frame.before)
+                    out.writeInt(frame.limit)
+                    HISTORY
+                }
+                is Frame.HistoryPage -> {
+                    out.writeHistoryPage(frame)
+                    HISTORY_PAGE
+                }
+                is Frame.PhotoGet -> {
+                    out.writeInt(frame.requestId)
+                    out.writeUTF(frame.photoId)
+                    out.writeBoolean(frame.thumbnail)
+                    PHOTO_GET
+                }
+                is Frame.VisitPush -> {
+                    out.writeVisitPush(frame)
+                    VISIT_PUSH
+                }
+                is Frame.VisitDelete -> {
+                    out.writeUTF(frame.visitId)
+                    VISIT_DELETE
+                }
             }
         }
     writeInt(body.size())
@@ -355,15 +468,18 @@ private fun DataOutputStream.writeVisit(visit: Frame.Visit) {
     writeUTF(visit.readBy)
     writeInt(visit.readMillis)
     writeInt(visit.scoring)
-    writeInt(visit.photos.size)
-    for (photo in visit.photos) {
+    writeVisitPhotos(visit.photos)
+}
+
+private fun DataOutputStream.writeVisitPhotos(photos: List<VisitPhoto>) {
+    writeInt(photos.size)
+    for (photo in photos) {
         writeUTF(photo.camera ?: "")
         writeInt(photo.width)
         writeInt(photo.height)
         writeInt(photo.jpeg?.size ?: -1)
         photo.jpeg?.let(::write)
-        writeBoolean(photo.toBoard != null)
-        photo.toBoard?.forEach(::writeDouble)
+        writeToBoard(photo.toBoard)
         writeInt(photo.darts.size)
         for (dart in photo.darts) {
             writeDouble(dart.x)
@@ -377,25 +493,35 @@ private fun DataOutputStream.writeVisit(visit: Frame.Visit) {
     }
 }
 
+private fun DataInputStream.readVisitPhotos(): List<VisitPhoto> {
+    val count = readInt()
+    if (count !in 1..MAX_VISIT_PHOTOS) throw FrameException("A Visit of $count Photos refused")
+    return List(count) {
+        val camera = readUTF().ifEmpty { null }
+        val width = readInt()
+        val height = readInt()
+        val jpeg = readSized(readInt())
+        val toBoard = readToBoard()
+        val darts = List(readCount(MAX_VISIT_DARTS)) { readDart() }
+        VisitPhoto(camera, width, height, jpeg, toBoard, darts)
+    }
+}
+
+private fun DataOutputStream.writeToBoard(toBoard: DoubleArray?) {
+    writeBoolean(toBoard != null)
+    toBoard?.forEach(::writeDouble)
+}
+
+private fun DataInputStream.readToBoard(): DoubleArray? = if (readBoolean()) DoubleArray(9) { readDouble() } else null
+
 private fun DataInputStream.readVisit(): Frame.Visit {
     val requestId = readInt()
     val visitId = readUTF()
     val readBy = readUTF()
     val readMillis = readInt()
     val scoring = readInt()
-    val count = readInt()
-    if (count !in 1..MAX_VISIT_PHOTOS) throw FrameException("A VISIT of $count Photos refused")
-    val photos =
-        List(count) {
-            val camera = readUTF().ifEmpty { null }
-            val width = readInt()
-            val height = readInt()
-            val jpeg = readSized(readInt())
-            val toBoard = if (readBoolean()) DoubleArray(9) { readDouble() } else null
-            val darts = List(readCount(MAX_VISIT_DARTS)) { readDart() }
-            VisitPhoto(camera, width, height, jpeg, toBoard, darts)
-        }
-    if (scoring !in photos.indices) throw FrameException("A VISIT scored by Photo $scoring of $count refused")
+    val photos = readVisitPhotos()
+    if (scoring !in photos.indices) throw FrameException("A VISIT scored by Photo $scoring of ${photos.size} refused")
     return Frame.Visit(requestId, visitId, readBy, readMillis, scoring, photos)
 }
 
@@ -406,8 +532,19 @@ private fun DataOutputStream.writeVisitEdit(edit: Frame.VisitEdit) {
     writeUTF(edit.visitId)
     writeInt(edit.revision)
     writeBoolean(edit.entered)
-    writeInt(edit.darts.size)
-    for (dart in edit.darts) {
+    writeEditedDarts(edit.darts)
+}
+
+private fun DataInputStream.readVisitEdit(): Frame.VisitEdit {
+    val visitId = readUTF()
+    val revision = readInt()
+    val entered = readBoolean()
+    return Frame.VisitEdit(visitId, revision, entered, readEditedDarts())
+}
+
+private fun DataOutputStream.writeEditedDarts(darts: List<EditedDart>) {
+    writeInt(darts.size)
+    for (dart in darts) {
         writeInt(dart.number)
         writeBoolean(dart.x != null && dart.y != null)
         if (dart.x != null && dart.y != null) {
@@ -431,29 +568,122 @@ private fun DataOutputStream.writeVisitEdit(edit: Frame.VisitEdit) {
     }
 }
 
-private fun DataInputStream.readVisitEdit(): Frame.VisitEdit {
+private fun DataInputStream.readEditedDarts(): List<EditedDart> =
+    List(readCount(MAX_VISIT_DARTS)) {
+        val number = readInt()
+        val at = if (readBoolean()) readDouble() to readDouble() else null
+        val ring = readRing()
+        val segment = readInt()
+        val unsure = readBoolean()
+        val corrected = readBoolean()
+        val moved = readBoolean()
+        val filled = readBoolean()
+        val read =
+            if (readBoolean()) {
+                EditedRead(readDouble(), readDouble(), readRing(), readInt(), readBoolean())
+            } else {
+                null
+            }
+        EditedDart(number, at?.first, at?.second, ring, segment, unsure, corrected, moved, filled, read)
+    }
+
+private fun DataOutputStream.writeVisitPush(push: Frame.VisitPush) {
+    require(push.photos.size in 1..MAX_VISIT_PHOTOS) { "A VISIT_PUSH carries 1 to $MAX_VISIT_PHOTOS Photos" }
+    writeUTF(push.visitId)
+    writeLong(push.readAt)
+    writeUTF(push.readBy)
+    writeInt(push.revision)
+    writeBoolean(push.entered)
+    writeInt(push.scoring)
+    writeEditedDarts(push.darts)
+    writeVisitPhotos(push.photos)
+}
+
+private fun DataInputStream.readVisitPush(): Frame.VisitPush {
     val visitId = readUTF()
+    val readAt = readLong()
+    val readBy = readUTF()
     val revision = readInt()
     val entered = readBoolean()
-    val darts =
-        List(readCount(MAX_VISIT_DARTS)) {
-            val number = readInt()
-            val at = if (readBoolean()) readDouble() to readDouble() else null
-            val ring = readRing()
-            val segment = readInt()
-            val unsure = readBoolean()
+    val scoring = readInt()
+    val darts = readEditedDarts()
+    val photos = readVisitPhotos()
+    if (scoring !in photos.indices) throw FrameException("A VISIT_PUSH scored by Photo $scoring refused")
+    return Frame.VisitPush(visitId, readAt, readBy, revision, entered, scoring, darts, photos)
+}
+
+private fun DataOutputStream.writeHistoryPage(page: Frame.HistoryPage) {
+    require(page.visits.size <= MAX_HISTORY_VISITS) { "A HISTORY_PAGE carries at most $MAX_HISTORY_VISITS Visits" }
+    writeInt(page.requestId)
+    writeInt(page.visits.size)
+    page.visits.forEach { writeHistoryVisit(it) }
+}
+
+private fun DataOutputStream.writeHistoryVisit(visit: HistoryVisit) {
+    writeUTF(visit.visitId)
+    writeLong(visit.readAt)
+    writeUTF(visit.readBy)
+    writeInt(visit.revision)
+    writeBoolean(visit.entered)
+    writeBoolean(visit.corrected)
+    writeInt(visit.scoring)
+    writeEditedDarts(visit.darts)
+    writeInt(visit.photos.size)
+    for (photo in visit.photos) {
+        writeUTF(photo.photoId)
+        writeUTF(photo.camera ?: "")
+        writeInt(photo.width)
+        writeInt(photo.height)
+        writeBoolean(photo.kept)
+        writeToBoard(photo.toBoard)
+    }
+}
+
+private fun DataInputStream.readHistoryPage(): Frame.HistoryPage {
+    val requestId = readInt()
+    val visits =
+        List(readCount(MAX_HISTORY_VISITS)) {
+            val visitId = readUTF()
+            val readAt = readLong()
+            val readBy = readUTF()
+            val revision = readInt()
+            val entered = readBoolean()
             val corrected = readBoolean()
-            val moved = readBoolean()
-            val filled = readBoolean()
-            val read =
-                if (readBoolean()) {
-                    EditedRead(readDouble(), readDouble(), readRing(), readInt(), readBoolean())
-                } else {
-                    null
+            val scoring = readInt()
+            val darts = readEditedDarts()
+            val photos =
+                List(readCount(MAX_VISIT_PHOTOS)) {
+                    HistoryPhoto(
+                        readUTF(),
+                        readUTF().ifEmpty { null },
+                        readInt(),
+                        readInt(),
+                        readBoolean(),
+                        readToBoard(),
+                    )
                 }
-            EditedDart(number, at?.first, at?.second, ring, segment, unsure, corrected, moved, filled, read)
+            HistoryVisit(visitId, readAt, readBy, revision, entered, corrected, scoring, darts, photos)
         }
-    return Frame.VisitEdit(visitId, revision, entered, darts)
+    return Frame.HistoryPage(requestId, visits)
+}
+
+/**
+ * The newest of [visits] that fit one `HISTORY_PAGE` under [MAX_HISTORY_PAGE_BYTES]: the Remote asks
+ * for the rest before the last one it got, so nothing is lost by stopping early.
+ */
+fun historyPage(
+    requestId: Int,
+    visits: List<HistoryVisit>,
+): Frame.HistoryPage {
+    var size = 8
+    val fitting =
+        visits.take(MAX_HISTORY_VISITS).takeWhile { visit ->
+            val bytes = ByteArrayOutputStream()
+            DataOutputStream(bytes).use { it.writeHistoryVisit(visit) }
+            size += bytes.size()
+            size <= MAX_HISTORY_PAGE_BYTES
+        }
+    return Frame.HistoryPage(requestId, fitting)
 }
 
 private fun DataInputStream.readRing(): Ring {

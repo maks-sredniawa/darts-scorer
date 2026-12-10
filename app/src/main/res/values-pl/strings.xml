@@ -113,6 +113,39 @@
     <string name="score_short_bull">Bull</string>
     <string name="score_short_miss">Pudło</string>
 
+    <string name="tab_history">Historia</string>
+    <string name="history_looking">Szukam bazy</string>
+    <string name="history_empty">Nie ma jeszcze podejść</string>
+    <string name="history_hub_not_found">Twoje podejścia są przechowywane w bazie. Nie znaleziono bazy.</string>
+    <string name="history_hub_hint">Czy baza jest w tej samej sieci Wi-Fi i ma otwarty ekran? Nadal możesz zrobić zdjęcie tym telefonem.</string>
+    <string name="history_load_failed">Baza nie odpowiedziała.</string>
+    <string name="history_tag_corrected">Poprawiony</string>
+    <string name="history_tag_waiting">Odczytany na tym telefonie</string>
+    <string name="history_row_description">%1$s, %2$s: %3$s.</string>
+    <string name="history_row_description_no_darts">%1$s, %2$s.</string>
+    <string name="history_row_tag">%1$s.</string>
+    <string name="history_photo_not_kept">Zdjęcie nie jest już przechowywane</string>
+    <string name="history_delete_visit">Usuń podejście</string>
+    <string name="history_delete_confirm_title">Usunąć to podejście?</string>
+    <string name="history_delete_confirm_body">Jego zdjęcia też zostaną usunięte. Tego nie można cofnąć.</string>
+    <string name="history_delete_confirm">Usuń</string>
+    <string name="history_delete_failed">Nie udało się połączyć z bazą. Podejście nadal tam jest.</string>
+    <string name="settings_photos">Zdjęcia</string>
+    <string name="settings_photos_delete">Usuń wszystkie zdjęcia</string>
+    <plurals name="settings_photos_kept">
+        <item quantity="one">%1$s, każde przechowywane przez %2$d dzień</item>
+        <item quantity="few">%1$s, każde przechowywane przez %2$d dni</item>
+        <item quantity="many">%1$s, każde przechowywane przez %2$d dni</item>
+        <item quantity="other">%1$s, każde przechowywane przez %2$d dnia</item>
+    </plurals>
+    <string name="settings_photos_delete_confirm_title">Usunąć wszystkie zdjęcia?</string>
+    <string name="settings_photos_delete_confirm_body">Twoje podejścia i ich wyniki zostaną.</string>
+    <string name="settings_photos_delete_confirm">Usuń</string>
+
+    <string name="schema_mismatch_title">Te dane zapisała inna wersja</string>
+    <string name="schema_mismatch_body">Dane na tym telefonie zapisano w wersji %1$d, a ta kompilacja odczytuje wersję %2$d.</string>
+    <string name="schema_mismatch_copy">Kopia została zachowana jako %1$s. Nic nie zostało usunięte.</string>
+
     <string name="settings_appearance">Wygląd</string>
     <string name="settings_theme_system">Systemowy</string>
     <string name="settings_theme_light">Jasny</string>

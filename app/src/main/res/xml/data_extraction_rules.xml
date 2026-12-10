@@ -7,6 +7,12 @@
         <include
             domain="file"
             path="androidx.appcompat.app.AppCompatDelegate.application_locales_record_file" />
+        <include
+            domain="database"
+            path="dartsscorer.db" />
+        <include
+            domain="database"
+            path="dartsscorer.db-journal" />
     </cloud-backup>
     <device-transfer>
         <include
@@ -15,5 +21,11 @@
         <include
             domain="file"
             path="androidx.appcompat.app.AppCompatDelegate.application_locales_record_file" />
+        <include
+            domain="database"
+            path="dartsscorer.db" />
+        <include
+            domain="database"
+            path="dartsscorer.db-journal" />
     </device-transfer>
 </data-extraction-rules>

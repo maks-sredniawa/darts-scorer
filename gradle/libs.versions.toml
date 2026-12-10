@@ -20,6 +20,11 @@ kotlin = "2.3.20"
 # The licences screen's artifact list. The serialization *plugin* is already here for Nav3's @Serializable
 # route keys; this is the JSON format itself, which Nav3 does not pull in.
 kotlinxSerializationJson = "1.8.1"
+# KSP dropped the "<kotlin>-<ksp>" suffix scheme at 2.3.0. No build exists for Kotlin 2.3.20
+# yet; 2.3.10 is the latest and the version mismatch is tolerated (probed, compiles clean).
+ksp = "2.3.10"
+# The Hub's Visits (ADR-0010, decision 7), behind ADR-0001's launch gate.
+room = "2.8.4"
 spotless = "7.0.2"
 ktlint = "1.5.0"
 nav3Core = "1.0.1"
@@ -75,6 +80,9 @@ camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "cam
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 
 [plugins]
@@ -82,4 +90,5 @@ android-application = { id = "com.android.application", version.ref = "androidGr
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 licensee = { id = "app.cash.licensee", version.ref = "licensee" }

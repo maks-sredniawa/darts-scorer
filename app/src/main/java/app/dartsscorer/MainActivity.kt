@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.dartsscorer.theme.AppTheme
+import app.dartsscorer.ui.wipe.SchemaMismatchScreen
 
 /**
  * AppCompatActivity rather than ComponentActivity, and for one reason only: it is where
@@ -72,7 +73,14 @@ class MainActivity : AppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
-                    MainNavigation()
+                    val schemaMismatch by app.schemaMismatch.collectAsStateWithLifecycle()
+                    val mismatch = schemaMismatch
+                    // Not composing MainNavigation is what keeps the container, and Room, from existing.
+                    if (mismatch != null) {
+                        SchemaMismatchScreen(mismatch = mismatch, onContinue = app::consentToWipe)
+                    } else {
+                        MainNavigation()
+                    }
                 }
             }
         }

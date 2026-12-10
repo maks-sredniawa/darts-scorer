@@ -18,6 +18,7 @@
 <resources>
     <string name="app_name" translatable="false">Darts Scorer debug</string>
     <string name="debug_settings" translatable="false">Debug</string>
+    <string name="schema_mismatch_continue" translatable="false">Continue and start fresh</string>
     <string name="debug_read_threads" translatable="false">Threads per Photo read (R2)</string>
     <plurals name="debug_read_threads_choice" translatable="false">
         <item quantity="one">%1$d thread per Photo read</item>

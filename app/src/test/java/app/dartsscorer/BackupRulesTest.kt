@@ -1,5 +1,6 @@
 package app.dartsscorer
 
+import app.dartsscorer.data.APP_DATABASE_FILE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,8 +11,9 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * A photo never leaves the phone: every backup rule set is include-only and names exactly the
- * preferences and AppCompat's locale record (ADR-0005, ADR-0002). It is what holds the
- * device-transfer restore, which no emulator drives.
+ * preferences, AppCompat's locale record, and the database with its rollback journal (ADR-0005,
+ * ADR-0002, ADR-0010 decision 12). It is what holds the device-transfer restore, which no emulator
+ * drives.
  */
 class BackupRulesTest {
     @Test
@@ -73,6 +75,8 @@ class BackupRulesTest {
             setOf(
                 "file:datastore/",
                 "file:androidx.appcompat.app.AppCompatDelegate.application_locales_record_file",
+                "database:$APP_DATABASE_FILE",
+                "database:$APP_DATABASE_FILE-journal",
             )
         val DOMAIN_ROOTS = setOf("", ".", "/", "./")
         val MEDIA_DIRECTORIES = listOf("photos", "thumbnails", "documents")

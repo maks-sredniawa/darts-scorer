@@ -155,6 +155,45 @@
     <string name="score_short_bull">Bull</string>
     <string name="score_short_miss">Miss</string>
 
+    <!-- History, on a Remote (docs/phase-H.md §5, ADR-0010): the Visits its Hub keeps, grouped by day. -->
+    <string name="tab_history">History</string>
+    <string name="history_looking">Looking for the hub</string>
+    <string name="history_empty">No Visits yet</string>
+    <string name="history_hub_not_found">Your Visits are kept on the hub. Hub not found.</string>
+    <string name="history_hub_hint">Is the hub on the same Wi-Fi, with its screen open? You can still take a Photo with this phone.</string>
+    <string name="history_load_failed">The hub did not answer.</string>
+    <!-- A row's tag, after its Darts: corrected by the player, or read on this phone and not yet on the hub. -->
+    <string name="history_tag_corrected">Corrected</string>
+    <string name="history_tag_waiting">Read on this phone</string>
+    <!-- What TalkBack reads for a row: %1$s the time, %2$s the points ("81 points"), %3$s the Darts
+         spoken and joined with commas ("treble 20, single 20, single 1"). -->
+    <string name="history_row_description">%1$s, %2$s: %3$s.</string>
+    <string name="history_row_description_no_darts">%1$s, %2$s.</string>
+    <!-- A row's tag spoken after it, as a sentence: "Corrected." -->
+    <string name="history_row_tag">%1$s.</string>
+    <!-- Where a Photo was: its files went after 30 days, or did not come back with a restore. -->
+    <string name="history_photo_not_kept">Photo no longer kept</string>
+    <string name="history_delete_visit">Delete Visit</string>
+    <string name="history_delete_confirm_title">Delete this Visit?</string>
+    <string name="history_delete_confirm_body">Its Photos are deleted too. This cannot be undone.</string>
+    <string name="history_delete_confirm">Delete</string>
+    <string name="history_delete_failed">The hub could not be reached. The Visit is still there.</string>
+    <!-- Settings, on the hub: the Photos it keeps. %1$s is the space they take ("120 MB"), %2$d the days each is kept. -->
+    <string name="settings_photos">Photos</string>
+    <string name="settings_photos_delete">Delete all Photos</string>
+    <plurals name="settings_photos_kept">
+        <item quantity="one">%1$s, each kept for %2$d day</item>
+        <item quantity="other">%1$s, each kept for %2$d days</item>
+    </plurals>
+    <string name="settings_photos_delete_confirm_title">Delete all Photos?</string>
+    <string name="settings_photos_delete_confirm_body">Your Visits and their Scores stay.</string>
+    <string name="settings_photos_delete_confirm">Delete</string>
+
+    <!-- The schema gate's screen (ADR-0001). Deliberately plain: someone reading it is already worried. -->
+    <string name="schema_mismatch_title">This data was saved by a different version</string>
+    <string name="schema_mismatch_body">The data on this phone was saved at version %1$d, and this build reads version %2$d.</string>
+    <string name="schema_mismatch_copy">A copy has been kept as %1$s. Nothing has been deleted.</string>
+
     <!-- Settings -->
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_system">System</string>
