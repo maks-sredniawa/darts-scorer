@@ -68,8 +68,8 @@ let us do otherwise".">
   `translatable="false"` — is `TranslationTest` and holds continuously. Translate from **English
   only**, per [`docs/translator-brief.md`](docs/translator-brief.md).
 - **Media paths are stored relative** and split by kind — `thumbnails/<uuid>.jpg`,
-  `photos/<uuid>.jpg`, `documents/<uuid>.jpg` — resolved against `filesDir` at read time. Nothing
-  stores one yet (ADR-0002's 2026-11-12 amendment); whatever does first keeps them relative.
+  `photos/<uuid>.jpg`, `documents/<uuid>.jpg` — resolved against `filesDir` at read time. The
+  `photo` table's `path` and `thumbnail` keep them that way (`data/VisitEntities.kt`).
 - **All image writes go through `media/MediaFiles.kt`** — it downsamples and re-encodes per kind,
   bakes in EXIF rotation, strips metadata (GPS included), and writes the file before the row.
   Bypassing it puts full-resolution bitmaps in memory and blows up any image grid.
@@ -103,7 +103,7 @@ let us do otherwise".">
 python3 scripts/project.py                      # what the toolchain thinks this app is called
 python3 scripts/translation-gate.py --report    # what translations does this branch still owe?
 python3 scripts/translation-gate.py origin/main # the gate itself — would this merge?
-python3 scripts/schema-gate.py origin/main    # passes with no database; gates again with the first table
+python3 scripts/schema-gate.py origin/main      # gates schema changes from version 1 (ADR-0001)
 python3 scripts/notes-gate.py
 adb devices                                     # confirm the phone is attached
 
