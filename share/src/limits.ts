@@ -13,11 +13,6 @@ export interface CounterStore {
   list<T>(options: { prefix: string }): Promise<Map<string, T>>;
 }
 
-interface HourState {
-  hour: number;
-  key: string;
-}
-
 interface DayCount {
   day: string;
   count: number;
@@ -36,13 +31,16 @@ const LIMITS: Record<Kind, { perIp: number; perDay: number; rate: Verdict; full:
 };
 
 /**
- * Per-IP counts are keyed by an HMAC of the address under a key made for the current clock hour;
- * the key and every count are deleted when the hour turns, so nothing kept can be tied back to an
- * address after it.
+ * Per-IP counts live only in this instance's memory, keyed by an HMAC of the address under a key
+ * made for the current clock hour and never written anywhere; only the daily counts are stored. An
+ * evicted instance starts the hour's counts again (phase-S.md §7).
  */
 export class LimitCounter {
   private readonly store: CounterStore;
   private readonly now: () => number;
+  private hour = -1;
+  private key: Promise<CryptoKey> | undefined;
+  private readonly perIp = new Map<string, number>();
 
   constructor(store: CounterStore, now: () => number = Date.now) {
     this.store = store;
@@ -52,36 +50,34 @@ export class LimitCounter {
   async admit(kind: Kind, ip: string): Promise<Verdict> {
     const at = this.now();
     const limits = LIMITS[kind];
-    const ipKey = `ip:${kind}:${await this.hash(ip, Math.floor(at / HOUR_MS))}`;
-    const perIp = (await this.store.get<number>(ipKey)) ?? 0;
-    if (perIp >= limits.perIp) return limits.rate;
+    const ipKey = `${kind}:${await this.hash(ip, Math.floor(at / HOUR_MS))}`;
     const day = new Date(at).toISOString().slice(0, 10);
     const dayKey = `day:${kind}`;
     const stored = await this.store.get<DayCount>(dayKey);
+    const perIp = this.perIp.get(ipKey) ?? 0;
+    if (perIp >= limits.perIp) return limits.rate;
     const perDay = stored?.day === day ? stored.count : 0;
     if (perDay >= limits.perDay) return limits.full;
-    await this.store.put(ipKey, perIp + 1);
+    this.perIp.set(ipKey, perIp + 1);
     await this.store.put<DayCount>(dayKey, { day, count: perDay + 1 });
     return "ok";
   }
 
   private async hash(ip: string, hour: number): Promise<string> {
-    let state = await this.store.get<HourState>("hour");
-    if (state?.hour !== hour) {
-      const stale = [...(await this.store.list({ prefix: "ip:" })).keys()];
-      for (let i = 0; i < stale.length; i += 128) await this.store.delete(stale.slice(i, i + 128));
-      state = { hour, key: hex(crypto.getRandomValues(new Uint8Array(32))) };
-      await this.store.put("hour", state);
+    if (this.key === undefined || this.hour !== hour) {
+      this.hour = hour;
+      this.perIp.clear();
+      this.key = crypto.subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]) as Promise<CryptoKey>;
     }
-    const key = await crypto.subtle.importKey(
-      "raw",
-      fromHex(state.key),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-    return hex(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(ip))));
+    const signature = await crypto.subtle.sign("HMAC", await this.key, new TextEncoder().encode(ip));
+    return hex(new Uint8Array(signature));
   }
+}
+
+/** The first build stored the hour's key and per-address HMACs; this deletes any it left. */
+export async function forgetStoredAddresses(store: CounterStore): Promise<void> {
+  const keys = ["hour", ...(await store.list({ prefix: "ip:" })).keys()];
+  for (let i = 0; i < keys.length; i += 128) await store.delete(keys.slice(i, i + 128));
 }
 
 export function hex(bytes: Uint8Array): string {

@@ -88,14 +88,17 @@ A delete of a stored id counts against no limit and is never paused.
 
 **How the limits are counted.** Workers' rate-limiting binding only counts over 10 or 60 seconds, so
 the hourly and daily counts live in one Durable Object, `Limits`, created in the EU jurisdiction.
-Per address (an IPv6 sender by its /64) it keeps an HMAC of the address under a random key made for the current clock hour, and
-a count; when the hour turns it deletes the key and every count, so nothing it keeps can be tied to
-an address after that hour. The daily counts are two numbers and the day.
+Per address (an IPv6 sender by its /64) it counts in memory only, under an HMAC of the address with
+a random key made for the current clock hour; the key and the counts are never written to storage,
+and both are dropped when the hour turns. If Cloudflare evicts the object, the hour's counts start
+again. What it stores are the daily counts, two numbers and the day, so nothing stored, the Durable
+Object's 30-day point-in-time recovery included, can be tied to an address.
 
 ## The kill switch
 
 The Worker variable `SENDING_PAUSED`, set to `true` from the dashboard (Workers, the Worker,
-Settings, Variables), makes every upload of a new id answer `503 paused`. It is not in
+Settings, Variables), makes every upload of a new id answer `503 paused`. Any value other than
+`false` or `0` (in any case, spaces trimmed) counts as on; only an empty or missing one is off. It is not in
 `wrangler.toml`, and `keep_vars = true` makes a deploy keep it as the dashboard left it.
 
 ## Commands

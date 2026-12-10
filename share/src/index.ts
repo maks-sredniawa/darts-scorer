@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { handle } from "./handler.ts";
-import { LimitCounter, type Kind, type Verdict } from "./limits.ts";
+import { handle, isPaused } from "./handler.ts";
+import { forgetStoredAddresses, LimitCounter, type CounterStore, type Kind, type Verdict } from "./limits.ts";
 
 export interface Env {
   BUCKET: R2Bucket;
@@ -10,12 +10,18 @@ export interface Env {
 }
 
 export class Limits extends DurableObject<Env> {
-  private readonly counter = new LimitCounter({
+  private readonly store: CounterStore = {
     get: (key) => this.ctx.storage.get(key),
     put: (key, value) => this.ctx.storage.put(key, value),
     delete: (keys) => this.ctx.storage.delete(keys),
     list: (options) => this.ctx.storage.list(options),
-  });
+  };
+  private readonly counter = new LimitCounter(this.store);
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    void ctx.blockConcurrencyWhile(() => forgetStoredAddresses(this.store));
+  }
 
   admit(kind: Kind, ip: string): Promise<Verdict> {
     return this.counter.admit(kind, ip);
@@ -28,7 +34,7 @@ export default {
       bucket: env.BUCKET,
       limits: env.LIMITS.jurisdiction("eu").getByName("limits"),
       refusals: env.REFUSALS,
-      paused: env.SENDING_PAUSED === "true",
+      paused: isPaused(env.SENDING_PAUSED),
       now: () => new Date(),
     });
   },

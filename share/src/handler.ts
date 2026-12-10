@@ -32,6 +32,11 @@ export interface Deps {
   now: () => Date;
 }
 
+export function isPaused(value: string | undefined): boolean {
+  const word = value?.trim().toLowerCase() ?? "";
+  return word !== "" && word !== "false" && word !== "0";
+}
+
 const PHOTO_ID = /^\/v1\/photos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 const TOKEN = /^[0-9a-f]{64}$/;
 
