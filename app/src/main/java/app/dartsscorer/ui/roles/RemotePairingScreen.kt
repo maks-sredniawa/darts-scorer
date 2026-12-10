@@ -41,6 +41,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -77,6 +78,7 @@ import app.dartsscorer.ui.common.NoticeBanner
 import app.dartsscorer.ui.common.OpenAppSettingsButton
 import app.dartsscorer.ui.common.hasCameraPermission
 import app.dartsscorer.ui.visit.HubChipLine
+import app.dartsscorer.ui.visit.focusableInTouchMode
 import app.dartsscorer.ui.visit.hubChip
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -134,12 +136,31 @@ private fun PairWithHub(
 ) {
     val context = LocalContext.current
     var denied by rememberSaveable { mutableStateOf(false) }
+    var asked by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (context.hasCameraPermission()) denied = false }
     val askCamera =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             denied = !granted
+            asked = granted
             if (granted) viewModel.startScanning()
         }
+    val scanAreaFocus = remember { FocusRequester() }
+    val scanButtonFocus = remember { FocusRequester() }
+    var wasScanning by remember { mutableStateOf(state.scanning) }
+    val window = LocalWindowInfo.current
+    LaunchedEffect(state.scanning) {
+        if (state.scanning == wasScanning) return@LaunchedEffect
+        wasScanning = state.scanning
+        snapshotFlow { window.isWindowFocused }.first { it }
+        if (asked) {
+            // The permission dialog has just closed, and TalkBack places its own focus after it.
+            delay(DIALOG_SETTLE_MILLIS)
+            asked = false
+        } else {
+            withFrameNanos {}
+        }
+        runCatching { (if (state.scanning) scanAreaFocus else scanButtonFocus).requestFocus() }
+    }
 
     Text(
         stringResource(R.string.remote_pair_title),
@@ -157,11 +178,12 @@ private fun PairWithHub(
             stringResource(R.string.camera_denied_title),
             stringResource(R.string.remote_camera_denied_body),
             Modifier.padding(top = Spacing.base),
+            liveRegion = LiveRegionMode.Assertive,
             action = { OpenAppSettingsButton() },
         )
     }
     if (state.scanning) {
-        Scanner(viewModel, Modifier.padding(top = Spacing.base))
+        Scanner(viewModel, scanAreaFocus, Modifier.padding(top = Spacing.base))
         if (state.cameraFailed) {
             Text(
                 stringResource(R.string.camera_role_unavailable),
@@ -176,10 +198,16 @@ private fun PairWithHub(
                 if (context.hasCameraPermission()) {
                     viewModel.startScanning()
                 } else {
+                    asked = true
                     askCamera.launch(Manifest.permission.CAMERA)
                 }
             },
-            modifier = Modifier.padding(top = Spacing.base).fillMaxWidth(),
+            modifier =
+                Modifier
+                    .padding(top = Spacing.base)
+                    .fillMaxWidth()
+                    .focusRequester(scanButtonFocus)
+                    .focusableInTouchMode(),
         ) {
             Text(stringResource(R.string.remote_scan))
         }
@@ -191,6 +219,7 @@ private fun PairWithHub(
 @Composable
 private fun Scanner(
     viewModel: RemotePairingViewModel,
+    focusRequester: FocusRequester,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
@@ -219,7 +248,12 @@ private fun Scanner(
             Modifier
                 .size(side)
                 .background(MaterialTheme.colorScheme.scrim, MaterialTheme.shapes.medium)
-                .semantics { contentDescription = description },
+                .focusRequester(focusRequester)
+                .focusable()
+                .semantics {
+                    contentDescription = description
+                    liveRegion = LiveRegionMode.Polite
+                },
         ) {
             AndroidView(factory = { preview }, modifier = Modifier.size(side))
         }

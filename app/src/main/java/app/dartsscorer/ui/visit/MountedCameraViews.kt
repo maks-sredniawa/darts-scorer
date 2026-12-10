@@ -35,6 +35,7 @@ import app.dartsscorer.theme.Spacing
 fun MountedCameraActions(
     camera: MountedCameraUi,
     onTake: () -> Unit,
+    buttonModifier: Modifier = Modifier,
 ) {
     val hub = camera.hub
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
@@ -60,7 +61,7 @@ fun MountedCameraActions(
         Button(
             onClick = onTake,
             modifier =
-                Modifier.fillMaxWidth().semantics {
+                buttonModifier.fillMaxWidth().semantics {
                     if (camera.capturing) stateDescription = taking
                 },
         ) {
