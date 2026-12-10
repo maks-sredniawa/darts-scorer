@@ -99,7 +99,7 @@ class RemoteHistory(
         replace: Boolean,
     ) = paging.withLock {
         mutablePages.update { it.copy(loading = true, failed = false) }
-        val page = ask(before)
+        val page = ask { remote.history(before) }
         mutablePages.update { pages ->
             when {
                 page == null -> pages.copy(loading = false, failed = true)
@@ -119,16 +119,16 @@ class RemoteHistory(
         withTimeoutOrNull(CONNECT_WAIT_MILLIS) { remote.state.first { it == PlayerLinkState.CONNECTED } } != null
 
     /**
-     * A page, asked again while the link comes up: opening History hands the link over from the Visit
-     * screen, and the first ask can meet the old connection closing.
+     * A page or a Photo, asked again while the link comes up: opening History or one of its Visits hands
+     * the link over from the screen before, and the first ask can meet the old connection closing.
      */
-    private suspend fun ask(before: Long): List<HistoryVisit>? {
-        repeat(PAGE_TRIES - 1) {
-            remote.history(before)?.let { return it }
+    private suspend fun <T> ask(request: suspend () -> T?): T? {
+        repeat(ASK_TRIES - 1) {
+            request()?.let { return it }
             delay(RETRY_MILLIS)
             if (!connected()) return null
         }
-        return remote.history(before)
+        return request()
     }
 
     suspend fun find(visitId: String): HistoryItem? =
@@ -145,7 +145,7 @@ class RemoteHistory(
         if (!photo.kept) return null
         val file = File(photoDir, "${photo.photoId}.jpg")
         val jpeg =
-            (if (item.waiting) visits.photo(photo.photoId, false) else remote.photo(photo.photoId, false))
+            (if (item.waiting) visits.photo(photo.photoId, false) else ask { remote.photo(photo.photoId, false) })
                 ?: return null
         return withContext(Dispatchers.IO) {
             try {
@@ -177,7 +177,7 @@ class RemoteHistory(
 
     private companion object {
         const val CONNECT_WAIT_MILLIS = 10_000L
-        const val PAGE_TRIES = 3
+        const val ASK_TRIES = 3
         const val RETRY_MILLIS = 1_000L
     }
 }
