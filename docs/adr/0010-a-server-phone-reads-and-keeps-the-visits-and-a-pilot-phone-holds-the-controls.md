@@ -225,9 +225,9 @@ Play updates each phone on its own schedule, and testers' cameras are on 0.5.0 t
 - **The rule is a pure function** (`linkVersion(own, peer, floor)`: run at a version, or update this
   phone, or update the other) with its test (`phase-H.md`, *Tests*).
 - **`HELLO`'s layout is frozen from version 1**: a later version only appends fields after the
-  proof, so every phone reads a newer peer's `HELLO` whole, nonce and proof included, and the rule
-  above can answer it. Negotiation rests on this; a version that needs another layout needs a new
-  frame type, not a new `HELLO`.
+  proof, so every phone from version 2 reads a newer peer's `HELLO` whole, nonce and proof included,
+  and the rule above can answer it. Negotiation rests on this; a version that needs another layout
+  needs a new frame type, not a new `HELLO`.
 
 ### 7. The app's first database: Visits on the reading phone, by ADR-0001's rules
 
