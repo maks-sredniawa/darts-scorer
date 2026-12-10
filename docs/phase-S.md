@@ -20,7 +20,7 @@ their own network, as today, and scoring is the same either way. The difference 
 about: **with sharing never turned on, an evening of Visits makes no DNS lookup and no connection to
 anything outside the local network; with it on, the only one is to the share endpoint, and only after
 a tap on *Send* (R2); a sent Photo arrives with no metadata and its labels intact (R1, R5), and a
-delete from the phone removes it from the store at once and from `DARTS_DATA` at the next pull
+delete from the phone removes it from the store once the player leaves the screen, and from `DARTS_DATA` at the next pull
 (R4).**
 
 **This file opens the phase.** The PR that adds it adds the pointer in `PLAN.md`'s paragraph and the
@@ -60,7 +60,7 @@ filled in with the owner's answer and date.
 | **D3** | **Which Photos can be sent** | (a) only Photos taken in the app: *Take a Photo* and a Mounted camera; (b) also Photos picked from the phone's gallery | **(a)**. A picked Photo may be anyone's: downloaded from the web, someone else's picture, or a DeepDarts, dartscribe or Roboflow image, which would put a public set's Photo into training under a second licence, or a DeepDarts test Photo into training. A Photo the app took in the last few minutes is the player's own. A Visit entered by hand (no Board found) can still be sent: those are the failures the model most needs | |
 | **D4** | **The licence the player grants** | (a) **a grant to the developer**: non-exclusive, worldwide, royalty-free, to keep, label and use the Photo and its labels to train and test the app's models, and to distribute models trained with it under any licence, CC BY-SA 4.0 included, commercially included; the Photo itself never published; (b) the Photo under CC BY-SA 4.0 (or CC BY 4.0) to everyone; (c) CC0 | **(a)**. The model file is already CC BY-SA 4.0 (ADR-0008, 2026-12-08), so the grant must allow redistribution of a model under share-alike terms, by anyone, for any purpose, with no attribution owed to each player and no non-commercial clause (an NC term would contradict the model's licence). (b) and (c) would let the developer, or anyone, publish Photos of players' homes, which nobody needs and the consent screen would have to warn about. The grant ends for **future** training when the player deletes (D6); a model already released keeps what it learnt, and the consent says so | |
 | **D5** | **How long a sent Photo is kept** | until the player deletes it; a fixed term (2 or 5 years); until the model no longer needs it | **Until the player deletes it, and at most five years from upload**; a Photo found unrelated in review (§7) is deleted at review. GDPR's storage limitation wants a term a player can read; five years covers several model generations; a term ends what nobody will ever delete by hand | |
-| **D6** | **How a player has it deleted** | (a) in the app: the *Help train the model* screen's *Photos you sent*, each row with *Delete*, and *Delete all Photos you sent*, through a delete token kept on the phone; and by mail with the Photo's code; (b) by mail only | **(a)**. No account means the phone must hold the proof: a 256-bit token per upload, of which the Worker keeps only the hash. The list lives in DataStore, so Android's backup carries it to the player's next phone (ADR-0005's amendment; the tokens are the player's own, not a Photo). By mail, the code shown on each row is enough to find it; without the code, a Photo cannot be told from another player's, and the policy says so. **One row's *Delete* takes one tap, *Delete all* one confirmation** (§3): sending takes two taps (*Send for training*, then *Send* on the sheet), and deleting is the safe act, which loses the player nothing of their own; a mistaken *Delete all* is the one that loses a whole list's codes at once | |
+| **D6** | **How a player has it deleted** | (a) in the app: the *Help train the model* screen's *Photos you sent*, each row with *Delete*, and *Delete all Photos you sent*, through a delete token kept on the phone; and by mail with the Photo's code; (b) by mail only | **(a)**. No account means the phone must hold the proof: a 256-bit token per upload, of which the Worker keeps only the hash. The list lives in DataStore, so Android's backup carries it to the player's next phone (ADR-0005's amendment; the tokens are the player's own, not a Photo). By mail, the code shown on each row is enough to find it; without the code, a Photo cannot be told from another player's, and the policy says so. **One row's *Delete* takes one tap and can be undone; *Delete all* takes one confirmation** (§3). A delete is final once sent (§2: *Send for training* never returns for that Visit), so a mis-tap must be reversible (WCAG 3.3.4): the tap turns the row, or the result's slot (D16), into *Deleted · Undo*, and the `DELETE` is sent only when the player leaves that screen or the next Visit starts, **never on a timer** (2.2.1), so the Undo stays as long as the player is looking at it. *Undo* restores the row as it was. A mistaken *Delete all* would lose a whole list's codes at once, so it is confirmed instead and sent at once | |
 | **D7** | **Labelling a sent Photo with Fable through Anthropic's API** | (a) yes, named in the policy as a service that processes the Photo for the developer; (b) never: the owner's own review and tools on the owner's computer only | **(b)** for 1.0. Sent Photos will be few while the testers are about a dozen, and the owner already reviews every training Photo by hand (ADR-0008, 2026-12-08); the corrected Score and Darts are the start, not a blank. (a) adds a second company to the policy for a gain the volume does not need yet; it can be added later, with the policy changed first and the consent version bumped (§3) | |
 | **D8** | **Age** | no check; 16 or over (Poland's age of digital consent under GDPR Art. 8); 18 or over | **18 or over, ticked on the consent screen**, matching *Target audience* (`play-app-content.md`: 18 and over), so the audience answer stays and the Families policy stays out. A tick is not verification; the policy says sent Photos from a minor are deleted when the developer learns of one | |
 | **D9** | **When sending fails** (no network, the endpoint down) | (a) say so with *Try again* while the Visit is on screen; nothing is queued; (b) an outbox in `noBackupFilesDir` retried at each app start | **(a)**. ADR-0003's amendment: nothing scheduled. On a single phone the Photo is deleted with the next Visit anyway (`phase-1.md` D2); an outbox would be the first Photo kept past it, for a reason the privacy policy would then have to explain. On a Hub the Photo is in the history for 30 days, so it can be sent later from there. One thing is kept before the request rather than after it: the receipt (id and token), so a Photo that arrived while the answer was lost can still be deleted (§3, *The states*) | |
@@ -70,7 +70,7 @@ filled in with the owner's answer and date.
 | **D13** | **How a player finds the feature** | (a) a Settings row only, plus the listing and the release note; (b) also a one-time card on the Visit screen, as the tip's | **(a)**, the row in Settings' *Data* section above *Restore default settings*, with no badge (§3). Consent asked for by a card on the main screen is consent nudged; `PLAN.md` rule 4 asks for nothing before the player reaches for the feature. The tempting one: see *What is in* | |
 | **D14** | **The words** | the domain term: **Sent Photo**, *shared photo*; the UI verb: *Send*, *Share*; the row: *Help train the model*, *Improve the app*; the action on a Visit: *Send for training*, *Send to help train* | **Sent Photo** in `CONTEXT.md` and code, **Send** in the UI, row and consent title **Help train the model**, the action on a Visit **Send for training** (Fable: no *Help* in the per-Visit label, §3). *Share* is Android's share sheet, which reads as sending to a friend, and `CONTEXT.md`'s rule is one word everywhere. Not: upload, donate, contribute, share, *terms of service*, and thank-you words; the screens say *the terms*. Photo, Dart, Score, Board and Visit are capitalised in every new string, as `strings.xml` already does. `PLAN.md`'s paragraph says *shared photo*; it is amended to the term with ADR-0011, and `index.md`'s *share* moves to *send* in C. Polish words go to the translator brief with it | |
 | **D15** | **When the paperwork merges** | before D's feature; with it | **C before D, one release ahead**, as phase G's D6 and phase H's D6: testers are live, the privacy policy is served within about 15 minutes of a merge to `main`, and Play cross-checks the policy with Data safety. The policy says what is coming in words true before and after D ships, as phase H's did | |
-| **D16** | **A *Delete* on the result just sent** | (a) *Sent, with Score {n}* carries a *Delete*, the same `DELETE` as the list's; (b) deleting only from *Photos you sent* | **(a)** (Fable's open point 1). It is the one moment a player sees the Photo they are deleting: on a single phone the list cannot show a picture, since the Photo is gone with the next Visit. After it the slot reads *Deleted* and *Send for training* does not come back for that Visit | |
+| **D16** | **A *Delete* on the result just sent** | (a) *Sent, with Score {n}* carries a *Delete*, the same `DELETE` as the list's; (b) deleting only from *Photos you sent* | **(a)** (Fable's open point 1). It is the one moment a player sees the Photo they are deleting: on a single phone the list cannot show a picture, since the Photo is gone with the next Visit. After it the slot reads *Deleted · Undo* until the player leaves the Visit or the next one starts (D6), and once the `DELETE` is sent *Send for training* does not come back for that Visit | |
 | **D17** | **Naming Cloudflare and the IP address on the consent screen** | (a) the consent names Cloudflare as the storage and says the internet address is seen and not kept; (b) both in the policy only | **(a)** (Fable's open point 2). Both are in the policy anyway (§8); leaving them off the screen the player agrees on makes *Only the developer looks at it* read as more than it is | |
 | **D18** | **A Visit with no Board found and no Score entered** | (a) cannot be sent; (b) can be sent with no labels but the Photo | **(a)** (Fable's open point 3). *Send for training* appears once a Score is shown, read or entered by hand (D3 keeps the hand-entered ones); a Photo with nothing confirmed teaches nothing a label could check, and is the likeliest to be of something that is not a Board | |
 
@@ -128,7 +128,7 @@ and the Visit and Settings screens, as phase H's §5 was; D16 to D18 are its ope
 
 **In:** a Settings row *Help train the model*, off by default, that opens the consent screen; a
 *Send for training* action on the Visit on screen, for a Photo the app took, after the player has
-looked at the Darts; on a Remote with a history, a multi-select send from the history (D2), up to 20
+looked at the Darts; on a Remote with a history, a multi-select send from the history (D2), up to 10
 Photos at a time; a confirmation sheet per send showing the whole Photo that goes; the upload to D1's
 endpoint over HTTPS; a *Delete* on the result just sent (D16); one *Help train the model* screen with
 the switch and *Photos you sent*, each row's date, Score and code, *Delete* and *Delete all*;
@@ -203,8 +203,8 @@ from the bucket at once and from `DARTS_DATA` at the next pull?**
 - **The debug seam**: `ui/visit/DebugShare.kt` in `app/src/debug/`, a *Send (staging)* button on the
   Visit screen that runs the real `share/` client against the staging URL; `src/release/` holds its
   no-op. No consent screen yet: the debug build is the owner's.
-- **`darts-ml pull-shared --staging`**: downloads new objects and the deletions list through R2's S3
-  API with a read-only token kept outside the repo (as `DARTS_DATA` is), into
+- **`darts-ml pull-shared --staging`**: downloads new objects and the per-id deletion records
+  (`deleted/{id}`, §5) through R2's S3 API with a read-only token kept outside the repo (as `DARTS_DATA` is), into
   `$DARTS_DATA/shared-staging/`.
 - **`curl`** for the refusals, and `exiftool` for the metadata.
 
@@ -291,9 +291,11 @@ preference does. *Restore default settings* touches neither the consent nor the 
 - **Unsure Darts**: *Send for training* stays enabled; the sheet adds a line when a Dart still reads
   *Check*.
 - **One slot, one node, whose content changes**: *Send for training* → *Sending…* with an indicator
-  → *Sent, with Score {n}* and **Delete** (D16) → *Deleted*. A failure reads *Not sent. Check your
-  connection and try again.* with **Try again**, which skips the sheet; the endpoint's `503` reads
-  *Sending is paused. Try again later.* alone (§7). The code belongs in *Photos you sent*, not here.
+  → *Sent, with Score {n}* and **Delete** (D16) → *Deleted · Undo* (D6) → *Deleted* once the
+  `DELETE` is sent. A failure reads *Not sent. Check your connection and try again.* with **Try
+  again**, which skips the sheet; the endpoint's `503` reads *Sending is paused. Try again later.*
+  alone, and its `429` *Too many Photos sent from this network for now. Try again later.* alone
+  (§7). The code belongs in *Photos you sent*, not here.
 
 ### The send sheet
 
@@ -309,15 +311,27 @@ A `ModalBottomSheet`, as `KeypadSheet` is, with no *don't ask again*:
 
 - **Sending**: the indicator and the text; the Visit's own controls stay live, and scoring never
   waits on a send.
-- **The receipt is written before the request**: the id and the token go into DataStore before the
-  upload starts, and stay on anything but a definite refusal (a `4xx` that is not a timeout), so a
-  Photo that arrived while its answer was lost is always deletable; deleting one that never arrived
-  answers `204` all the same (§5).
+- **The receipt is written before the request**, marked **unconfirmed**: the id and the token go
+  into DataStore before the upload starts, and the receipt becomes *sent* only on the endpoint's
+  `201`. A definite refusal removes it: a `4xx`, or the Worker's own `503` (the kill switch or the
+  global cap, §7), each answered before anything is written. Anything else (a timeout, a lost
+  connection, another `5xx`) keeps it unconfirmed, so a Photo that arrived while its answer was lost
+  is always deletable; deleting one that never arrived answers `204` all the same (§5). An
+  unconfirmed receipt is never shown or counted as sent: not in the slot, not in the row subtitle's
+  {n}, and in *Photos you sent* only as *Not confirmed as sent*, with its *Delete*, once its Visit is
+  gone. *Try again* reuses the receipt's id and token, so a retry after a lost answer is the same
+  upload, not a second one (§5).
 - **The next Visit while Sending**: the upload finishes in `AppContainer`'s scope, as the tip's
   purchase does, and writes its result to the receipt; if it fails, the next Visit says once *The
   last Photo was not sent.*, with no retry.
 - **Sent**: *Sent, with Score {n}* and *Delete*, the same `DELETE` as the list's; after it,
-  *Deleted*. *Sent*, not *Thank you*, and no celebration.
+  *Deleted · Undo* (D6). *Sent*, not *Thank you*, and no celebration.
+- **A pending delete** is a flag on the receipt, written at the tap, so it outlives the screen.
+  *Undo* clears it. Leaving the screen (navigating away, or the app going to the background) or the
+  next Visit starting sends the `DELETE` in `AppContainer`'s scope; there is no timer. On `204` the
+  receipt is removed; on a failure it stays, marked *not deleted*, and its row reads *Not deleted.
+  Check your connection and try again.* with *Try again*, which sends at once. A process that dies
+  with a delete pending shows the row as *Deleted · Undo* again when the screen next opens.
 
 ### Turning it on: the Settings row
 
@@ -354,11 +368,13 @@ One screen in place of a switch screen and a separate list:
   · T20 · S20 · S1* or *Score 26 · entered by hand*, and *Code 3F9A 21C7* (the id's first 8
   characters, grouped), with a *Copy code* action that copies the full id for the mail route; no
   thumbnails;
-- each row's **Delete**, a plain `TextButton`, not error-coloured, with no confirmation (D6): it
-  reads *Deleting…*, the row leaves only on the endpoint's `204`, and *Deleted* is announced;
+- each row's **Delete**, a plain `TextButton`, not error-coloured, with no confirmation but an
+  undo (D6): the row stays where it is and reads *Deleted · Undo*; *Undo* restores it; the `DELETE`
+  goes when the player leaves the screen, and the row leaves the list on the endpoint's `204`;
 - **Delete all Photos you sent**, with one confirmation: *Delete all Photos you sent? / They are
   deleted from the developer's storage. A model already released keeps what it learnt from them. /
-  Cancel / Delete all*; a partial failure reads *{n} Photos were not deleted. Check your connection
+  Cancel / Delete all*, sent at once, pending deletes and unconfirmed receipts included; it reads
+  *Deleting…* while it runs; a partial failure reads *{n} Photos were not deleted. Check your connection
   and try again.*;
 - the footer *Photos are deleted after five years. Without this phone, write to
   darts-scorer.support@maksforge.com with a Photo's code.* Rows past five years drop off.
@@ -373,8 +389,11 @@ easy as giving, and nothing argues.
 The history gains *Select*; each Photo shows a visible tick box. The sheet shows **each selected
 Photo**, a scrolling strip of whole Photos, each removable, not only a count, and its button reads
 **Send {count} Photos for training** (plurals), one batch ID for the selection. A selection is capped
-at 20, *Up to 20 Photos at a time.*, which fits §7's 20 an hour from one address. Photos picked from
-the gallery, and rows from before schema version 2, cannot be selected (§0, D3).
+at 10, *Up to 10 Photos at a time.*, half of §7's 20 an hour from one address, so a full selection
+leaves room for a second one, or for another player behind the same mobile network's shared address.
+A `429` part way stops the batch: the Photos already sent keep their receipts, the rest lose theirs,
+and the sheet says *Too many Photos sent from this network for now. Try again later.* Photos picked
+from the gallery, and rows from before schema version 2, cannot be selected (§0, D3).
 
 **On a Hub's own screen**: nothing. The Hub holds no controls (ADR-0010); the Remote sends what it
 shows, using its own connection.
@@ -393,8 +412,11 @@ The brief D is built and read against (R6):
 
 - **The slot** is one node through every state, so focus is never dropped: the status is a live
   region, polite for *Sending…*, *Sent, with Score {n}* and *Deleted*, assertive for *Not sent…*,
-  *Not deleted…* and *Sending is paused…*, and never added to the Score heading's description. On a
-  failure focus stays and *Try again* is next. Closing the sheet, by *Send*, *Cancel* or *Back*,
+  *Not deleted…*, *Sending is paused…* and *Too many Photos sent…*, and never added to the Score
+  heading's description. *The last Photo was not sent.*, on the next Visit, is a failure too and
+  announced assertively, once. On a failure focus stays and *Try again* is next. After *Delete* the
+  slot's *Deleted* is announced politely and focus moves to its *Undo*, a focusable button of at
+  least 48 dp, named *Undo delete*; *Undo* returns focus to *Delete*. Closing the sheet, by *Send*, *Cancel* or *Back*,
   returns focus to the slot. The tick icon is decorative; *Not sent* uses `colorScheme.error` and
   says it in words.
 - **The sheet** takes focus when it opens, on its title. The Photo's description is *The whole Photo
@@ -406,9 +428,13 @@ The brief D is built and read against (R6):
   no time limit.
 - **Photos you sent**: each row is spoken whole as one unit (date, time and Score; the code left out
   of it and reached through the *Copy code* custom action); each *Delete* is its own focus stop, at
-  least 48 dp, named with its row: *Delete, 9 December, 21:14, 81 points*. After a delete, focus
-  moves to the next row, or to *No Photos sent*. *Deleted*, *Not deleted…* and *Delete all*'s result
-  are announced through the same live regions as the slot's.
+  least 48 dp, named with its row: *Delete, 9 December, 21:14, 81 points*. After a delete the row
+  stays in place, *Deleted* is announced politely, and focus moves to the row's *Undo*, its own
+  focus stop, at least 48 dp, named with its row: *Undo delete, 9 December, 21:14, 81 points*;
+  *Undo* returns focus to the row's *Delete*. Rows leave only after the player has left the screen,
+  so the list never moves under focus. *Not confirmed as sent* is part of its row's spoken text.
+  *Not deleted…* and *Delete all*'s result are announced through the same live regions as the
+  slot's.
 - **The multi-select**: each Photo is selectable through its visible tick box, a tap, never a
   long-press alone, and exposes its selected state; the count is announced as it changes (*3 Photos
   selected*), and the cap's line is announced when reached.
@@ -419,8 +445,10 @@ The brief D is built and read against (R6):
   about 40 percent, the rest scrolls and the buttons stack full width; the consent screen runs to
   eight or ten screens, which is acceptable because nothing is pinned; the short-window layout
   (`photoBeside`) is checked too.
-- **Keyboard and switch access** reach every control above in reading order, the tick box and each
-  row's *Delete* included.
+- **Keyboard and switch access** reach every control above in reading order, the tick box, each
+  row's *Delete* and each *Undo* included.
+- **No time limit anywhere** (2.2.1): *Undo* lasts until the player leaves the screen, never a
+  snackbar that times out.
 - Spacing stays on the six steps; no new colour role.
 
 ### The copy, in English
@@ -480,15 +508,17 @@ Dart 2 is still marked Check.
 [Cancel]  [Send]
 ```
 
-The rest: *Send for training* · *Sending…* · *Sent, with Score {n}* · *Delete* · *Deleted* · *Not
-sent. Check your connection and try again.* · *Try again* · *Sending is paused. Try again later.*
-(the endpoint's kill switch, §7) · *The last Photo was not sent.* · *Only Photos taken in the app
+The rest: *Send for training* · *Sending…* · *Sent, with Score {n}* · *Delete* · *Deleted* · *Undo*
+· *Undo delete* (the slot's *Undo*, spoken) and *Undo delete, {date}, {time}, {score}* (a row's) ·
+*Not sent. Check your connection and try again.* · *Try again* · *Sending is paused. Try again
+later.* (the endpoint's kill switch and global cap, §7) · *Too many Photos sent from this network
+for now. Try again later.* (its `429`) · *The last Photo was not sent.* · *Not confirmed as sent* · *Only Photos taken in the app
 can be sent.* · *Send Photos for training* · *Send is under the Darts of a Visit, for a Photo taken
 in the app.* · *Read the terms again* · *Photos you sent* · *No Photos sent* · *Code {code}* · *Copy
 code* · *Deleting…* · *Not deleted. Check your connection and try again.* · *Delete all Photos you
 sent* · the *Delete all* and *Sending is off* dialogs above · *{n} Photos were not deleted. Check
 your connection and try again.* · the footer above · the four row subtitles · *Select* · *Send
-{count} Photos for training* and *{count} Photos selected* (plurals) · *Up to 20 Photos at a time.*
+{count} Photos for training* and *{count} Photos selected* (plurals) · *Up to 10 Photos at a time.*
 
 ## 4. The client, and `INTERNET` beyond the local network
 
@@ -531,13 +561,19 @@ your connection and try again.* · the footer above · the four row subtitles ·
   and the split.
 - **`POST /v1/photos`**: checks §7's limits, writes `photos/{id}.jpg` and `labels/{id}.json` (the
   labels with `deleteHash`), answers `201` with the id. Nothing else is stored: no IP, no user agent,
-  no headers. Workers' own logs stay off.
+  no headers. Workers' own logs stay off. An id already stored with the same `deleteHash` answers
+  `201` again without writing, so *Try again* on an unconfirmed receipt (§3) makes no second copy;
+  the same id with another hash, or an id with a tombstone, answers `409`. A refusal (`4xx`, or the
+  `503` of §7) is always answered before anything is written, which is what lets the app drop the
+  receipt on one.
 - **`DELETE /v1/photos/{id}`**: reads `labels/{id}.json`, compares SHA-256 of the presented token
   with its `deleteHash`, deletes both objects, and writes the tombstone `deleted/{id}`, one object
   per id holding only the day it was deleted, which the pull lists (§9). R2 has no append, so one
   object per id is what keeps two deletes in flight at once (a *Delete all*, or two players) from
   losing either. The tombstone holds no Photo and no labels. Answers `204`; an unknown id answers
-  `204` too, so the endpoint does not confirm which ids exist.
+  `204` too, so the endpoint does not confirm which ids exist. The Worker keeps no undo state: the
+  app holds a row's `DELETE` until the player has left the screen (D6), so every `DELETE` that
+  arrives is meant.
 - **A deletion request by mail** (D6) is done by the owner with `darts-ml shared delete --code
   <code>`, which finds the id by listing the prefix `labels/<code>` (the 8 characters a row shows)
   and does the same three steps with the owner's write token.
@@ -575,9 +611,14 @@ written:
 - **Shape**: the photo starts with a JPEG SOI and its first SOF gives a long edge of exactly 2048 or
   less with the other edge at most 2048, as `MediaFiles` writes; it carries no APP1 (EXIF/XMP)
   segment; the labels parse as schema 1 with only the fields of §2, each in range.
-- **Rate**: per IP, 20 uploads an hour (Workers' rate-limiting binding); globally, 1,000 uploads a
-  day, past which the endpoint answers `503` and the app says *Sending is paused*. The global cap is
-  also the cost ceiling.
+- **Rate**: per IP, 20 uploads an hour (Workers' rate-limiting binding), past which the endpoint
+  answers `429` and the app says *Too many Photos sent from this network for now. Try again later.*,
+  not the connection line; globally, 1,000 uploads a day, past which it answers `503` and the app
+  says *Sending is paused*. The global cap is also the cost ceiling. The per-IP limit and the
+  multi-select's cap of 10 (§3) are set together, the cap at half the limit. A mobile carrier puts
+  many phones behind one shared address, so on mobile data the 20 can be shared with strangers;
+  that is accepted while Sent Photos are few, the `429` line says *this network* rather than blaming
+  the player, and R10 counts `429`s before the limit is raised.
 - **Kill switch**: a Worker variable that makes every `POST` answer `503`, flipped from the dashboard
   without a deploy, and kept by the next deploy through `keep_vars` (§5; R3 reads it). Deletes always
   work.
@@ -730,10 +771,10 @@ its test here.
 | `ShareGateTest` | `maySend` is true only with the current consent version, the 18+ tick, a Photo taken in the app, a Score shown and a tap token for this Photo; false for a picked Photo, a *NoBoard* Visit with no Score entered (D18), an older consent, consent withdrawn | a Photo sent without consent, or one the player did not pick |
 | `SharePayloadTest` | the labels carry exactly §2's fields, no others (an allowlist, not a denylist); the photo bytes have no APP1 segment, read from a Photo that had GPS EXIF before `MediaFiles` | a field or metadata leaving that the policy does not name |
 | `ShareEndpointTest` | the one URL is `https` on ADR-0011's host; the client refuses another | a second destination appearing |
-| `ShareReceiptsTest` | *Photos you sent* survives a write and a read of the DataStore key; the receipt is written before the request, kept on a timeout or a lost answer, removed only on a definite refusal; a delete removes its entry only on the endpoint's `204`; *Restore default settings* leaves the receipts and the consent alone | a player losing the way to delete |
+| `ShareReceiptsTest` | *Photos you sent* survives a write and a read of the DataStore key; the receipt is written unconfirmed before the request, becomes sent only on a `201`, stays unconfirmed on a timeout, a lost answer or a `5xx` other than the Worker's `503`, and is removed on a `4xx` or that `503`; an unconfirmed receipt is never counted or shown as sent; *Try again* reuses its id and token; a row's *Delete* only marks the receipt pending, *Undo* clears the mark, and the `DELETE` is sent on leaving the screen or the next Visit, never by a timer; the entry is removed only on the endpoint's `204`; *Restore default settings* leaves the receipts and the consent alone | a player losing the way to delete, a mis-tap deleting for good, or an unconfirmed Photo counted as sent |
 | `isLocalPeer`'s test (phase G) | unchanged | the link reaching a non-local peer |
 | `BackupRulesTest` (phase 0) | unchanged: the receipts are a DataStore key, so already inside the include; no photo directory is | a Sent Photo's copy in the backup |
-| `share/` (Worker), `node --test` | §7's refusals: size, a PNG, an APP1 segment, an unknown field, a bad schema; objects keyed by id; the delete's hash check; the tombstone written as its own object, and two deletes in flight at once leaving both tombstones; the kill switch answering `503` to `POST` and not to `DELETE`; nothing stored beyond the two objects | junk accepted, a delete by someone without the token, or a deletion lost on its way to `DARTS_DATA` |
+| `share/` (Worker), `node --test` | §7's refusals: size, a PNG, an APP1 segment, an unknown field, a bad schema; objects keyed by id; the delete's hash check; the tombstone written as its own object, and two deletes in flight at once leaving both tombstones; a repeated `POST` with the same id and hash answering `201` without a second write, and `409` for another hash or a tombstoned id; the 21st upload from one IP in an hour answering `429`; the kill switch answering `503` to `POST` and not to `DELETE`; no object written by any refusal; nothing stored beyond the two objects | junk accepted, a delete by someone without the token, or a deletion lost on its way to `DARTS_DATA` |
 | `ml/` `test_shared.py` | a tombstoned id leaves every manifest; an unreviewed Sent Photo is refused by training; a pHash match to `phone-captures` is dropped; near-duplicates (pHash, or the same Calibration points) and a batch form one cluster, and a cluster never straddles the split, including one that grows at a later pull | a deleted Photo trained on, or the fence opened |
 
 ## Documents this phase amends
@@ -794,7 +835,7 @@ with the app running is the app's.
 | R1 | A Photo sent from the debug build arrives within 10 s of the tap, on Wi-Fi and on mobile data, its labels matching the screen | the staging send; `darts-ml pull-shared --staging`; compare with the screen | |
 | R2 | With sharing never turned on, an evening of 20 Visits makes no DNS query and no connection beyond the local network; with it on and one Photo sent, the only external host is the share endpoint, and only after the tap | the UID from `adb shell cmd package list packages -U <applicationId>`, then `adb shell dumpsys netstats detail` read for that UID before and after; `emulator -avd <aosp-avd> -tcpdump base.pcap` with the app stopped and `-tcpdump s.pcap` with it running, each through `tshark -r <pcap> -Y 'dns or tcp.flags.syn==1' -T fields -e ip.dst -e dns.qry.name`, and the hosts only in `s.pcap` listed | |
 | R3 | The endpoint refuses a PNG, a 5 MB JPEG, a JPEG with EXIF, a labels file with an extra field, the 21st upload in an hour from one IP, and every `POST` with the kill switch on; a deploy from `share-deploy.yml` with the switch on keeps it on | `curl --form-string` cases in `share/README.md`; the switch on in the dashboard, the workflow run, the `POST` case again | |
-| R4 | A delete from the phone removes both objects at once, and the next pull removes the local copy and a training run refuses the id | the debug *Delete*; `wrangler r2 object get … --jurisdiction eu`; `darts-ml pull-shared --staging`; `darts-ml train --dry-run` | |
+| R4 | A delete from the phone removes both objects as soon as the player leaves the screen, *Undo* before that leaves them in place, and the next pull removes the local copy and a training run refuses the id | the debug *Delete*, once undone and once followed by leaving the screen; `wrangler r2 object get … --jurisdiction eu`; `darts-ml pull-shared --staging`; `darts-ml train --dry-run` | |
 | R5 | The object in the bucket has no metadata, from a Photo taken with location on | `exiftool -a -G1 <object>.jpg` | |
 | R6 | Every screen of §3, against its *Accessibility* brief from Fable's design review: *Send for training* through each state, the send sheet, the consent screen, the *Help train the model* screen and *Photos you sent*, a row's *Delete*, *Delete all* and its dialog, the withdraw dialog, and the multi-select if built. With TalkBack: every line read, focus never dropped, each status announced, each *Delete* named by its row, the tick box and *I agree*'s state announced. At font scale 2.0 and the largest display size: every button reachable, no copy clipped. With a keyboard, or switch access: every control reached in order | the release-shaped build, on the owner's phone; the font and display size from Settings; an emulator's hardware keyboard | |
 | R7 | The privacy policy is live, re-dated, before D merges | `curl -s https://maksforge.com/darts-scorer/privacy-policy \| grep 'Last updated'` | |
