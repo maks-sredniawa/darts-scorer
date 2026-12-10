@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -72,23 +73,22 @@ class HowToSheetFocusTest {
                 )
             }
         }
-        settle()
         compose.onNode(hasText(howTo) and hasClickAction()).performClick()
-        settle()
-        compose.onNode(isFocused() and hasText(howTo) and isHeading()).assertExists()
+        awaitFocus(hasText(howTo) and isHeading())
 
         if (byBack) Espresso.pressBack() else compose.onNode(hasText(close) and hasClickAction()).performClick()
-        settle()
-        compose.onNode(isFocused() and hasText(howTo) and hasClickAction()).assertExists()
+        awaitFocus(hasText(howTo) and hasClickAction())
     }
 
-    private fun settle() {
-        compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(WINDOW_SETTLE_MS + SETTLE_SLACK_MS)
-        compose.waitForIdle()
+    // Window focus moves between the sheet and the screen in real time, so a fixed advance of the
+    // test clock can end before the focus request has even started waiting.
+    private fun awaitFocus(matcher: SemanticsMatcher) {
+        compose.waitUntil(
+            FOCUS_TIMEOUT_MS,
+        ) { compose.onAllNodes(isFocused() and matcher).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private companion object {
-        const val SETTLE_SLACK_MS = 100L
+        const val FOCUS_TIMEOUT_MS = 5_000L
     }
 }
