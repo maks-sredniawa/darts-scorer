@@ -123,21 +123,30 @@ private fun VisitList(
                 modifier = Modifier.padding(Spacing.base).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        Days(state, days, dayFormat, list, onOpenVisit, onRetry)
+        Days(days, dayFormat, list, onOpenVisit, Modifier.weight(1f))
+        // Below the list rather than in it, so it is on screen, and announced, wherever the list is scrolled.
+        if (state.pages.failed) {
+            Row(
+                Modifier.padding(horizontal = Spacing.base).semantics { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.history_load_failed), modifier = Modifier.weight(1f))
+                TextButton(onClick = onRetry) { Text(stringResource(R.string.visit_camera_try_again)) }
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Days(
-    state: HistoryUiState,
     days: Map<LocalDate, List<HistoryItem>>,
     dayFormat: DateTimeFormatter,
     list: LazyListState,
     onOpenVisit: (String) -> Unit,
-    onRetry: () -> Unit,
+    modifier: Modifier,
 ) {
-    LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = list, modifier = modifier.fillMaxWidth()) {
         days.forEach { (day, items) ->
             stickyHeader(key = "day-$day") {
                 Text(
@@ -153,14 +162,6 @@ private fun Days(
                 )
             }
             items(items, key = { it.visit.visitId }) { item -> VisitRow(item) { onOpenVisit(item.visit.visitId) } }
-        }
-        if (state.pages.failed) {
-            item(key = "failed") {
-                Row(Modifier.padding(horizontal = Spacing.base), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.history_load_failed), modifier = Modifier.weight(1f))
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.visit_camera_try_again)) }
-                }
-            }
         }
     }
 }
