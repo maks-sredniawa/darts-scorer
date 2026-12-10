@@ -135,7 +135,7 @@ always work, and that is enough for an evening when the Hub's battery died.
 | --- | --- | --- | --- |
 | **0** | **The ADR and this plan**: ADR-0010, `PLAN.md`'s paragraph and *Asks* row, `DOD.md`'s boxes | `docs:` | — |
 | **A** | **The gate**: the Remote link, pairing, reading on the Hub for one camera (on emulators) and for handheld Photos, the fallback, all behind the debug seam; R1 to R4 read on D2's two phones | `chore:` (the debug build only, `feat:` withheld); a `docs:` with the verdict | 0, D1 and D2 (answered) |
-| **E** | **The paperwork**: the privacy policy, `play-app-content.md`'s Data safety reasoning, the store listing in every language, for the app as it will be once B to D ship | `docs:` | A's verdict 1, D3 to D10 (answered) |
+| **E** | **The paperwork**: the privacy policy, `play-app-content.md`'s Data safety reasoning, the store listing in every language, for the app as it will be once B to D ship | `docs:` | A (its gate waived, §1), D3 to D10 (answered) |
 | **B** | **The roles, released**: the role screens of §5 in `main/`, translated; the Hub's screen; the Remote's Visit screen and its fallback; the debug seam removed | `feat:` | E |
 | **C** | **The first database**: Room at schema version 1, the launch gate, the schema gate live, the history on the Remote, Photo retention (D3), the backup rules (D10), the fallback push (D4) | `feat:` | B |
 | **D** | **Several cameras**: up to three per Hub or Player's phone, one Photo each, the main camera, switching which one scores | `feat:` | C |
@@ -201,9 +201,14 @@ its latency on real phones is R8, in D, against a baseline read in the same sess
    B, and R2 is read again. If R3 (the hotspot) passes where the Wi-Fi fails, the router is the cause
    (client isolation, power saving), the copy names the hotspot as for the camera, and B goes ahead.
 
-### The verdict, taken *(date)*
+### The verdict, taken (10 December 2026)
 
-*(Which one, R1 and R2's figures, and anything neither verdict anticipated.)*
+**None: the owner waived the gate on 2026-12-10, for speed**, and asked for E, B, C and D to be
+built at once rather than waiting on two phones and an evening of readings. A's emulator acceptance
+(§2) stands, merged in PR #115. R1 to R4 become **readings taken on the released build** rather than
+a gate: read on D2's two phones once B ships, against the same figures. The verdicts above still say
+what a miss means, but a miss is now fixed in a later release instead of holding B back, and a tester
+may meet it first.
 
 ## 2. The Remote link and the reading on the Hub (A)
 
@@ -253,7 +258,8 @@ the Mounted camera, all on the shared Wi-Fi; `urgent-api26` through the debug ad
 
 ## 3. The paperwork (E)
 
-Merged after A's verdict 1 and before B (D6), written for the app as it will be once B to D ship.
+Merged before B (D6), written for the app as it will be once B to D ship. It was to follow A's
+verdict 1; the owner waived the gate on 2026-12-10 (§1), so it follows A's emulator acceptance.
 
 - **`docs/privacy-policy.md`**, re-dated: a section for the two roles (D1's words), saying that the
   phone you choose to keep your Visits on is one of your own phones on your own network, not a server
@@ -557,7 +563,7 @@ with phones enough for it, and otherwise rests on these emulator checks.
 - **The privacy policy, `play-app-content.md` and `store-listing.md`**: E.
 - **`CLAUDE.md`**: the opening paragraph's *paired Player's phone*, the stack table's *No database*,
   and the layout's `data/` and `ui/` lines, in B and C; **`README.md`**'s privacy line, in B.
-- **`docs/translator-brief.md`**: the two role words in Polish, in B.
+- **`docs/translator-brief.md`**: the two role words in Polish, in E, so B's strings start from them.
 
 ## Known gaps, deliberately
 
@@ -584,8 +590,8 @@ non-standard port, which is another session's.
 
 | # | Reading | Command | Result |
 | --- | --- | --- | --- |
-| R1 | Gate, latency: 30 handheld Photos read on the hub against the same 30 on the remote (the camera leg is R8) | the debug timing line, `adb logcat -s` the link's tag on both phones | |
-| R2 | Gate, reliability: 60 Visits over an hour, failures counted | the same, counted | |
+| R1 | Latency (the gate until its waiver, §1), on the released build: 30 handheld Photos read on the hub against the same 30 on the remote (the camera leg is R8) | the debug timing line, `adb logcat -s` the link's tag on both phones | |
+| R2 | Reliability (the gate until its waiver), on the released build: 60 Visits over an hour, failures counted | the same, counted | |
 | R3 | The Remote link over the remote's own hotspot, no router: 20 Visits | the same | |
 | R4 | Pairing on the real phones: the QR scanned on the remote at arm's length in room light, in how many tries; once by the pasted text with TalkBack on both | by hand, counted | |
 | R5 | A hub serving three hours on a charger, a Visit every two minutes: start and end temperature and battery, `PSS` at start and end, the first and last ten readings' median time, the thermal status. **Verdict now:** under 42 °C, `PSS` growth under 50 MB and the last median within 30% of the first → as designed; a slower last median or `SEVERE` → the *hub is hot* line (ADR-0010, decision 11); `PSS` growth over 50 MB → a leak, fixed before D | `adb shell dumpsys battery`, `dumpsys meminfo <id>`, `dumpsys thermalservice`, the timing line | |
