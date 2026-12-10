@@ -408,3 +408,13 @@ The owner decided on 2026-12-09:
 - **The test set is the marked Visits of unlisted days:** 36 today, 17 of 2026-11-20 and 19 of
   2026-11-22. They are read, never trained or chosen on, as the 2026-11-21 amendment meant.
 - **Run 2 is read once on that set** to restate the gate figure; a later change records the result.
+
+### Read — 2026-12-10
+
+On the 36 Visits, all handheld, the shipped keypoint model reads 4 exactly right and 47/108 Darts;
+run `2026-12-08-whole-dart-2` reads 0 and 25/108 (27/108 with the Board from the first pass alone),
+and run `2026-12-09-whole-dart-7-mount2`, chosen on val before the read, 0 and 25/108 (31/108). The
+2026-12-08 gate's 41/101 rested on the 2026-11-23 Mounted camera Visits the model trained on: on
+handheld Visits it never saw, the whole-dart second pass the app ships from 0.4.0 reads worse than
+the pass it replaced (`phase-W.md` R4). The cause is read on data outside the test set; what the app
+does about it is the owner's decision, recorded when taken.
