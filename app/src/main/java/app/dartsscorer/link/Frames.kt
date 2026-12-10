@@ -53,8 +53,9 @@ enum class CaptureError {
  * [Hello]'s first field is always the protocol version. From version 1 up its layout is frozen, a
  * newer one only appending after the proof, so a newer peer's `HELLO` is read whole, nonce and proof
  * included, and each link judges its version: the Remote link by [linkVersion], the camera link by
- * [cameraLinkAccepts]. Below version 1, or with a role this build does not know, it is [ForeignHello]
- * and told so, rather than dropped as garbage.
+ * [cameraLinkAccepts]. Below version 1, or above [LINK_VERSION] with a role this build does not know,
+ * it is [ForeignHello] and told so, rather than dropped as garbage; an unknown role at a version this
+ * build speaks is a malformed frame.
  */
 sealed interface Frame {
     class Hello(
