@@ -120,6 +120,8 @@ class HistoryVisitViewModel(
         }
     }
 
+    override fun onCleared() = history.closed()
+
     companion object {
         fun factory(visitId: String) =
             viewModelFactory {

@@ -37,17 +37,27 @@ data class HistoryPages(
 )
 
 /**
+ * The History Photos this phone holds go: at start-up, when a detail closes, and before the next is
+ * fetched, so the Remote keeps only the Photo on its screen (the privacy policy, *What the remote keeps*).
+ */
+fun sweepHistoryPhotos(cacheDir: File) {
+    File(cacheDir, HISTORY_PHOTOS).listFiles()?.forEach { it.delete() }
+}
+
+private const val HISTORY_PHOTOS = "history"
+
+/**
  * The Remote's view of its Hub's history (ADR-0010, decision 3): pages asked for with `HISTORY`, and a
- * Photo with `PHOTO_GET` when a Visit is opened, held in `cacheDir/history/` only. Shared by the list
- * and the detail, so opening a Visit needs no second ask.
+ * Photo with `PHOTO_GET` when a Visit is opened, held in `cacheDir/history/` while it is on screen.
+ * Shared by the list and the detail, so opening a Visit needs no second ask.
  */
 class RemoteHistory(
     private val remote: RemoteLink,
     private val visits: VisitStore,
     private val hubPin: Flow<String?>,
-    cacheDir: File,
+    private val cacheDir: File,
 ) {
-    private val photoDir = File(cacheDir, "history")
+    private val photoDir = File(cacheDir, HISTORY_PHOTOS)
     private val paging = Mutex()
     private val mutablePages = MutableStateFlow(HistoryPages())
     val pages: StateFlow<HistoryPages> = mutablePages
@@ -118,19 +128,19 @@ class RemoteHistory(
             ?.let { HistoryItem(it, false) }
             ?: visits.waitingVisit(visitId)?.let { HistoryItem(it, true) }
 
-    /** The Photo as a local file, fetched from the Hub once; null when its files are gone or the Hub cannot be asked. */
+    /** The Photo as a local file, the only one held; null when its files are gone or the Hub cannot be asked. */
     suspend fun photoFile(
         item: HistoryItem,
         photo: HistoryPhoto,
     ): File? {
         if (!photo.kept) return null
         val file = File(photoDir, "${photo.photoId}.jpg")
-        if (withContext(Dispatchers.IO) { file.isFile }) return file
         val jpeg =
             (if (item.waiting) visits.photo(photo.photoId, false) else remote.photo(photo.photoId, false))
                 ?: return null
         return withContext(Dispatchers.IO) {
             try {
+                sweepHistoryPhotos(cacheDir)
                 photoDir.mkdirs()
                 File(photoDir, "${photo.photoId}.part").apply { writeBytes(jpeg) }.renameTo(file)
                 file.takeIf { it.isFile }
@@ -149,9 +159,12 @@ class RemoteHistory(
             return false
         }
         mutablePages.update { pages -> pages.copy(visits = pages.visits.filterNot { it.visitId == id }) }
-        withContext(Dispatchers.IO) { item.visit.photos.forEach { File(photoDir, "${it.photoId}.jpg").delete() } }
+        withContext(Dispatchers.IO) { sweepHistoryPhotos(cacheDir) }
         return true
     }
+
+    /** The detail has closed: its Photo goes. Blocking, one small file. */
+    fun closed() = sweepHistoryPhotos(cacheDir)
 
     private companion object {
         const val CONNECT_WAIT_MILLIS = 10_000L

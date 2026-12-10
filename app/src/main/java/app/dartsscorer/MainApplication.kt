@@ -16,6 +16,7 @@ import app.dartsscorer.data.preserveBeforeWipe
 import app.dartsscorer.data.readUserVersion
 import app.dartsscorer.data.schemaGateDecision
 import app.dartsscorer.theme.applyThemeMode
+import app.dartsscorer.ui.history.sweepHistoryPhotos
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -83,6 +84,8 @@ class MainApplication : Application() {
         // dark. One small file read at process start is the cheaper of the two costs.
         startupThemeMode = runBlocking { preferences.themeModeNow() }
         applyThemeMode(startupThemeMode)
+
+        applicationScope.launch(Dispatchers.IO) { sweepHistoryPhotos(cacheDir) }
 
         val databaseFile = getDatabasePath(APP_DATABASE_FILE)
         val onDisk = readUserVersion(databaseFile)
