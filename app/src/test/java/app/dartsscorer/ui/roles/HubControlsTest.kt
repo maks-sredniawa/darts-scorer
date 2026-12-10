@@ -25,6 +25,7 @@ class HubControlsTest {
         assertFalse(HubControl.UnpairRemote in unpaired)
         assertTrue(HubControl.AddCamera in unpaired)
         assertTrue(HubControl.RemoteHeading in unpaired)
+        assertTrue(HubControl.Settings in unpaired && HubControl.Settings in shown)
     }
 
     @Test

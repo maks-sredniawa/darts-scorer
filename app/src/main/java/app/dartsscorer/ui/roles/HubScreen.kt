@@ -101,6 +101,7 @@ private const val DIALOG_SETTLE_MILLIS = 1_500L
 @Composable
 fun HubScreen(
     onAddCamera: () -> Unit,
+    onOpenSettings: () -> Unit,
     onStop: () -> Unit,
     viewModel: HubViewModel = viewModel(factory = HubViewModel.Factory, extras = appViewModelExtras()),
 ) {
@@ -173,6 +174,7 @@ fun HubScreen(
                         focus,
                         snackbar,
                         onAddCamera,
+                        onOpenSettings,
                         onStop = {
                             scope.launch {
                                 viewModel.stopBeingHub()
@@ -198,6 +200,7 @@ private fun HubControls(
     focus: HubFocus,
     snackbar: SnackbarHostState,
     onAddCamera: () -> Unit,
+    onOpenSettings: () -> Unit,
     onStop: () -> Unit,
 ) {
     var focusedSwaps by remember { mutableIntStateOf(state.pairingSwaps) }
@@ -268,6 +271,12 @@ private fun HubControls(
             modifier = side.padding(top = Spacing.base).fillMaxWidth().then(track(HubControl.Stop)),
         ) {
             Text(stringResource(R.string.hub_stop))
+        }
+        TextButton(
+            onClick = onOpenSettings,
+            modifier = side.padding(top = Spacing.tight).then(track(HubControl.Settings)),
+        ) {
+            Text(stringResource(R.string.hub_settings))
         }
     }
 }

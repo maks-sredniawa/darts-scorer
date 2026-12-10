@@ -298,6 +298,7 @@
     <!-- %1$s is the time the Visit was read, as the phone formats it. -->
     <string name="hub_last_visit_no_board">Last Visit: no Board found, %1$s</string>
     <string name="hub_stop">Stop being a hub</string>
+    <string name="hub_settings">Settings</string>
     <!-- The action TalkBack names on the dimmed hub screen: a touch brings the controls back. -->
     <string name="hub_show">Show the hub</string>
     <!-- The remote: pairing with the hub, and its chip on the Visit screen. -->

@@ -15,6 +15,8 @@ sealed interface HubControl {
     data object AddCamera : HubControl
 
     data object Stop : HubControl
+
+    data object Settings : HubControl
 }
 
 fun presentControls(state: HubUiState): Set<HubControl> =
@@ -25,6 +27,7 @@ fun presentControls(state: HubUiState): Set<HubControl> =
         state.cameras.forEach { add(HubControl.UnpairCamera(it.number)) }
         if (state.canAddCamera) add(HubControl.AddCamera)
         add(HubControl.Stop)
+        add(HubControl.Settings)
     }
 
 fun focusAfterWake(
