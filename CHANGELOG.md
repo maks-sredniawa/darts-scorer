@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.8.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.7.0...v0.8.0) (2026-12-10)
+
+
+### Features
+
+* let a debug build reach one camera by its address and the others by NSD at once ([134806b](https://github.com/maks-sredniawa/darts-scorer/commit/134806b4ae30dffb3ce4f0fd57c5568637968ec8))
+* show the camera segments on a History Visit, and keep a counting segment's selected state ([d74fde7](https://github.com/maks-sredniawa/darts-scorer/commit/d74fde70f23737e635be6f2373f11cdbe141e18f))
+* show the Scoreboard on a second screen in the release app (phase T, checkpoint B) ([81039f4](https://github.com/maks-sredniawa/darts-scorer/commit/81039f459d863c5fbc1921170353634124e53eff))
+* teach the first Visits on the Visit screen: the Photo advice and its sheet, and a line saying to check each Dart ([8a51012](https://github.com/maks-sredniawa/darts-scorer/commit/8a510127ae97b9d3dfbf4b1439f336e763f903a8))
+* try the app on a bundled Sample Photo before the first Visit ([af4e74a](https://github.com/maks-sredniawa/darts-scorer/commit/af4e74a21983e95181f7f5be5a25132530164f38))
+* up to three mounted cameras, the main one scoring and switching which one counts ([4838277](https://github.com/maks-sredniawa/darts-scorer/commit/4838277acdbbd80933b3f0526712a4632266248f))
+
+
+### Bug Fixes
+
+* bring back Pair again and keep focus on Add a mounted camera as its controls change ([08def89](https://github.com/maks-sredniawa/darts-scorer/commit/08def89cf2d27de481bb0102091928038a93d08e))
+* decide the check line once when the result is shown, none on No Darts found, and test it ([52f3ced](https://github.com/maks-sredniawa/darts-scorer/commit/52f3ced2c8b51cbfdc650bb80d9e74282daed61e))
+* keep two keypad corrections in one Bed from drawing their badges on top of each other ([37e4024](https://github.com/maks-sredniawa/darts-scorer/commit/37e40245334e8fbce8434f8fe3278713283a6c25))
+* offer Enter the Score yourself only on the camera that counts ([3b9a5d0](https://github.com/maks-sredniawa/darts-scorer/commit/3b9a5d079899260d3499e1b869789d4f90224836))
+* read the Sample on the phone explicitly, track its arrival, and wait for its result ([ad81fc1](https://github.com/maks-sredniawa/darts-scorer/commit/ad81fc1654c809b72a960e978ea59049d1b05708))
+* split the short-window empty state 2:3, text to actions, as D14 and the keypad do ([b882ecd](https://github.com/maks-sredniawa/darts-scorer/commit/b882ecd8561074e05f465821bfb3493952ace223))
+* start a camera Visit only once its first Photo is stored and read, and tell the Hub of a switch to a camera with no Board ([5f6a65a](https://github.com/maks-sredniawa/darts-scorer/commit/5f6a65a1618aed3ce9dd7edb85a7d28bed2fb6f1))
+
 ## [0.7.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.6.1...v0.7.0) (2026-12-10)
 
 
