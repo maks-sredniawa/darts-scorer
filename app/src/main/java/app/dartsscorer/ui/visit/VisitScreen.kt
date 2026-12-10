@@ -292,11 +292,11 @@ fun VisitScreen(
         } else if (emptyBeside) {
             // phase-3.md D14: one column would put the advice and the buttons below the fold.
             Row(modifier = Modifier.fillMaxSize().padding(insets)) {
-                Column(modifier = Modifier.weight(3f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     notice()
                     Column(modifier = Modifier.fillMaxWidth().padding(Spacing.base), content = details)
                 }
-                Column(modifier = Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.weight(3f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     Spacer(Modifier.weight(1f))
                     actions()
                     Spacer(Modifier.height(snackbarHeight))
@@ -326,7 +326,7 @@ fun VisitScreen(
         }
     }
 
-    if (state.howTo) HowToSheet(onClose = viewModel::closeHowTo)
+    if (state.howToSheetOpen) HowToSheet(onClose = viewModel::closeHowTo)
 
     state.keypad?.let { keypad ->
         KeypadSheet(
