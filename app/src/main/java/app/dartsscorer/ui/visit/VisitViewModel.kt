@@ -20,6 +20,7 @@ import app.dartsscorer.scoring.Point
 import app.dartsscorer.scoring.Ring
 import app.dartsscorer.tip.TipJar
 import app.dartsscorer.tip.tipAskDue
+import app.dartsscorer.ui.scoreboard.Scoreboard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -114,6 +116,8 @@ class VisitViewModel(
 
     private val capture = MutableStateFlow(Capture())
 
+    private val dragging = MutableStateFlow(false)
+
     private val camera =
         combine(linkPin, link.state, capture, hub) { pin, link, capture, hub ->
             if (pin == null) {
@@ -159,6 +163,14 @@ class VisitViewModel(
             if (due) tipJar.refresh()
         }
         saved.get<String>(PHOTO)?.let { photo -> arriving = viewModelScope.launch { show(photo) } }
+        // `phase-T.md` §2: a correction reaches the Scoreboard when it is committed, never mid-drag.
+        Scoreboard.follow(
+            viewModelScope,
+            combine(visit, camera, dragging) { visit, camera, dragging -> Triple(visit.phase, camera, dragging) }
+                .filter { !it.third }
+                .map { it.first to it.second }
+                .distinctUntilChanged(),
+        )
         viewModelScope.launch {
             visit.map { it.phase }.distinctUntilChanged().collect { phase ->
                 if (phase is VisitPhase.Shown) saved.get<String>(PHOTO)?.let { photos.edited(it, phase) }
@@ -417,6 +429,10 @@ class VisitViewModel(
                 removed = null,
             )
         }
+    }
+
+    fun ringHeld(held: Boolean) {
+        dragging.value = held
     }
 
     /** The sheet's *Back to the app's reading*: the Dart as it was read. */

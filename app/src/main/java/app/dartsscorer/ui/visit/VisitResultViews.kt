@@ -400,6 +400,7 @@ internal fun BoardPhoto(
     onMoveDart: (Int, Point) -> Unit,
     beside: Boolean,
     modifier: Modifier = Modifier,
+    onRingHeld: (Boolean) -> Unit = {},
 ) {
     val resources = LocalResources.current
     val description = resources.summary(result)
@@ -430,6 +431,7 @@ internal fun BoardPhoto(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val move by rememberUpdatedState(onMoveDart)
+    val ringHeld by rememberUpdatedState(onRingHeld)
     val ring =
         remember(result.photo, density, measurer, numberStyle) {
             object : RingDrag {
@@ -459,6 +461,7 @@ internal fun BoardPhoto(
                 override fun hold(dart: Int) {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     dragging = dart
+                    ringHeld(true)
                 }
 
                 override fun lift(ringAt: Offset) {
@@ -486,6 +489,7 @@ internal fun BoardPhoto(
                 override fun release() {
                     dragging = null
                     lifted = null
+                    ringHeld(false)
                 }
             }
         }
