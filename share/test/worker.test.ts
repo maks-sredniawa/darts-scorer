@@ -159,6 +159,16 @@ describe("the limits", () => {
     assert.equal((await world.send(post(await sendable(), { ip: "203.0.113.9" }))).status, 201);
   });
 
+  it("counts an IPv6 sender by its /64", async () => {
+    const world = new World();
+    for (let i = 0; i < 20; i++) {
+      const s = await sendable();
+      assert.equal((await world.send(post(s, { ip: `2001:db8:a:b:${i.toString(16)}::1` }))).status, 201);
+    }
+    await refusedWithoutWrites(world, post(await sendable(), { ip: "2001:0db8:000a:000b:ffff:1:2:3" }), 429, "rate");
+    assert.equal((await world.send(post(await sendable(), { ip: "2001:db8:a:c::1" }))).status, 201);
+  });
+
   it("lets the IP send again once the hour turns, and forgets the hour's counts", async () => {
     const world = new World();
     for (let i = 0; i < 20; i++) await stored(world);

@@ -88,7 +88,7 @@ A delete of a stored id counts against no limit and is never paused.
 
 **How the limits are counted.** Workers' rate-limiting binding only counts over 10 or 60 seconds, so
 the hourly and daily counts live in one Durable Object, `Limits`, created in the EU jurisdiction.
-Per address it keeps an HMAC of the address under a random key made for the current clock hour, and
+Per address (an IPv6 sender by its /64) it keeps an HMAC of the address under a random key made for the current clock hour, and
 a count; when the hour turns it deletes the key and every count, so nothing it keeps can be tied to
 an address after that hour. The daily counts are two numbers and the day.
 
@@ -114,7 +114,9 @@ production's custom domain).
 
 ## The refusal cases, by hand (R3)
 
-From any directory, with `photo.jpg` a JPEG as the app writes it (no EXIF), `exif.jpg` the same
+The sends pin one address family (`-6`; `-4` on a machine without IPv6): a dual-stack machine
+otherwise switches between its IPv4 address and its IPv6 /64, which the limit counts apart. From any
+directory, with `photo.jpg` a JPEG as the app writes it (no EXIF), `exif.jpg` the same
 with EXIF, `board.png` a PNG and `big.jpg` a JPEG of about 5 MB. `labels` prints one fresh labels
 file and keeps its delete token in `token`:
 
@@ -135,7 +137,7 @@ if sys.argv[1:] == ["extra"]: labels["phone"] = "Pixel 9"
 print(json.dumps(labels)); print(token.hex(), file=sys.stderr)
 PY
 }
-send() { curl -s -o /dev/null -D - -w '%{http_code}\n' -F "photo=@$1;type=image/jpeg" --form-string "labels=$2" "$url/v1/photos" | grep -iE '^darts-share-refusal|^[0-9]{3}$'; }
+send() { curl -6 -s -o /dev/null -D - -w '%{http_code}\n' -F "photo=@$1;type=image/jpeg" --form-string "labels=$2" "$url/v1/photos" | grep -iE '^darts-share-refusal|^[0-9]{3}$'; }
 
 send board.png "$(labels)"                 # 400 invalid
 send big.jpg "$(labels)"                   # 413 invalid
@@ -145,4 +147,6 @@ for i in $(seq 21); do send photo.jpg "$(labels)"; done   # 20 x 201, then 429 r
 ```
 
 The kill switch: set `SENDING_PAUSED=true`, then a new id answers `503 paused` and a repeat of a
-stored id still answers `201`; deploy, and the new id is still `503 paused`.
+stored id still answers `201`; deploy, and the new id is still `503 paused`. Deletes: a stored id
+with another token answers `403 invalid`, with its own `204`; an unknown id `204`, after which its
+upload answers `409 conflict`.
