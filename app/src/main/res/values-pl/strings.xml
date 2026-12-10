@@ -277,9 +277,9 @@
     <string name="visit_read_here">Odczytano na tym telefonie. Trafi do bazy, gdy znów będzie dostępna.</string>
     <string name="settings_data">Dane</string>
     <string name="settings_restore">Przywróć ustawienia domyślne</string>
-    <string name="settings_restore_hint">Motyw, kolory i język</string>
+    <string name="settings_restore_hint">Motyw, kolory, język i tablica wyników</string>
     <string name="settings_restore_confirm_title">Przywrócić ustawienia domyślne?</string>
-    <string name="settings_restore_confirm_body">Motyw, kolory i język wrócą do wartości początkowych. Tego nie można cofnąć.</string>
+    <string name="settings_restore_confirm_body">Motyw, kolory, język i przełącznik tablicy wyników wrócą do wartości początkowych. Tego nie można cofnąć.</string>
     <string name="settings_restore_confirm">Przywróć</string>
 
     <string name="scoreboard_section">Drugi ekran</string>

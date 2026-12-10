@@ -375,9 +375,9 @@
     <string name="settings_data">Data</string>
     <!-- Settings → Data: every setting, the app language included, back to how the app came, after a confirmation. -->
     <string name="settings_restore">Restore default settings</string>
-    <string name="settings_restore_hint">Theme, colours and language</string>
+    <string name="settings_restore_hint">Theme, colours, language and the Scoreboard</string>
     <string name="settings_restore_confirm_title">Restore default settings?</string>
-    <string name="settings_restore_confirm_body">The theme, colours and language go back to how the app came. This cannot be undone.</string>
+    <string name="settings_restore_confirm_body">The theme, colours, language and the Scoreboard switch go back to how the app came. This cannot be undone.</string>
     <string name="settings_restore_confirm">Restore</string>
 
     <!-- shared:support begin. Synced into every app by android-starter's scripts/sync-support.py:
