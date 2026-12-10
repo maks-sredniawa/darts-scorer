@@ -99,8 +99,7 @@ data class VisitUiState(
     val visitsScored: Int? = null,
     /** Whether the result on screen carries the check line: decided when its reading started (phase-3.md §2). */
     val checkEach: Boolean = false,
-    /** *How to take the Photo*'s sheet is open. */
-    val howTo: Boolean = false,
+    val howToSheetOpen: Boolean = false,
 )
 
 class VisitViewModel(
@@ -296,7 +295,7 @@ class VisitViewModel(
                 phase = VisitPhase.Reading,
                 readHere = false,
                 checkEach = false,
-                howTo = false,
+                howToSheetOpen = false,
                 notice = null,
                 keypad = null,
                 removed = null,
@@ -473,9 +472,9 @@ class VisitViewModel(
 
     fun focusPlaced() = visit.update { it.copy(focus = null) }
 
-    fun openHowTo() = visit.update { it.copy(howTo = true) }
+    fun openHowTo() = visit.update { it.copy(howToSheetOpen = true) }
 
-    fun closeHowTo() = visit.update { it.copy(howTo = false, focus = VisitFocus.HowTo) }
+    fun closeHowTo() = visit.update { it.copy(howToSheetOpen = false, focus = VisitFocus.HowTo) }
 
     /** When [keepNoBoard] applies: `phase-G.md` §5. */
     private suspend fun show(
