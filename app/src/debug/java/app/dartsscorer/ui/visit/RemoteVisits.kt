@@ -13,6 +13,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import app.dartsscorer.BuildConfig
 import app.dartsscorer.MainApplication
 import app.dartsscorer.R
@@ -318,6 +321,9 @@ fun DebugRemoteStatus() {
     Text(
         stringResource(R.string.debug_remote_status, words),
         style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = Spacing.base),
+        modifier =
+            Modifier
+                .padding(horizontal = Spacing.base)
+                .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

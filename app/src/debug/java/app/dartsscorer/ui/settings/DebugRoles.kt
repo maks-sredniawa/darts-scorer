@@ -32,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.dartsscorer.AppContainer
 import app.dartsscorer.BuildConfig
@@ -202,6 +204,7 @@ private fun DebugRemote(links: RoleVisitLinks) {
     val notACode = stringResource(R.string.debug_remote_not_a_code)
     val cameraCode = stringResource(R.string.debug_remote_camera_code)
     val none = stringResource(R.string.debug_none)
+    val refused = result in setOf(notACode, cameraCode, RemotePairing.REFUSED.name)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
@@ -211,6 +214,7 @@ private fun DebugRemote(links: RoleVisitLinks) {
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(stringResource(R.string.debug_remote_code)) },
+                isError = refused,
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
@@ -230,7 +234,12 @@ private fun DebugRemote(links: RoleVisitLinks) {
                 },
             ) { Text(stringResource(R.string.debug_pair)) }
         }
-        result?.let { Text(stringResource(R.string.debug_remote_pairing_result, it)) }
+        result?.let {
+            Text(
+                stringResource(R.string.debug_remote_pairing_result, it),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Text(stringResource(R.string.debug_remote_hub, hubPin?.take(16) ?: none))
         OutlinedButton(onClick = { scope.launch { links.pairing.unpairHub() } }) {
             Text(stringResource(R.string.debug_unpair_hub))
