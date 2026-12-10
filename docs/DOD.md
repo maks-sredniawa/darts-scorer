@@ -224,8 +224,9 @@ are live, so the policy is live before any release build carries sending.
       `darts-ml pull-shared` with the fence's rules; R1, R3, R4, R5 read and the verdict written
       in `phase-S.md` §1.
 - [ ] **The paperwork (C)** merged and the policy live (R7), before D merges: the privacy policy,
-      `play-app-content.md`'s Data safety, the listing in every language, `index.md`, `README.md`,
-      `CLAUDE.md`, `aab-permissions.py`'s `INTERNET` reason.
+      `play-app-content.md`'s Data safety and production-access answers, the listing in every
+      language, `index.md`, `README.md`, `CLAUDE.md`, `docs/_config.yml`'s comment, `RELEASING.md`,
+      `aab-permissions.py`'s `INTERNET` reason.
 - [ ] **D**: sending released, translated, built to Fable's design review in `phase-S.md` §3; on a
       Remote, the link's version 3 and, for the history, schema version 2 with its migration; the
       production endpoint and bucket; R2, R6 (every screen, TalkBack, font scale 2.0, keyboard)
