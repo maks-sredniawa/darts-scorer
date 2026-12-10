@@ -139,7 +139,7 @@ always work, and that is enough for an evening when the Hub's battery died.
 | **E** | **The paperwork**: the privacy policy, `play-app-content.md`'s Data safety reasoning, the store listing in every language, for the app as it will be once B to D ship | `docs:` | A (its gate waived, §1), D3 to D10 (answered) |
 | **B** | **The roles, released**: the role screens of §5 in `main/`, translated; the Hub's screen; the Remote's Visit screen and its fallback; the debug seam removed | `feat:` | E |
 | **C** | **The first database**: Room at schema version 1, the launch gate, the schema gate live, the history on the Remote, Photo retention (D3), the backup rules (D10), the fallback push (D4) | `feat:` | B |
-| **D** | **Several cameras**: up to three per Hub or Player's phone, one Photo each, the main camera, switching which one scores | `feat:` | C |
+| **D** | **Several cameras**: up to three per Hub or Player's phone, one Photo each, the main camera, switching which one scores; its gate, R8's one-camera half on real phones, waived on 2026-12-10 (§7) | `feat:` | C |
 
 **Why A is debug-only.** The gate is the only question that can stop the phase: if a Hub is
 slower than the phone in the hand, or the owner's Wi-Fi cannot hold the Remote link for an evening,
@@ -515,9 +515,11 @@ asks), more than one remote, history statistics, search, export or editing, and 
 
 **Acceptance (D):** three camera emulators and a hub and a remote (`urgent-api33`, `pixel-api36`,
 `pixel-api37`, and two more API 33+ images); one camera stopped mid-capture leaves a Visit of two;
-the main camera stopped, the next scores and the assertive line is announced; R8's one-camera half
-read on real phones, which D needs before its `feat:` merges. R8's three-camera half is read only
-with phones enough for it, and otherwise rests on these emulator checks.
+the main camera stopped, the next scores and the assertive line is announced. R8's one-camera half,
+read on real phones, was to be read before D's `feat:` merged; **the owner waived that on 2026-12-10,
+for speed**, as with A's gate (§1), so D merges on these emulator checks and R8 becomes a reading taken
+on the released version, a miss against its verdict fixed in a later release. R8's three-camera half
+is read only with phones enough for it, and otherwise rests on these emulator checks.
 
 ---
 
