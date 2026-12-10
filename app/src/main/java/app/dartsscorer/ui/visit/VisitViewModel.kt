@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -55,11 +56,13 @@ enum class CameraFailure {
     NotSaved,
 }
 
-/** The Mounted camera on the Visit screen; absent while none is paired. */
+/** The Mounted camera on the Visit screen, or on a Remote its Hub; absent while neither is paired. */
 data class MountedCameraUi(
     val link: PlayerLinkState = PlayerLinkState.LOOKING,
     val capturing: Boolean = false,
     val failure: CameraFailure? = null,
+    /** Set on a Remote: the link is to its Hub, and these are the Hub's cameras. */
+    val hub: HubView? = null,
 )
 
 /**
@@ -90,6 +93,8 @@ data class VisitUiState(
     /** Where focus goes next, once the sheet has closed; cleared by [VisitViewModel.focusPlaced]. */
     val focus: VisitFocus? = null,
     val camera: MountedCameraUi? = null,
+    /** The Visit on screen was read on this Remote because its Hub could not be reached (ADR-0010, decision 9). */
+    val readHere: Boolean = false,
 )
 
 class VisitViewModel(
@@ -102,6 +107,7 @@ class VisitViewModel(
     private val link: CameraLink,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val linkPin: Flow<String?> = pairing.cameraPins.map { it.firstOrNull() },
+    hub: Flow<HubView?> = flowOf(null),
 ) : ViewModel() {
     private val visit =
         MutableStateFlow(VisitUiState(phase = if (saved.contains(PHOTO)) VisitPhase.Reading else VisitPhase.Empty))
@@ -109,7 +115,7 @@ class VisitViewModel(
     private val capture = MutableStateFlow(Capture())
 
     private val camera =
-        combine(linkPin, link.state, capture) { pin, link, capture ->
+        combine(linkPin, link.state, capture, hub) { pin, link, capture, hub ->
             if (pin == null) {
                 null
             } else {
@@ -117,6 +123,7 @@ class VisitViewModel(
                     link,
                     capture.capturing,
                     capture.failure.takeIf { capture.readFrom in setOf(null, link) },
+                    hub,
                 )
             }
         }
@@ -280,6 +287,7 @@ class VisitViewModel(
         visit.update {
             it.copy(
                 phase = VisitPhase.Reading,
+                readHere = false,
                 notice = null,
                 keypad = null,
                 removed = null,
@@ -468,7 +476,7 @@ class VisitViewModel(
         }
         val phase = phaseOf(photos.resolve(photo), reading)
         readDarts = (phase as? VisitPhase.Scored)?.darts.orEmpty()
-        visit.update { it.copy(phase = phase, focus = null) }
+        visit.update { it.copy(phase = phase, readHere = reading.readHere, focus = null) }
         if (phase is VisitPhase.NoBoard && keepNoBoard) {
             withContext(io) { photos.keepNoBoard(phase) }
         }
@@ -528,6 +536,7 @@ class VisitViewModel(
                         createSavedStateHandle(),
                         app.container.visitLinks.link,
                         linkPin = app.container.visitLinks.pin,
+                        hub = app.container.visitLinks.hub,
                     )
                 }
             }

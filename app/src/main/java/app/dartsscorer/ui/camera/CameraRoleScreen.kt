@@ -463,6 +463,12 @@ private fun PairingBlock(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = Spacing.hair),
     )
+    Text(
+        stringResource(R.string.camera_role_scan_hint_hub),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.hair),
+    )
     Row(
         modifier = Modifier.padding(top = Spacing.snug),
         horizontalArrangement = Arrangement.spacedBy(Spacing.tight),
@@ -641,7 +647,7 @@ private fun DisplayRotation(onRotation: (Int) -> Unit) {
  * accessibility events they cause, which bubble up through the Compose view's parent.
  */
 @Composable
-private fun AssistiveActivity(onActivity: () -> Unit) {
+internal fun AssistiveActivity(onActivity: () -> Unit) {
     val view = LocalView.current
     val current by rememberUpdatedState(onActivity)
     DisposableEffect(view) {
@@ -672,7 +678,7 @@ private const val USER_ACCESSIBILITY_EVENTS =
         AccessibilityEvent.TYPE_VIEW_SCROLLED
 
 @Composable
-private fun KeepScreenOn() {
+internal fun KeepScreenOn() {
     val activity = LocalActivity.current ?: return
     DisposableEffect(activity) {
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -682,7 +688,7 @@ private fun KeepScreenOn() {
 
 /** The window's half of dimming: its lowest brightness and no system bars (ADR-0009, decision 10). */
 @Composable
-private fun DimmedWindow(dimmed: Boolean) {
+internal fun DimmedWindow(dimmed: Boolean) {
     val activity = LocalActivity.current ?: return
     val view = LocalView.current
     DisposableEffect(activity, view, dimmed) {

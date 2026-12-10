@@ -26,6 +26,12 @@ class HubReading(
     val readMillis: Int,
 )
 
+/** The Hub's last Visit, as its screen shows it: the Score, corrections included, and when it was read. */
+data class LastVisit(
+    val score: Int,
+    val at: Long,
+)
+
 /** What the Hub does for its Remote: the camera and the reading are the Player's phone's, reused. */
 interface HubWork {
     /** This Visit's Photo from the Hub's camera, read; [CaptureRefused] when there is none. */
@@ -71,6 +77,11 @@ class HubServer(
     private val sessions = ConcurrentHashMap.newKeySet<LinkSession>()
     private val mutableConnected = MutableStateFlow(false)
     val remoteConnected: StateFlow<Boolean> = mutableConnected.asStateFlow()
+
+    private val mutableLastVisit = MutableStateFlow<LastVisit?>(null)
+    val lastVisit: StateFlow<LastVisit?> = mutableLastVisit.asStateFlow()
+
+    @Volatile private var lastVisitId: String? = null
 
     @Volatile private var pins: List<String> = emptyList()
 
@@ -206,6 +217,9 @@ class HubServer(
                     }
                 val visitId = UUID.randomUUID().toString()
                 revisions[visitId] = 0
+                lastVisitId = visitId
+                mutableLastVisit.value =
+                    LastVisit(read.photo.darts.sumOf { Score(it.ring, it.segment).value }, System.currentTimeMillis())
                 Frame.Visit(requestId, visitId, appVersion, read.readMillis, 0, listOf(read.photo))
             } catch (e: CancellationException) {
                 throw e
@@ -238,6 +252,7 @@ class HubServer(
         }
         val kept = stored == edit.revision
         val total = edit.darts.sumOf { Score(it.ring, it.segment).value }
+        if (kept && edit.visitId == lastVisitId) mutableLastVisit.value = mutableLastVisit.value?.copy(score = total)
         Log.i(
             LINK_TAG,
             "VISIT_EDIT ${edit.visitId} revision ${edit.revision}: " +

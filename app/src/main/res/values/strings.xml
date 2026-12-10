@@ -168,7 +168,7 @@
     <string name="settings_language_polish" translatable="false">Polski</string>
     <!-- The Mounted camera (ADR-0009): a spare phone on a stand beside the Board that takes the Photo
          when the player taps on the phone they hold, which the copy calls "your phone". -->
-    <string name="settings_camera">Camera</string>
+    <string name="settings_more_phones">More phones</string>
     <string name="settings_mounted_camera">Mounted camera</string>
     <string name="settings_mounted_camera_off">Not set up</string>
     <string name="settings_mounted_camera_role">This phone is the camera</string>
@@ -202,6 +202,7 @@
     <string name="camera_role_waiting">Waiting for your phone</string>
     <string name="camera_role_scan_title">Scan the QR on your phone</string>
     <string name="camera_role_scan_hint">On your phone: Settings, Mounted camera, Add a mounted camera.</string>
+    <string name="camera_role_scan_hint_hub">With a hub: the code is on the hub, Add a mounted camera.</string>
     <string name="camera_role_paste_label">Paste a pairing code</string>
     <string name="camera_role_paste">Paste</string>
     <string name="camera_role_pair">Pair</string>
@@ -219,6 +220,73 @@
     <string name="camera_role_unavailable">The camera could not be opened.</string>
     <string name="camera_role_paired">Paired</string>
     <string name="camera_role_unpaired">Unpaired</string>
+    <!-- The Hub and the Remote (ADR-0010; CONTEXT.md): a phone left by the Board that reads the Photos
+         and keeps the Visits, and the phone the player holds, which then only controls it. -->
+    <string name="settings_hub_remote">Hub and remote</string>
+    <string name="settings_hub_remote_off">Not set up</string>
+    <string name="settings_hub_remote_hub">This phone is the hub</string>
+    <string name="settings_hub_remote_remote">Paired with a hub</string>
+    <string name="hub_remote_intro">A stronger phone by the Board can do the reading and keep your Visits. The phone you hold becomes its remote. Both need the same Wi-Fi.</string>
+    <string name="hub_remote_use_hub">Use this phone as the hub</string>
+    <string name="hub_remote_use_hub_hint">It stays by the Board, on a charger</string>
+    <string name="hub_remote_use_remote">Use this phone as the remote</string>
+    <string name="hub_remote_use_remote_hint">This is the phone you hold</string>
+    <string name="mounted_camera_on_hub">Cameras are added on the hub</string>
+    <!-- The hub's screen, full screen by the Board. -->
+    <string name="hub_title">Hub</string>
+    <string name="hub_waiting">Waiting for your remote</string>
+    <string name="hub_remote_connected">Remote connected</string>
+    <string name="hub_remote_paired">Remote paired</string>
+    <string name="hub_remote_unpaired">Remote unpaired</string>
+    <string name="hub_add_remote">Add a remote</string>
+    <string name="hub_remote_step_1">1. On the phone you hold, open Settings, Hub and remote, Use this phone as the remote.</string>
+    <string name="hub_remote_qr_description">Pairing code for your remote. Copy or share it as text if you cannot scan it</string>
+    <string name="hub_paired_remote">Paired remote</string>
+    <string name="hub_unpair_remote">Unpair the remote</string>
+    <string name="hub_unpair_remote_title">Unpair the remote?</string>
+    <string name="hub_unpair_remote_body">It will stop controlling this hub. To use it again, pair again.</string>
+    <!-- A camera paired to this hub, numbered by pairing order. -->
+    <string name="hub_camera_name">Camera %1$d</string>
+    <!-- %1$s is hub_camera_name, %2$s the camera's state: hub_camera_looking, link_connected, … -->
+    <string name="hub_camera_row">%1$s · %2$s</string>
+    <string name="hub_camera_looking">Looking for it</string>
+    <string name="hub_camera_not_found">Not found</string>
+    <!-- What TalkBack calls a camera row's Unpair: %1$s is camera_role_unpair, as shown, %2$s is hub_camera_name. -->
+    <string name="hub_unpair_camera">%1$s %2$s</string>
+    <!-- %1$d is the Visit's Score, %2$s the time it was read, as the phone formats it. -->
+    <string name="hub_last_visit">Last Visit: %1$d, %2$s</string>
+    <string name="hub_stop">Stop being a hub</string>
+    <!-- The action TalkBack names on the dimmed hub screen: a touch brings the controls back. -->
+    <string name="hub_show">Show the hub</string>
+    <!-- The remote: pairing with the hub, and its chip on the Visit screen. -->
+    <string name="remote_pair_title">Pair with the hub</string>
+    <string name="remote_pair_hint">On the hub: the code is on its screen.</string>
+    <string name="remote_scan">Scan the code</string>
+    <string name="remote_scan_area">Scan area. Point this phone at the code on the hub\'s screen</string>
+    <string name="remote_camera_denied_body">Scanning needs the camera. Allow it in the system settings, or paste the code instead.</string>
+    <string name="remote_camera_code">That is a mounted camera\'s code. Pair the camera on the hub, Add a mounted camera.</string>
+    <string name="remote_pairing">Pairing with the hub…</string>
+    <string name="remote_pair_refused">The hub did not take this code. Use the code on its screen now.</string>
+    <string name="remote_pair_not_found">Hub not found. Is it on the same Wi-Fi, with its screen open?</string>
+    <string name="remote_paired_header">Paired hub</string>
+    <string name="remote_unpair_title">Unpair the hub?</string>
+    <string name="remote_unpair_body">This phone will read Photos itself again. Visits kept on the hub stay there.</string>
+    <string name="hub_looking">Looking for the hub</string>
+    <!-- %1$d cameras connected to the hub, of the %2$d paired with it; the quantity is %2$d. -->
+    <plurals name="hub_connected_cameras">
+        <item quantity="one">Hub connected, %1$d of %2$d camera</item>
+        <item quantity="other">Hub connected, %1$d of %2$d cameras</item>
+    </plurals>
+    <string name="hub_connected_no_camera">Hub connected, no camera</string>
+    <string name="hub_not_found">Hub not found</string>
+    <string name="hub_update_hub">Update Darts Scorer on the hub</string>
+    <string name="hub_update_remote">Update Darts Scorer on the remote</string>
+    <string name="visit_hub_not_found_hint">Is the hub on the same Wi-Fi, with its screen open? You can still take a Photo with this phone.</string>
+    <string name="visit_hub_pair_again_hint">Pair again in Settings, Hub and remote.</string>
+    <string name="visit_hub_no_reply">The hub did not answer in time.</string>
+    <string name="visit_hub_lost">The connection to the hub was lost.</string>
+    <!-- Under the Score of a Visit read on the remote while the hub could not be reached. -->
+    <string name="visit_read_here">Read on this phone. It goes to the hub when it is back.</string>
     <string name="settings_data">Data</string>
     <!-- Settings → Data: every setting, the app language included, back to how the app came, after a confirmation. -->
     <string name="settings_restore">Restore default settings</string>

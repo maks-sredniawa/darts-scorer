@@ -71,6 +71,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -233,6 +234,7 @@ internal fun WholePhoto(
 @Composable
 internal fun ShownDetails(
     shown: VisitPhase.Shown,
+    readHere: Boolean,
     focus: VisitFocus?,
     onOpenDart: (Int) -> Unit,
     onRemoveDart: (Int) -> Unit,
@@ -257,11 +259,13 @@ internal fun ShownDetails(
         }
     }
 
+    val readHereLine = stringResource(R.string.visit_read_here)
     val heading =
         Modifier.semantics(mergeDescendants = true) {
             heading()
             liveRegion = LiveRegionMode.Polite
-            contentDescription = resources.summary(shown)
+            contentDescription =
+                resources.summary(shown).let { if (readHere) "$it $readHereLine" else it }
         }
     Column(
         modifier =
@@ -279,6 +283,15 @@ internal fun ShownDetails(
             text = stringResource(R.string.visit_entered_by_hand),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (readHere) {
+        // Spoken once, with the Score, by the heading's description; the line itself is only seen.
+        Text(
+            text = readHereLine,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics {},
         )
     }
     shown.darts.filter { it.unsure }.forEach { dart ->

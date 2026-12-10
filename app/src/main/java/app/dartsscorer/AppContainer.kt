@@ -12,16 +12,21 @@ import app.dartsscorer.camera.PairingStore
 import app.dartsscorer.camera.pairingStoreFile
 import app.dartsscorer.data.AppPreferences
 import app.dartsscorer.link.CameraServer
+import app.dartsscorer.link.HubServer
+import app.dartsscorer.link.HubWork
 import app.dartsscorer.link.LinkDebug
 import app.dartsscorer.link.LinkFinder
 import app.dartsscorer.link.LinkIdentity
 import app.dartsscorer.link.LinkService
 import app.dartsscorer.link.MulticastHold
 import app.dartsscorer.link.PlayerLink
+import app.dartsscorer.link.RemoteLink
 import app.dartsscorer.media.MediaFiles
 import app.dartsscorer.tip.TipJar
+import app.dartsscorer.ui.roles.PhoneHubWork
 import app.dartsscorer.ui.visit.DeviceVisitPhotos
-import app.dartsscorer.ui.visit.visitLinks
+import app.dartsscorer.ui.visit.RoleVisitLinks
+import app.dartsscorer.ui.visit.VisitLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -110,10 +115,36 @@ class AppContainer(
     /** Holds the model, so it outlives the Visit screen and is mapped only when the first Photo needs it. */
     val visitPhotos by lazy { DeviceVisitPhotos(appContext, media) }
 
-    /** The Player's phone's camera link and reading; the debug build's Remote reads on its Hub (`phase-H.md` §2). */
-    val visitLinks by lazy {
-        visitLinks(appContext, pairing, playerLink, visitPhotos, ::linkIdentity, applicationScope)
+    /** A Remote's link to its Hub (ADR-0010, decision 3): one for the app, as [playerLink] is. */
+    val remoteLink by lazy {
+        RemoteLink(
+            ::linkIdentity,
+            LinkFinder(appContext, multicastHold(), LinkService.HUB),
+            BuildConfig.VERSION_NAME,
+            LinkDebug.hubTarget,
+            LinkDebug.ACCEPTS_LOOPBACK,
+        )
     }
+
+    /** What the Visit screen takes with and reads through, by this phone's role (`phase-H.md` §5). */
+    val visitLinks: VisitLinks by lazy {
+        RoleVisitLinks(pairing, playerLink, visitPhotos, remoteLink, applicationScope)
+    }
+
+    /** One per Hub screen: the Player's phone's camera link and reading, done for the Remote. */
+    fun hubWork() = PhoneHubWork(appContext, playerLink, visitPhotos)
+
+    /** One per Hub screen: it listens only while that screen is in front (ADR-0010, decision 10). */
+    fun hubServer(work: HubWork) =
+        HubServer(
+            appContext,
+            ::linkIdentity,
+            pairing,
+            BuildConfig.VERSION_NAME,
+            LinkDebug.ACCEPTS_LOOPBACK,
+            { LinkDebug.skipMulticastLock.value },
+            work,
+        )
 
     /**
      * The tip (ADR-0007). Here rather than in a `ViewModel` because a purchase can finish after the
