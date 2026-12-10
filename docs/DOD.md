@@ -175,8 +175,10 @@ asked for E, B, C and D to be built at once (`phase-H.md` §1).
 the owner's Board, kept in `$DARTS_DATA/merge-captures/`, never `phone-captures/`, so the fenced
 test days stay unread.
 
-- [ ] **Answer D1 to D13** at the top of `phase-2.md`. D1 to D7 and D12 come before A's development
-      Visits are read, and D8's removal of D's per-camera totals needs the owner's explicit yes.
+- [x] **Answer D1 to D13** at the top of `phase-2.md`: answered 2026-12-10, each as recommended,
+      with the owner's explicit yes to D8's removal of D's per-camera totals.
+- [ ] **Name D12's hardware**: the recommendation is taken (2026-12-10); whether a third phone
+      exists, for R5's two or three Mounted cameras, is still to be named.
 - [ ] **A's apparatus**, debug build and `ml/` only: every Photo of a Visit kept, a debug *Add an
       Angle*, `pull-merge` with plain `pull-marked` refusing multi-Photo Visits, `merge-batches.toml`,
       `merge.py`, `evaluate-merged` reading each gate day once, and training refusing
@@ -195,8 +197,11 @@ test days stay unread.
 [`phase-T.md`](phase-T.md). Planned 2026-12-10 from Fable's design review; it asks for nothing, and
 nothing reaches a release build before A's readings.
 
-- [ ] **Answer D15**, the TV and the phones for the readings, then **D1 to D14**, Fable's design
-      questions, at the top of `phase-T.md`.
+- [x] **Answer D1 to D14**, Fable's design questions, at the top of `phase-T.md`: answered
+      2026-12-10, each as recommended.
+- [ ] **Answer D15**, the TV and the phones for the readings: the recommendation is taken
+      (2026-12-10); the hardware is still to be named: the TV's make, whether it has Miracast, and
+      which phone has USB-C video out.
 - [ ] **The gate (R1)**, before any code: `dumpsys display` lists a presentation display from the
       owner's phone cast to the TV, and over a cable where a phone has video out. The verdict
       written in `phase-T.md` §1.
@@ -214,7 +219,7 @@ nothing reaches a release build before A's readings.
 [`phase-S.md`](phase-S.md), planned 2026-12-10; ADR-0011 is written from the answers. The testers
 are live, so the policy is live before any release build carries sending.
 
-- [ ] **Answer D1 to D18** at the top of `phase-S.md`: where a Sent Photo goes, per Photo or from
+- [x] **Answer D1 to D18** at the top of `phase-S.md`, answered 2026-12-10, each as recommended: where a Sent Photo goes, per Photo or from
       the history, which Photos, the licence, retention, deletion, Fable, age, failures, Data
       safety, the Worker's code, abuse limits, discovery, the words, the paperwork's timing, and
       the three open points of Fable's design review (the *Delete* on a result just sent, naming
@@ -237,22 +242,23 @@ are live, so the policy is live before any release build carries sending.
 
 ## Phase 3 — safe to hand to a stranger
 
-[`phase-3.md`](phase-3.md). Nothing in it is decided yet: it recommends inline first-run hints
-rather than an onboarding screen (D1), and B, plus C if D5 is taken, in a release before the
+[`phase-3.md`](phase-3.md). Answered 2026-12-10, each as recommended: inline first-run hints
+rather than an onboarding screen (D1), and B, plus C (D5 (b)), in a release before the
 production-access application (D10).
 
-- [ ] **Answer D1 to D14** at the top of `phase-3.md`. Fable's design review of the visual rows (D2
+- [x] **Answer D1 to D14** at the top of `phase-3.md`: answered 2026-12-10, each as recommended,
+      D13 and D14 included. Fable's design review of the visual rows (D2
       to D6, 2026-12-10) is in and folded into their recommendations; D13 and D14 are its two open
       points.
 - [ ] **The gate (A):** 15 Visits photographed by hand from the four positions, R1's verdict written
       in before D's copy.
 - [ ] **B:** the Photo advice and its fold, *How to take the Photo* and its sheet, the check line on
-      exactly the first five results, *No Board found*'s steel-tip line and button, the translator
+      the first five scored results (none on *No Darts found*), *No Board found*'s steel-tip line and button, the translator
       brief's §1, §2 and §5 rows, `onboarding_done` deleted, the `visit-how-to` scene, the
-      short-window layout if D14 (a), in English and Polish. The sheet's *More phones* line once
+      short-window layout (D14 (a)), in English and Polish. The sheet's *More phones* line once
       phase H's B has renamed the section.
 - [ ] **C:** the Sample Photo, its `CONTEXT.md` term, `SamplePhotoTest` and the `visit-sample` scene
-      (D5 (b) only); the store's scored-Visit screenshot from it.
+      (D5 (b)); the store's scored-Visit screenshot from it.
 - [ ] **D:** R1's verdict in the copy: the position line, or none, and the check line made
       permanent under verdict 3.
 - [ ] **Readings R2 to R5**: soft-tip, the cold start at 1.0 and 2.0 (English on both images,

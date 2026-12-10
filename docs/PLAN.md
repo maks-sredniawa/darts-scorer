@@ -103,7 +103,7 @@ was extracted from and the first app built from it settled on exactly this split
   system camera is in front, Miracast against the local link, the TV's overscan, and a sleeping phone.
   With a Hub, whichever phone has the Second screen drives it
 - [ ] **Phase S** — Sharing a photo, by choice ([`phase-S.md`](phase-S.md), planned 2026-12-10;
-  its decisions D1 to D18 wait on the owner, and it says first where this paragraph is loose: phase G
+  its decisions D1 to D18 answered on 2026-12-10, each as recommended, and it says first where this paragraph is loose: phase G
   came first, so its ADR, ADR-0011, adds only the sharing's own part): a player can send a photo
   with its corrected score to help train the model. Off by default and asked per photo; it ships in 1.0.0. Scoring is the
   same whether or not a player shares, and the new privacy policy is live before any build carries
@@ -118,15 +118,15 @@ was extracted from and the first app built from it settled on exactly this split
   would see it from the first build; the door moved (owner, 2026-12-09), so its sharing now reaches
   testers mid-test, with its Data safety and privacy-policy change
 - [ ] **Phase 3** — Safe to hand to a stranger: the first-run path ([`phase-3.md`](phase-3.md)).
-  Its decisions are open; it recommends inline hints on the Visit screen rather than an onboarding
-  screen: the Photo advice on the empty state, folded after 3 Visits into *How to take the Photo*; a
+  Its decisions were answered on 2026-12-10, each as recommended: inline hints on the Visit screen
+  rather than an onboarding screen: the Photo advice on the empty state, folded after 3 Visits into *How to take the Photo*; a
   line under the first 5 results saying to check each Dart and how to change one; the advice and the
   steel-tip limit on *No Board found*; a Sample Photo to try with no Board; the Mounted camera and
   the Hub named once, in the advice's sheet, for a one-phone player. Its gate reads which handheld
   position the advice recommends, on a new Capture session; its bar is a cold-start walkthrough on
   emulators, in both languages, at both font scales and with TalkBack, and a hand-over to someone
-  new is written down when it happens, never arranged. Asks for nothing. Recommended to ship before
-  the production-access application. **The door
+  new is written down when it happens, never arranged. Asks for nothing. It ships before
+  the production-access application (D10). **The door
   moved (owner, 2026-12-09):** 0.5.0 went live on the closed track on 2026-12-09, ahead of this phase,
   so the fourteen days run while the rest is built. 0.5.0 already carries phase 1's pipeline, phase
   G's Mounted camera and phase W's whole-dart model; phases 1 and G are still open on their
