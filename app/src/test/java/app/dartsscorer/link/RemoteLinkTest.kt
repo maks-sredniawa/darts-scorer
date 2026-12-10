@@ -1,8 +1,12 @@
 package app.dartsscorer.link
 
 import app.dartsscorer.camera.PhoneRole
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,6 +14,7 @@ import org.junit.Test
  * The Hub's first frame, and the revision order of corrections. Fails toward a Remote stuck on a Hub
  * that dropped it, or a late frame undoing a correction.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class RemoteLinkTest {
     @Test
     fun `a Hub's HELLO at version 2 greets`() {
@@ -42,6 +47,22 @@ class RemoteLinkTest {
         assertTrue(editWins(stored = 0, incoming = 1))
         assertTrue(editWins(stored = null, incoming = 1))
         assertFalse(editWins(stored = null, incoming = 0))
+    }
+
+    @Test
+    fun `a VISIT whose request is still waiting completes it and is not deleted`() {
+        val waiting = CompletableDeferred<Frame>()
+        val pending = mutableMapOf(7 to waiting)
+        val visit = Frame.Visit(7, "v", "0.7.0", 1200, 0, emptyList())
+        assertNull(pending.claim(visit))
+        assertSame(visit, waiting.getCompleted())
+        assertTrue(pending.isEmpty())
+    }
+
+    @Test
+    fun `a VISIT for an abandoned request is answered with its VISIT_DELETE`() {
+        val pending = mutableMapOf<Int, CompletableDeferred<Frame>>()
+        assertEquals(Frame.VisitDelete("v"), pending.claim(Frame.Visit(7, "v", "0.7.0", 1200, 0, emptyList())))
     }
 
     @Test

@@ -5,6 +5,7 @@ import app.dartsscorer.link.Frame
 import app.dartsscorer.link.ReadDart
 import app.dartsscorer.link.UNKNOWN_REVISION
 import app.dartsscorer.link.VisitPhoto
+import app.dartsscorer.link.settle
 import app.dartsscorer.media.PhotoFiles
 import app.dartsscorer.media.StoredFiles
 import app.dartsscorer.scoring.Ring
@@ -111,6 +112,25 @@ class VisitStoreTest {
             assertEquals(ReadOn.REMOTE, dao.visits.getValue("p").readOn)
             assertEquals(1, dao.photos.size)
             assertEquals("a repeated push leaves no stray files", 2, files.stored.size)
+        }
+
+    @Test
+    fun `a Visit whose VISIT never reached the Remote is not kept, so its push later counts once`() =
+        runTest {
+            store.read(visit("v"))
+            store.settle(visit("v"), listOf(byteArrayOf(1)), delivered = false)
+            assertTrue(dao.visits.isEmpty())
+            assertTrue(dao.photos.isEmpty())
+            assertTrue(files.stored.isEmpty())
+        }
+
+    @Test
+    fun `a Visit whose VISIT reached the Remote keeps its Photo`() =
+        runTest {
+            store.read(visit("v"))
+            store.settle(visit("v"), listOf(byteArrayOf(1)), delivered = true)
+            assertEquals(1, dao.photos.size)
+            assertEquals(2, files.stored.size)
         }
 
     @Test
