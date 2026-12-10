@@ -157,10 +157,10 @@ asked for E, B, C and D to be built at once (`phase-H.md` §1).
       handheld Photos, the fallback, accepted on emulators (PR #115). Its gate, R1 to R4 on D2's two
       phones, was waived by the owner on 2026-12-10 for speed; the verdict is written in
       `phase-H.md` §1, and the readings moved to the box below.
-- [ ] **Readings R1 to R4**, no longer a gate, on the released build once B ships, on D2's two
-      phones: handheld latency, an hour's reliability, the hotspot, pairing at arm's length and with
-      TalkBack. A miss against §1's verdicts is fixed in a later release. The camera leg on real
-      phones is R8, in D.
+- [ ] **Readings R1 to R4**, no longer a gate, on the released version once B ships, on D2's two
+      phones, R1 and R2 on a debug build of the released commit for its timing line: handheld
+      latency, an hour's reliability, the hotspot, pairing at arm's length and with TalkBack. A miss
+      against §1's verdicts is fixed in a later release. The camera leg on real phones is R8, in D.
 - [ ] **The paperwork (E)** merged and the policy live, before B merges.
 - [ ] **B, C, D** in that order, each with its acceptance checks read. From C's first release the
       standing schema gate above is live again: every schema version that reaches a track carries
