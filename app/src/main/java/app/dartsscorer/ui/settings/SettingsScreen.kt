@@ -82,7 +82,19 @@ fun SettingsScreen(
             LanguageReportRow()
 
             if (state.role.drivesScoreboard) {
-                SecondScreenSection(state.scoreboard, state.secondScreen, viewModel::setScoreboard)
+                SecondScreenSection(
+                    state.scoreboard,
+                    state.secondScreen,
+                    hubHint = state.role == PhoneRole.REMOTE,
+                    onChange = viewModel::setScoreboard,
+                )
+            } else {
+                SectionHeader(stringResource(R.string.scoreboard_section))
+                Text(
+                    stringResource(R.string.scoreboard_from_elsewhere),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = Spacing.base, vertical = Spacing.tight),
+                )
             }
 
             SectionHeader(stringResource(R.string.settings_more_phones))
@@ -128,6 +140,7 @@ fun SettingsScreen(
 internal fun SecondScreenSection(
     on: Boolean,
     screen: String?,
+    hubHint: Boolean = false,
     onChange: (Boolean) -> Unit,
 ) {
     SectionHeader(stringResource(R.string.scoreboard_section))
@@ -151,6 +164,7 @@ internal fun SecondScreenSection(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (on && screen == null) Hint(R.string.scoreboard_help)
+        if (hubHint) Hint(R.string.scoreboard_hub_hint)
         if (on) Hint(R.string.scoreboard_screen_on)
     }
 }

@@ -218,7 +218,8 @@ at once without D15's hardware (`phase-T.md` §1).
       privacy-policy and listing lines, phase H's *Last Visit* string (B adds it if phase H's B has
       not landed); R6 to R8 on the TV, as readings on the released version since the waiver.
 - [ ] **C**, with a Hub, once phase H's B is released (its several-camera half after phase H's D);
-      R9.
+      R9. Built 2026-12-11 and read on emulators, the fallback catch-up included (`phase-T.md`
+      §5); R9 on D15's hardware is still unread.
 
 ## Phase S — a player chooses to send a Photo to help train the model
 

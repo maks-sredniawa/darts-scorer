@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -27,13 +28,48 @@ class HubReading(
 )
 
 /**
- * The Hub's last Visit, as its screen shows it: the Score, corrections included, or null while no
- * Board was found and nothing was entered, and when it was read.
+ * The Hub's last Visit, as its screen and its Scoreboard show it: the counting camera's [photo], the
+ * cameras' [photos] without their pixels, and [darts] as the Remote last corrected them, null while
+ * they stand as read. [at] is when it was first read, kept through corrections and other cameras.
  */
 data class LastVisit(
-    val score: Int?,
+    val visitId: String,
     val at: Long,
-)
+    val photos: List<VisitPhoto>,
+    val photo: VisitPhoto?,
+    val darts: List<EditedDart>? = null,
+    val entered: Boolean = false,
+) {
+    /** Corrections included; null while no Board was found and nothing was entered. */
+    val score: Int?
+        get() {
+            val edited =
+                darts ?: return photo?.takeIf { it.toBoard != null }?.darts?.sumOf { Score(it.ring, it.segment).value }
+            if (!entered && photo?.toBoard == null && edited.isEmpty()) return null
+            return edited.sumOf { Score(it.ring, it.segment).value }
+        }
+
+    /** A `VISIT_EDIT` the Hub kept: [Frame.VisitEdit.scoring] names a camera by number, 0 for handheld. */
+    fun edited(edit: Frame.VisitEdit): LastVisit =
+        copy(
+            darts = edit.darts,
+            entered = edit.entered,
+            photo = edit.scoring?.let { number -> photos.firstOrNull { it.number == number } } ?: photo,
+        )
+}
+
+/** What the Hub is doing for its Remote, for its Scoreboard (`phase-T.md` §5). */
+sealed interface HubBusy {
+    data object Idle : HubBusy
+
+    data class Taking(
+        val cameras: Int,
+    ) : HubBusy
+
+    data object Reading : HubBusy
+}
+
+private fun VisitPhoto.withoutPixels() = VisitPhoto(camera, width, height, null, toBoard, darts, number)
 
 /** What the Hub does for its Remote: the cameras and the reading are the Player's phone's, reused. */
 interface HubWork {
@@ -100,7 +136,8 @@ class HubServer(
     private val mutableLastVisit = MutableStateFlow<LastVisit?>(null)
     val lastVisit: StateFlow<LastVisit?> = mutableLastVisit.asStateFlow()
 
-    @Volatile private var lastVisitId: String? = null
+    private val mutableBusy = MutableStateFlow<HubBusy>(HubBusy.Idle)
+    val busy: StateFlow<HubBusy> = mutableBusy.asStateFlow()
 
     @Volatile private var pins: List<String> = emptyList()
 
@@ -212,10 +249,12 @@ class HubServer(
                     is Frame.VisitPush -> {
                         val held = stored("VISIT_PUSH ${frame.visitId}") { history.push(frame) }
                         Log.i(LINK_TAG, "VISIT_PUSH ${frame.visitId} revision ${frame.revision}: holding $held")
+                        if (held == frame.revision) caughtUp(frame)
                         session.send(pushAnswer(frame, held))
                     }
                     is Frame.VisitDelete ->
                         stored("VISIT_DELETE ${frame.visitId}") { history.delete(frame.visitId) }?.let {
+                            mutableLastVisit.update { last -> last?.takeIf { it.visitId != frame.visitId } }
                             session.send(Frame.Ack(frame.visitId, DELETED_REVISION))
                         }
                     is Frame.History ->
@@ -279,6 +318,7 @@ class HubServer(
         val reply =
             try {
                 readings.incrementAndGet()
+                mutableBusy.value = HubBusy.Reading
                 statusChanged()
                 val read =
                     try {
@@ -286,7 +326,7 @@ class HubServer(
                     } finally {
                         readings.decrementAndGet()
                     }
-                lastVisitOf(visitId, read.photo)
+                lastVisitOf(visitId, listOf(read.photo), 0)
                 jpeg = handheld ?: read.photo.jpeg
                 Frame.Visit(requestId, visitId, appVersion, read.readMillis, 0, listOf(read.photo))
             } catch (e: CancellationException) {
@@ -298,6 +338,8 @@ class HubServer(
             } catch (e: Exception) {
                 Log.w(LINK_TAG, "$what $requestId failed", e)
                 Frame.Error(requestId, CaptureError.FAILED)
+            } finally {
+                mutableBusy.value = HubBusy.Idle
             }
         val fresh = reply is Frame.Visit && stored("VISIT ${reply.visitId}") { history.read(reply) } == true
         send(session, reply, "$what $requestId")
@@ -322,6 +364,7 @@ class HubServer(
         var fresh = false
         val kept = mutableSetOf<Int>()
         readings.incrementAndGet()
+        mutableBusy.value = HubBusy.Taking(work.status().camerasConnected)
         statusChanged()
         val failure =
             try {
@@ -345,7 +388,8 @@ class HubServer(
                         } else {
                             fresh && stored("VISIT $visitId's update") { history.rescore(frame) } == true
                         }
-                    if (moved) lastVisitOf(visitId, frame.photos[frame.scoring])
+                    if (moved) lastVisitOf(visitId, frame.photos, frame.scoring)
+                    mutableBusy.value = HubBusy.Idle
                     send(session, frame, "TAKE $requestId")
                     sent = frame
                     if (fresh) {
@@ -365,18 +409,42 @@ class HubServer(
                 Frame.Error(requestId, CaptureError.FAILED)
             } finally {
                 readings.decrementAndGet()
+                mutableBusy.value = HubBusy.Idle
             }
         if (failure != null && sent == null) send(session, failure, "TAKE $requestId")
         statusChanged()
     }
 
+    /** A later camera's answer to the same `TAKE` keeps the time it was first read. */
     private fun lastVisitOf(
         visitId: String,
-        photo: VisitPhoto,
+        photos: List<VisitPhoto>,
+        scoring: Int,
     ) {
-        lastVisitId = visitId
-        val score = photo.darts.sumOf { Score(it.ring, it.segment).value }
-        mutableLastVisit.value = LastVisit(score.takeIf { photo.toBoard != null }, System.currentTimeMillis())
+        val bare = photos.map { it.withoutPixels() }
+        mutableLastVisit.update { last ->
+            val at = last?.takeIf { it.visitId == visitId }?.at ?: System.currentTimeMillis()
+            LastVisit(visitId, at, bare, bare.getOrNull(scoring))
+        }
+    }
+
+    /** A Visit the Remote read while this Hub was away (phase H's D4): shown when it is the newest. */
+    private fun caughtUp(push: Frame.VisitPush) {
+        val bare = push.photos.map { it.withoutPixels() }
+        mutableLastVisit.update { last ->
+            when {
+                last != null && last.visitId != push.visitId && last.at > push.readAt -> last
+                else ->
+                    LastVisit(
+                        push.visitId,
+                        push.readAt,
+                        bare,
+                        bare.getOrNull(push.scoring) ?: bare.firstOrNull(),
+                        push.darts,
+                        push.entered,
+                    )
+            }
+        }
     }
 
     /** A dropped answer is logged: the Visit is kept whatever the send did. */
@@ -403,7 +471,7 @@ class HubServer(
         val held = history.edit(edit)
         val total = edit.darts.sumOf { Score(it.ring, it.segment).value }
         val kept = held == edit.revision
-        if (kept && edit.visitId == lastVisitId) mutableLastVisit.value = mutableLastVisit.value?.copy(score = total)
+        if (kept) mutableLastVisit.update { last -> last?.takeIf { it.visitId == edit.visitId }?.edited(edit) ?: last }
         Log.i(
             LINK_TAG,
             "VISIT_EDIT ${edit.visitId} revision ${edit.revision}: " +
