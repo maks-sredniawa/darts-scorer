@@ -177,8 +177,8 @@ test days stay unread.
 
 - [x] **Answer D1 to D13** at the top of `phase-2.md`: answered 2026-12-10, each as recommended,
       with the owner's explicit yes to D8's removal of D's per-camera totals.
-- [ ] **Name D12's hardware**: the recommendation is taken (2026-12-10); whether a third phone
-      exists, for R5's two or three Mounted cameras, is still to be named.
+- [x] **Name D12's hardware**: the recommendation is taken (2026-12-10), and the owner said the
+      same day there is no third phone right now, so R5's two or three Mounted cameras wait for one.
 - [ ] **A's apparatus**, debug build and `ml/` only: every Photo of a Visit kept, a debug *Add an
       Angle*, `pull-merge` with plain `pull-marked` refusing multi-Photo Visits, `merge-batches.toml`,
       `merge.py`, `evaluate-merged` reading each gate day once, and training refusing
