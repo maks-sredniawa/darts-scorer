@@ -1,10 +1,15 @@
 package app.dartsscorer.ui.scoreboard
 
+import app.dartsscorer.data.readingDarts
+import app.dartsscorer.link.HubBusy
+import app.dartsscorer.link.LastVisit
 import app.dartsscorer.scoring.Board
 import app.dartsscorer.scoring.Homography
 import app.dartsscorer.scoring.Point
 import app.dartsscorer.scoring.Ring
 import app.dartsscorer.scoring.Score
+import app.dartsscorer.ui.history.shown
+import app.dartsscorer.ui.visit.Correction
 import app.dartsscorer.ui.visit.MountedCameraUi
 import app.dartsscorer.ui.visit.ShownDart
 import app.dartsscorer.ui.visit.VisitPhase
@@ -72,6 +77,30 @@ fun scoreboardOf(
         phase is VisitPhase.Entered -> resultOf(phase.darts, null, readAt)
         else -> shown
     }
+}
+
+/**
+ * A Hub's Scoreboard (`phase-T.md` §5): what it is doing for its Remote, else its last Visit, the
+ * Darts in the counting Photo's pixels as the Hub read it, which is where History draws them too.
+ */
+fun hubScoreboardOf(
+    busy: HubBusy,
+    last: LastVisit?,
+): ScoreboardState {
+    val shown = last?.let(::hubVisitOf) ?: ScoreboardState.Ready
+    return when (busy) {
+        HubBusy.Idle -> shown
+        HubBusy.Reading -> ScoreboardState.Reading
+        is HubBusy.Taking -> ScoreboardState.Taking(busy.cameras.coerceAtLeast(1), shown)
+    }
+}
+
+private fun hubVisitOf(last: LastVisit): ScoreboardState {
+    if (last.score == null) return ScoreboardState.NoBoard
+    val photo = last.photo
+    val darts = last.darts?.shown() ?: photo?.let { Correction.withMisses(readingDarts(it).shown()) }.orEmpty()
+    val toBoard = photo?.toBoard?.takeUnless { last.entered }?.let(::Homography)
+    return resultOf(darts, toBoard, last.at)
 }
 
 private val ScoreboardState.visit: ScoreboardState

@@ -23,7 +23,7 @@ class ScoreboardChoiceTest {
         assertTrue(showScoreboard(true, screen, PhoneRole.PLAYER))
         assertTrue(showScoreboard(true, screen, PhoneRole.REMOTE))
         assertFalse(showScoreboard(true, screen, PhoneRole.MOUNTED_CAMERA))
-        assertFalse(showScoreboard(true, screen, PhoneRole.HUB))
+        assertTrue(showScoreboard(true, screen, PhoneRole.HUB))
         assertFalse(showScoreboard(false, screen, PhoneRole.PLAYER))
         assertFalse(showScoreboard(true, null, PhoneRole.PLAYER))
     }

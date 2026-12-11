@@ -25,10 +25,14 @@ import app.dartsscorer.link.LinkIdentity
 import app.dartsscorer.link.PlayerLinkState
 import app.dartsscorer.link.freshToken
 import app.dartsscorer.ui.camera.PairedCameraUi
+import app.dartsscorer.ui.scoreboard.ScoreboardFeed
+import app.dartsscorer.ui.scoreboard.ScoreboardUi
+import app.dartsscorer.ui.scoreboard.SecondScreen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -56,6 +61,7 @@ data class HubUiState(
     val materialYou: Boolean = false,
     /** How often [remotePaired] has flipped while this screen was open: each flip is announced and moves focus. */
     val pairingSwaps: Int = 0,
+    val scoreboard: ScoreboardUi = ScoreboardUi(),
 )
 
 private data class HubLocal(
@@ -74,11 +80,13 @@ private data class HubLocal(
 @OptIn(ExperimentalCoroutinesApi::class)
 class HubViewModel(
     private val pairing: PairingStore,
-    preferences: AppPreferences,
+    private val preferences: AppPreferences,
     private val links: CameraLinks,
     private val work: PhoneHubWork,
     private val server: HubServer,
     private val identity: suspend () -> LinkIdentity,
+    scoreboard: ScoreboardFeed = ScoreboardFeed(),
+    secondScreen: Flow<SecondScreen?> = flowOf(null),
     private val clock: () -> Long = SystemClock::elapsedRealtime,
     private val random: Random = Random.Default,
 ) : ViewModel() {
@@ -117,10 +125,16 @@ class HubViewModel(
                 materialYou = materialYou,
                 pairingSwaps = local.pairingSwaps,
             )
+        }.combine(combine(preferences.scoreboard, secondScreen) { on, screen -> ScoreboardUi(on, screen != null) }) {
+            hub,
+            board,
+            ->
+            hub.copy(scoreboard = board)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HubUiState())
 
     init {
         viewModelScope.launch { pairing.setRole(PhoneRole.HUB) }
+        scoreboard.followHub(viewModelScope, server.busy, server.lastVisit)
         viewModelScope.launch {
             pairing.remotePins.map { it.isNotEmpty() }.distinctUntilChanged().collect { paired ->
                 local.update {
@@ -191,6 +205,11 @@ class HubViewModel(
         viewModelScope.launch { pairing.setMainCamera(camera) }
     }
 
+    /** The chip's *Show the Scoreboard*: the switch on, as Settings' (`phase-T.md` D9). */
+    fun showScoreboard() {
+        viewModelScope.launch { preferences.setScoreboard(true) }
+    }
+
     /** Suspends until the role is written, so the screen leaving cannot cancel it. Pins stay, as the camera's do. */
     suspend fun stopBeingHub() = pairing.setRole(PhoneRole.PLAYER)
 
@@ -243,6 +262,8 @@ class HubViewModel(
                         work,
                         container.hubServer(work),
                         container::linkIdentity,
+                        container.scoreboard,
+                        container.secondScreens.screen,
                     )
                 }
             }

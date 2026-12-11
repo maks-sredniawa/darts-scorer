@@ -87,6 +87,7 @@ import app.dartsscorer.ui.camera.CameraRows
 import app.dartsscorer.ui.camera.DimmedWindow
 import app.dartsscorer.ui.camera.KeepScreenOn
 import app.dartsscorer.ui.camera.PairingCodeBlock
+import app.dartsscorer.ui.scoreboard.ScoreboardChipLine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -246,6 +247,7 @@ private fun HubControls(
             modifier = side.then(track(HubControl.Heading)).focusable().semantics { heading() },
         )
         HubStatus(state.remoteConnected, state.remotePaired.takeIf { state.pairingSwaps > 0 }, side)
+        Box(side) { ScoreboardChipLine(state.scoreboard, onOpenSettings, viewModel::showScoreboard) }
         Spacer(Modifier.height(Spacing.base))
         when (state.remotePaired) {
             true -> PairedRemote(viewModel, track, side)

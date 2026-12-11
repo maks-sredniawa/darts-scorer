@@ -616,6 +616,30 @@ display, `pixel-api37` the Remote, `urgent-api33` the camera): a capture through
 the Hub's Scoreboard; a Remote with its own overlay display shows the same Visit; the Hub stopped,
 a fallback Visit on the Remote, the Hub back, its Scoreboard catches up; R9 on D15's hardware.
 
+**Built 2026-12-11, as above, with these choices of C's own:**
+
+- **The Hub's link publishes, the Scoreboard maps.** `HubServer` keeps its last Visit whole
+  (`LastVisit`: every camera's Photo without its pixels, the counting one, the Darts as last
+  corrected) and what it is doing for its Remote (`HubBusy`: taking, reading or idle);
+  `hubScoreboardOf` turns the two into `ScoreboardState`, and the Hub's screen feeds it while in
+  front. A later camera's answer and a correction keep the time the Visit was first read; a pushed
+  fallback Visit is shown when it is the newest; a deleted Visit leaves the Scoreboard on *Ready*.
+- **Darts are drawn in the counting Photo's pixels as the Hub read it**, the frame History already
+  draws a stored Visit in.
+- **The Hub's *Scoreboard on* is the Visit screen's chip**, under its status line, and Settings
+  shows the Hub the same *Second screen* section. The 30 s dim dims the Hub's own window only.
+- **A Remote's section adds one hint**, that the hub suits the Scoreboard better (D10's help text).
+- **The Mounted camera's line is in Settings, but the camera role has no way there today**: its
+  screen has no Settings link and Back leaves the app, as the Hub's does. It is kept for when one
+  is added.
+- Read on emulators (2026-12-11): `pixel-api36` the Hub with a 1920×1080 overlay display,
+  `pixel-api37` the Remote, `urgent-api33` the camera, linked through the debug address fields. A
+  handheld Photo read on the Hub drew 29 (S20, S6?, S3) on the Hub's Scoreboard; the Remote's
+  correction of Dart 2 to T20 redrew it as 83; a capture through the camera drew *No Board found*;
+  the Hub's screen dimmed with the Scoreboard unchanged; with the Hub's screen left for Settings, a
+  Visit read on the Remote alone (29) reached the Hub's Scoreboard by `VISIT_PUSH` once the Hub's
+  screen was back. R9 is unread.
+
 ## 6. The words, for `CONTEXT.md`
 
 Added in checkpoint A, in the domain table:
