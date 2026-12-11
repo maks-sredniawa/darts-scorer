@@ -997,6 +997,31 @@ own* become true of scoring only, reworded the same way as the listing's *Privac
   training is refused.
 - **`ml/README.md`'s licence table** gains *Sent Photos*: the D4 grant, no attribution owed, never
   published.
+- **As B built it** (2026-12-11), `ml/src/darts_ml/shared.py`, run as `ml/README.md`'s *Sent Photos*
+  says:
+  - **The credentials** are R2's S3 key pair derived from the account API token in
+    `~/.config/cloudflare/darts-share.env` (the token's id, and the SHA-256 of its value), read from
+    the environment only; no token was made for it.
+  - **The order** is the three listings, `photos/`, `labels/`, `deleted/`, then the tombstones applied
+    locally, then the bucket's clean-up, then the downloads, so a tombstone is applied before anything
+    new is imported.
+  - **The fence's references** are every image under `phone-captures/` and `phone-captures-excluded/`
+    (the owner's), and under `deepdarts/cropped_images/`, `dartscribe/` and `public/` (the public
+    sets), hashed once and cached by size and time. A Sent Photo is compared whole and by its centre
+    square, each in the 8 flips and rotations, as the public sets were. A dropped id is listed with its
+    reason and never downloaded again.
+  - **The same Board from the same view** is a median distance of at most 4 px over at least 4
+    Calibration points both Photos carry.
+  - **Training's refusal** is in the whole-dart manifest's reader, beside the 2026-12-09 fence: a
+    staging Sent Photo always, and a production one unless reviewed `board` or `no-board`, on the
+    training side, untombstoned, and sent under consent version 1. A manifest naming any Sent Photo
+    runs the production sync first and refuses to start without the bucket.
+  - **Read against staging** with `curl` (not R1 or R4, which are the phone's): three uploads, two
+    renders and the Sample Photo, each `201`; the pull imported the two byte-identical and dropped the
+    Sample at 0 bits from its `phone-captures` original; one deleted with its token (`204`) left
+    `shared-staging/` at the next pull and joined `deleted.txt`; the other two deleted the same way, and
+    the bucket held no Photo or labels after. The sync's own deletes did not run live, since each
+    `204` had left nothing behind; the fake bucket's tests hold them.
 
 ## 10. Tests
 
