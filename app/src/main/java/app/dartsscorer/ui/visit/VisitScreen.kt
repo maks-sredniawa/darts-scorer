@@ -366,6 +366,8 @@ fun VisitScreen(
 
     if (state.howToSheetOpen) HowToSheet(onClose = viewModel::closeHowTo)
 
+    state.shareKey?.let { DebugShareLeaving(it) }
+
     state.keypad?.let { keypad ->
         KeypadSheet(
             keypad,

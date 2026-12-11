@@ -164,6 +164,9 @@ val VisitUiState.shownPhase: VisitPhase
 /** Corrections reach only the camera that counts (`phase-H.md` §5). */
 val VisitUiState.correctable: Boolean get() = cameras == null || cameras.shown == cameras.counting
 
+/** The counting camera's Photo, which a sent Photo's pending *Delete* waits on whichever camera is shown (`phase-S.md` D6). */
+val VisitUiState.shareKey: String? get() = (phase as? VisitPhase.Shown)?.photo?.name
+
 /** Each camera's Photo with the counting camera's as it now stands, corrections included. */
 val VisitUiState.cameraPhotos: List<CameraPhoto>
     get() = cameras?.photos?.map { if (it.number == cameras.counting) it.copy(phase = phase) else it }.orEmpty()

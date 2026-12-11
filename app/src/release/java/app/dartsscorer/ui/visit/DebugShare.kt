@@ -9,3 +9,7 @@ fun DebugShare(
     visit: VisitPhase.Shown,
     origin: VisitOrigin?,
 ) = Unit
+
+@Suppress("UNUSED_PARAMETER")
+@Composable
+fun DebugShareLeaving(shareKey: String) = Unit
