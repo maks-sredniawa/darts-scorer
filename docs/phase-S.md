@@ -251,8 +251,7 @@ One upload is one Photo and one labels file, nothing else.
 scored on: the first pass's on the whole-dart route, which keeps it, and the second pass's on the
 keypoint route, which finds the Board again. Training needs the Board that the Darts' coordinates
 belong to. A Visit with no Board found is sent as `route: "keypoint"`, because only the keypoint
-model ran. Every inlier is sent, up to all 80 Calibration points, so the endpoint must accept 80:
-PR #138 raises `share/`'s cap from 64, and staging takes 80 only once it is redeployed from that.
+model ran. Every inlier is sent, up to all 80 Calibration points, and the endpoint accepts 80.
 
 **Not sent**: the phone's model or Android version, the time of day, the language, any identifier
 that outlives the send, the player's name or address, and nothing from other Visits. The endpoint
