@@ -19,6 +19,7 @@ from .augment import framing, letterbox, photometric, warp
 from .homography import invert, project
 from .images import open_srgb
 from .paths import DataDir
+from .shared import sync_before_training, untrainable
 from .training_batches import capture_day, training_days
 from .training_data import normalise, splat
 
@@ -104,6 +105,8 @@ def close_pairs(darts) -> list[tuple[int, int]]:
 
 def photos(data: DataDir, split: str | None = None) -> list[Photo]:
     manifest = _json(data.whole_dart_manifest(), "labels/build_training_manifest.py writes it")
+    if sync_before_training(data, [r["file"] for r in manifest["photos"]]):
+        manifest = _json(data.whole_dart_manifest(), "labels/build_training_manifest.py writes it")
     _refuse_test_visits(data, manifest["photos"])
     boards = _json(data.whole_dart_boards(), "the shipped run's Board for each manifest Photo")["photos"]
     return [_photo(data.root, record, boards.get(record["file"])) for record in manifest["photos"]
@@ -117,6 +120,10 @@ def _refuse_test_visits(data: DataDir, records) -> None:
         raise DartsMlError(
             f"{data.whole_dart_manifest()} trains on {len(unlisted)} marked Visits from phone-captures days not "
             f"listed in {data.training_batches()}, so from the owner's read-once test set:\n" + "\n".join(unlisted))
+    refused = untrainable(data, [r["file"] for r in records])
+    if refused:
+        raise DartsMlError(f"{data.whole_dart_manifest()} names {len(refused)} Sent Photos training must refuse "
+                           "(ADR-0011 decision 9):\n" + "\n".join(refused))
 
 
 def _json(path: Path, what: str):

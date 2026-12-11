@@ -218,6 +218,57 @@ not new angles. Their Calibration
 truth is the earlier model's, so their Calibration figures say how far a run stays with it; their
 Entry figures are the useful reading.
 
+## Sent Photos
+
+The Photos players chose to send (ADR-0011), pulled from the share endpoint's R2 bucket by its S3 API
+(`docs/phase-S.md` §9; the bucket's layout is `share/README.md`'s). `pull-shared` reads production's
+`darts-scorer-sent` into `$DARTS_DATA/shared/`, and with `--staging` the staging bucket into
+`$DARTS_DATA/shared-staging/`, which never trains:
+
+```bash
+set -a; . ~/.config/cloudflare/darts-share.env; set +a
+uv run --directory ml darts-ml pull-shared [--staging]
+uv run --directory ml darts-ml shared sync [--staging]   # the first two steps alone, nothing downloaded
+```
+
+The credentials come from the environment only, never a file the command reads: `CLOUDFLARE_ACCOUNT_ID`,
+and either `R2_ACCESS_KEY_ID` with `R2_SECRET_ACCESS_KEY`, or `CLOUDFLARE_API_TOKEN`, an account API
+token from which R2's key pair is derived (the token's id from `tokens/verify`, and the SHA-256 of its
+value). The token needs R2 read and write on the bucket: the sync deletes.
+
+A pull, in this order:
+
+1. **Lists** `photos/`, then `labels/`, then `deleted/`. An upload writes its labels before its Photo,
+   so a Photo the first listing saw had its labels already.
+2. **Applies every tombstone**: a deleted id's Photo and labels leave the folder, its record leaves
+   `labels/training-manifest.json` and `boards-shipped.json`, and its id joins `deleted.txt`, whose
+   ids are never pulled again.
+3. **Cleans the bucket** of what a Worker request that died part way left: a Photo tombstoned or
+   with no labels, then labels tombstoned or with no Photo for over 31 days, each Photo before its
+   labels. Nothing is requested for an id whose objects are gone.
+4. **Downloads** each new id with both objects into `<day>/<id>.jpg` and `.json`, byte for byte, the
+   day read from the labels. Labels not of schema 1 are not imported.
+5. **The fence**: a Photo within 8 bits of pHash (64-bit DCT; the whole frame and its centre square, in
+   all 8 flips and rotations) of a Photo under `phone-captures/` or `phone-captures-excluded/` is
+   dropped as the owner's own, and one as near a Photo of DeepDarts' crops, `dartscribe/` or
+   `public/` is dropped as a public set's. A dropped id is listed with its reason in `index.json` and
+   not downloaded again. The reference hashes are cached in `$DARTS_DATA/build/phash/references.json`
+   by file size and time, so only new Photos are hashed (about 45,000 the first time, a few seconds
+   on all cores).
+6. **The split**: Sent Photos join one cluster when their pHashes are within 8 bits, their
+   Calibration points lie within a median 4 px of each other's (4 points shared at least), or they
+   came in one batch. A cluster whose earliest id hashes to 0 mod 5 is **Sent held-out**. A side,
+   once drawn, is kept as the cluster grows, and a Photo joining clusters on both sides is on
+   `neither`.
+
+`index.json` holds each id's day, pHash, batch, consent version, side and review, which starts
+`unreviewed`. Nothing trains on a Sent Photo by itself: the whole-dart manifest is built by hand,
+and `whole-dart train` refuses one from staging, unknown, tombstoned, unreviewed or `unrelated`, on
+the held-out or neither side, or sent under a consent version ADR-0011 has not allowed; a manifest
+naming any Sent Photo runs the production sync first and refuses to start without the bucket. A
+Sent Photo is the player's under ADR-0011's grant to the developer: no attribution owed, never
+published.
+
 ## Training (phase M2)
 
 [`docs/phase-M2.md`](../docs/phase-M2.md): the model, its training samples, the decoder and the two
@@ -675,8 +726,9 @@ Re-read this table whenever the lockfile gains a package. The rule is ADR-0008's
 | Pillow 13.0.0 | MIT-CMU | libjpeg-turbo, libpng, zlib, libtiff, libwebp, lcms2, OpenJPEG, HarfBuzz, Brotli, libavif and others, all permissive; FreeType under its FTL (dual-licensed FTL or GPL-2.0) |
 | tomli-w 1.2.0 | MIT | — |
 | pandas 3.1.0 | BSD-3-Clause | — |
-| python-dateutil 4.0.0 | BSD-3-Clause | — |
-| tzdata 2026.6 | Apache-2.0 | — |
+| python-dateutil 2.9.0.post0 (held below 3 by botocore) | Apache-2.0 or BSD-3-Clause | — |
+| boto3 1.43.123, botocore 1.43.123, s3transfer 0.19.3 | Apache-2.0 | botocore: a vendored copy of requests (Apache-2.0) and **Mozilla's CA bundle, `cacert.pem` (MPL-2.0)** |
+| jmespath 1.1.0, six 1.17.0 | MIT | — |
 | PyTorch 2.14.1 (`cpu` and `rocm` extras) | BSD-3-Clause, with Apache-2.0, MIT, BSD-2-Clause and BSL-1.0 third-party parts | libgomp (GPL-3.0 with the GCC Runtime Library Exception) |
 | torchvision 0.29.1 | BSD-3-Clause | — |
 | onnx 1.23.2, onnx-ir 1.1.0 (`export` extra) | Apache-2.0 | — |
