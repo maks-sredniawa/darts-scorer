@@ -754,7 +754,10 @@ written:
     stored HMACs would let every IPv4 sender be recovered by hashing all 2^32 addresses, and a SQLite
     Durable Object keeps 30 days of point-in-time recovery, so deleting them at the hour would not
     have unstored them. What is stored is the two daily counts, a number and the day each, so
-    nothing stored, the 30-day recovery window included, can be tied to an address. The accepted
+    nothing stored, the 30-day recovery window included, can be tied to an address. One exception,
+    staging only: its first build (2026-12-10) stored the hour key and `ip:` HMACs of the owner's
+    own R3 runs; the startup cleanup deleted them, but recovery can restore them until 2027-01-09.
+    Production was never deployed with that build. The accepted
     cost: when Cloudflare evicts the object, the hour's per-IP counts start again early; the daily
     caps are stored and still hold, and they are the cost ceiling.
   - **The kill switch fails closed**: `SENDING_PAUSED` set to anything but `false` or `0` (in any

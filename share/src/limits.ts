@@ -30,11 +30,7 @@ const LIMITS: Record<Kind, { perIp: number; perDay: number; rate: Verdict; full:
   },
 };
 
-/**
- * Per-IP counts live only in this instance's memory, keyed by an HMAC of the address under a key
- * made for the current clock hour and never written anywhere; only the daily counts are stored. An
- * evicted instance starts the hour's counts again (phase-S.md §7).
- */
+/** Per-IP counts stay in memory, never in storage: phase-S.md §7, "As B built it". */
 export class LimitCounter {
   private readonly store: CounterStore;
   private readonly now: () => number;

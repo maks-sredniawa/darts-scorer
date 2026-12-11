@@ -92,7 +92,9 @@ Per address (an IPv6 sender by its /64) it counts in memory only, under an HMAC 
 a random key made for the current clock hour; the key and the counts are never written to storage,
 and both are dropped when the hour turns. If Cloudflare evicts the object, the hour's counts start
 again. What it stores are the daily counts, two numbers and the day, so nothing stored, the Durable
-Object's 30-day point-in-time recovery included, can be tied to an address.
+Object's 30-day point-in-time recovery included, can be tied to an address. The one exception is
+staging until 2027-01-09: its first build stored the owner's own test addresses, deleted since but
+still within recovery (`docs/phase-S.md` §7).
 
 ## The kill switch
 
