@@ -204,6 +204,18 @@ def _parser() -> argparse.ArgumentParser:
     puller.add_argument("--package", default=PACKAGE, help=f"the debug build's applicationId; default {PACKAGE}")
     puller.add_argument("--delete-after", action="store_true",
                         help="then delete on the phone each file that is here unchanged")
+    sent = step("pull-shared", _pull_shared, "the Sent Photos in the share endpoint's bucket into $DARTS_DATA/shared/"
+                "<day>/, unreviewed, after the tombstones and the bucket's clean-up (docs/phase-S.md §9)",
+                capture_session=False)
+    sent.add_argument("--staging", action="store_true",
+                      help="the staging bucket, into $DARTS_DATA/shared-staging/, which never trains")
+    shared = steps.add_parser("shared", help="the Sent Photos' bucket and their copies in DARTS_DATA",
+                              description="the Sent Photos' bucket and their copies in DARTS_DATA (docs/phase-S.md §9)")
+    shared_actions = shared.add_subparsers(dest="action", required=True)
+    syncer = shared_actions.add_parser("sync", help="the tombstones applied and the bucket cleaned, as pull-shared "
+                                       "does first, without downloading anything")
+    syncer.add_argument("--staging", action="store_true", help="the staging bucket and $DARTS_DATA/shared-staging/")
+    syncer.set_defaults(handler=_shared_sync)
     marked = step("evaluate-marked", _evaluate_marked, "a run's reading of the owner's marked Visits under "
                   "$DARTS_DATA/phone-captures/, the real test set: read once a run is chosen, never to choose one",
                   capture_session=False)
@@ -838,6 +850,36 @@ def _pull_marked(args) -> int:
     copied = pull(Phone(args.serial, args.package), captures, dt.date.today().isoformat(),
                   lambda line: print(line, file=sys.stderr, flush=True), args.delete_after)
     print(f"{copied} copied into {captures}")
+    return 0
+
+
+def _log(line: str) -> None:
+    print(line, file=sys.stderr, flush=True)
+
+
+def _pull_shared(args) -> int:
+    from .shared import PRODUCTION, STAGING, Local, pull, r2_bucket, references
+
+    data = DataDir.from_environment()
+    environment = STAGING if args.staging else PRODUCTION
+    local = Local.load(data, environment.staging)
+    pulled = pull(r2_bucket(environment), local, references(data), dt.datetime.now(dt.UTC), _log)
+    sides = [local.photos[i]["side"] for i in pulled.imported]
+    print(f"{len(pulled.imported)} imported into {local.folder}, unreviewed "
+          f"({sides.count('held-out')} Sent held-out, {sides.count('neither')} on neither side); "
+          f"{len(pulled.dropped)} dropped by the fence; {len(pulled.refused)} refused; "
+          f"{len(pulled.removed)} removed by tombstones")
+    return 0
+
+
+def _shared_sync(args) -> int:
+    from .shared import PRODUCTION, STAGING, Local, r2_bucket, sync
+
+    data = DataDir.from_environment()
+    environment = STAGING if args.staging else PRODUCTION
+    local = Local.load(data, environment.staging)
+    _, removed = sync(r2_bucket(environment), local, dt.datetime.now(dt.UTC), _log)
+    print(f"{len(removed)} removed from {local.folder} by tombstones; {len(local.deleted)} ids in deleted.txt")
     return 0
 
 

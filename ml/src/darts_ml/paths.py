@@ -145,6 +145,9 @@ class DataDir:
     def public_set(self, name: str) -> Path:
         return self._fenced(self.public() / public_set(name))
 
+    def shared(self, staging: bool = False) -> Path:
+        return self._fenced(self.root / ("shared-staging" if staging else "shared"))
+
     def runtimes(self) -> Path:
         return self._fenced(self.root / "runtimes")
 

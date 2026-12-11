@@ -4,6 +4,7 @@ version = "0.0.0"
 description = "Darts Scorer's data tools: ingest, label, check and measure the owner's Photos"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "boto3>=1.43.123",
     "numpy>=2.5.4",
     "pandas>=3.1.0",
     "pillow>=13.0.0",
@@ -69,6 +70,10 @@ environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 "pandas" = "2026-11-03T00:00:00Z"
 "pillow" = "2026-11-03T00:00:00Z"
 "tomli-w" = "2026-11-03T00:00:00Z"
+"boto3" = "2026-11-03T00:00:00Z"
+"botocore" = "2026-11-03T00:00:00Z"
+"s3transfer" = "2026-11-03T00:00:00Z"
+"jmespath" = "2026-11-03T00:00:00Z"
 "python-dateutil" = "2026-11-03T00:00:00Z"
 "tzdata" = "2026-11-03T00:00:00Z"
 "six" = "2026-11-03T00:00:00Z"
