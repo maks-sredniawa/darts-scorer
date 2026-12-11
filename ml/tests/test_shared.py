@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
 import boto3
 import numpy as np
@@ -17,9 +18,10 @@ from PIL import Image
 from darts_ml import DartsMlError
 from darts_ml.paths import DataDir
 from darts_ml.phash import References
-from darts_ml.shared import (HELD_OUT, NEITHER, OWNER, PUBLIC, TRAIN, Listed, Local, R2Bucket, _held_out, assign_sides,
-                             pull, r2_keys, sync, sync_before_training, untrainable)
-from darts_ml.whole_dart_data import _refuse_test_visits
+from darts_ml import shared
+from darts_ml.shared import (HELD_OUT, NEITHER, OWNER, PUBLIC, TRAIN, Listed, Local, MissingObject, R2Bucket, _held_out,
+                             assign_sides, pull, r2_keys, sync, sync_before_training, untrainable)
+from darts_ml.whole_dart_data import _refuse_test_visits, photos
 
 NOW = dt.datetime(2026, 12, 11, 12, tzinfo=dt.UTC)
 DAY = "2026-12-11"
@@ -32,8 +34,8 @@ def jpeg(seed: int, quality: int = 85, size=(256, 192)) -> bytes:
     return out.getvalue()
 
 
-def labels(id_: str, day: str = DAY, board="none", batch=None) -> bytes:
-    body = {"schema": 1, "id": id_, "deleteHash": "0" * 64, "consent": {"version": 1, "adult": True}, "day": day,
+def labels(id_: str, day: str = DAY, board="none", batch=None, consent: int = 1) -> bytes:
+    body = {"schema": 1, "id": id_, "deleteHash": "0" * 64, "consent": {"version": consent, "adult": True}, "day": day,
             "source": "camera", "board": board, "read": [], "darts": [], "total": {"score": 0, "byHand": True}}
     if batch:
         body["batch"] = batch
@@ -48,6 +50,7 @@ class FakeBucket:
         self.calls: list[tuple[str, str]] = []
         self.after_list: dict[str, callable] = {}
         self.unreachable = False
+        self.broken: set[str] = set()
 
     def put(self, key: str, body: bytes = b"x", modified: dt.datetime = NOW) -> None:
         self.objects[key] = (body, modified)
@@ -70,6 +73,10 @@ class FakeBucket:
 
     def get(self, key: str) -> bytes:
         self.calls.append(("get", key))
+        if key in self.broken:
+            raise DartsMlError(f"R2 reading {key}: connection reset")
+        if key not in self.objects:
+            raise MissingObject(f"R2 reading {key}: NoSuchKey")
         return self.objects[key][0]
 
     def delete(self, key: str) -> None:
@@ -144,6 +151,34 @@ class PullTest(SharedTest):
         self.assertEqual(pulled.imported, [])
         self.assertEqual([c for c, _ in self.bucket.calls], ["list", "list", "list"])
 
+    def test_an_undecodable_photo_is_rejected_for_good_and_the_pulls_after_it_go_on(self):
+        bad, good = sorted(str(uuid.uuid4()) for _ in range(2))
+        self.bucket.send(bad, jpeg(30)[:400])
+        self.bucket.send(good, jpeg(31))
+        local, pulled = self.pull()
+        self.assertEqual(pulled.imported, [good])
+        self.assertIn("does not decode", local.rejected[bad])
+        self.assertEqual(Local.load(self.data, False).rejected, local.rejected)
+        self.assertFalse(any(path.name.startswith(bad) for path in self.root.glob("shared/*/*")))
+        self.bucket.calls.clear()
+        _, pulled = self.pull()
+        self.assertEqual((pulled.imported, pulled.refused), ([], {}))
+        self.assertNotIn(("get", f"photos/{bad}.jpg"), self.bucket.calls)
+        self.assertIn("rejected", untrainable(self.data, [f"shared/{DAY}/{bad}.jpg"])[0])
+
+    def test_an_object_deleted_mid_pull_is_rejected_and_the_pulls_after_it_go_on(self):
+        gone, kept = sorted(str(uuid.uuid4()) for _ in range(2))
+        self.bucket.send(gone, jpeg(32))
+        self.bucket.send(kept, jpeg(33))
+        self.bucket.after_list["deleted/"] = lambda: self.bucket.objects.pop(f"photos/{gone}.jpg")
+        local, pulled = self.pull()
+        self.assertEqual(pulled.imported, [kept])
+        self.assertIn("NoSuchKey", local.rejected[gone])
+        self.bucket.calls.clear()
+        _, pulled = self.pull()
+        self.assertEqual((pulled.imported, pulled.refused), ([], {}))
+        self.assertFalse(any(call == "get" for call, _ in self.bucket.calls))
+
     def test_refuses_an_unknown_schema(self):
         id_ = str(uuid.uuid4())
         self.bucket.put(f"labels/{id_}.json", json.dumps({"schema": 2, "id": id_}).encode())
@@ -177,6 +212,34 @@ class TombstoneTest(SharedTest):
         self.bucket.send(id_, jpeg(6))
         _, pulled = self.pull()
         self.assertEqual(pulled.imported, [])
+
+    def test_a_pull_that_stops_part_way_leaves_nothing_a_tombstone_misses(self):
+        first, second = sorted(str(uuid.uuid4()) for _ in range(2))
+        self.bucket.send(first, jpeg(34))
+        self.bucket.send(second, jpeg(35))
+        self.bucket.broken.add(f"photos/{second}.jpg")
+        with self.assertRaisesRegex(DartsMlError, "connection reset"):
+            self.pull()
+        self.bucket.broken.clear()
+        self.bucket.tombstone(first)
+        _, pulled = self.pull()
+        self.assertIn(first, pulled.removed)
+        self.assertFalse(list(self.root.glob(f"shared/*/{first}.*")))
+        self.assertIn(first, (self.root / "shared" / "deleted.txt").read_text().split())
+
+    def test_a_tombstone_removes_files_no_index_names(self):
+        id_ = str(uuid.uuid4())
+        self.place(f"shared/{DAY}", f"{id_}.jpg", jpeg(36))
+        self.place(f"shared/{DAY}", f"{id_}.json.tmp", labels(id_))
+        manifest = self.root / "labels" / "training-manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"photos": [{"file": f"shared/{DAY}/{id_}.jpg"}]}))
+        self.bucket.tombstone(id_)
+        local, removed = self.sync()
+        self.assertEqual(removed, [id_])
+        self.assertEqual(list((self.root / "shared" / DAY).iterdir()), [])
+        self.assertEqual(json.loads(manifest.read_text())["photos"], [])
+        self.assertIn(id_, local.deleted)
 
     def test_the_sync_deletes_a_tombstoned_ids_objects_photo_first_with_a_pull_and_alone(self):
         for run in (self.pull, self.sync):
@@ -251,6 +314,25 @@ class FenceTest(SharedTest):
         self.bucket.send(str(uuid.uuid4()), jpeg(12))
         _, pulled = self.pull()
         self.assertEqual(len(pulled.imported), 1)
+
+    def test_a_photo_imported_before_its_original_arrived_is_refused_by_training_and_dropped_at_the_next_pull(self):
+        id_ = held_out_id(False)
+        self.bucket.send(id_, jpeg(37, quality=70))
+        local, pulled = self.pull()
+        self.assertEqual(pulled.imported, [id_])
+        local.photos[id_]["review"] = "board"
+        local.save()
+        file = f"shared/{DAY}/{id_}.jpg"
+        self.assertEqual(untrainable(self.data, [file]), [])
+        self.place("phone-captures/2026-11-23", "a.jpg", jpeg(37, quality=95))
+        refused = untrainable(self.data, [file])
+        self.assertEqual(len(refused), 1)
+        self.assertIn("phone-captures", refused[0])
+        local, pulled = self.pull()
+        self.assertIn("phone-captures", pulled.dropped[id_])
+        self.assertNotIn(id_, local.photos)
+        self.assertFalse((self.root / file).exists())
+        self.assertTrue(untrainable(self.data, [file]))
 
     def test_the_reference_hashes_are_cached(self):
         self.place("deepdarts/cropped_images/800", "d.jpg", jpeg(13))
@@ -342,6 +424,27 @@ class TrainingTest(SharedTest):
         self.bucket.tombstone(self.id)
         self.sync()
         self.assertTrue(untrainable(self.data, [self.file]))
+
+    def test_training_refuses_a_consent_version_not_allowed_to_train(self):
+        id_ = held_out_id(False)
+        self.bucket.send(id_, jpeg(38), consent=2)
+        local, _ = self.pull()
+        local.photos[id_]["review"] = "board"
+        local.save()
+        refused = untrainable(self.data, [f"shared/{DAY}/{id_}.jpg"])
+        self.assertEqual(len(refused), 1)
+        self.assertIn("consent version 2", refused[0])
+
+    def test_whole_dart_training_drops_a_sent_photo_tombstoned_since_the_manifest_was_built(self):
+        self.review("board")
+        manifest = self.root / "labels" / "training-manifest.json"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(json.dumps({"photos": [{"file": self.file, "split": "train"}]}))
+        (self.root / "labels" / "boards-shipped.json").write_text(json.dumps({"photos": {self.file: None}}))
+        self.bucket.tombstone(self.id)
+        with mock.patch.object(shared, "r2_bucket", lambda environment: self.bucket):
+            self.assertEqual(photos(self.data), [])
+        self.assertEqual(json.loads(manifest.read_text())["photos"], [])
 
     def test_the_tombstone_sync_runs_before_training_and_refuses_without_the_bucket(self):
         self.assertFalse(sync_before_training(self.data, ["deepdarts/a.jpg"], lambda env: self.bucket))

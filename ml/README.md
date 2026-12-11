@@ -247,14 +247,20 @@ A pull, in this order:
    with no labels, then labels tombstoned or with no Photo for over 31 days, each Photo before its
    labels. Nothing is requested for an id whose objects are gone.
 4. **Downloads** each new id with both objects into `<day>/<id>.jpg` and `.json`, byte for byte, the
-   day read from the labels. Labels not of schema 1 are not imported.
+   day read from the labels, each recorded in `index.json` as it lands. Labels not of schema 1 are not
+   imported. An id whose Photo does not decode, or whose object was deleted between the listing and
+   the download, is listed as `rejected` with its reason and never fetched again; the pull goes on.
+   A tombstone removes every file under a day folder named after its id, indexed or left by a pull
+   that stopped part way.
 5. **The fence**: a Photo within 8 bits of pHash (64-bit DCT; the whole frame and its centre square, in
    all 8 flips and rotations) of a Photo under `phone-captures/` or `phone-captures-excluded/` is
    dropped as the owner's own, and one as near a Photo of DeepDarts' crops, `dartscribe/` or
    `public/` is dropped as a public set's. A dropped id is listed with its reason in `index.json` and
    not downloaded again. The reference hashes are cached in `$DARTS_DATA/build/phash/references.json`
    by file size and time, so only new Photos are hashed (about 45,000 the first time, a few seconds
-   on all cores).
+   on all cores). Every pull checks the Photos it imported before against the references again, and
+   drops one that now matches, such as an owner's Photo `pull-marked` brought in after it was sent;
+   `whole-dart train` checks each Sent Photo it names again too.
 6. **The split**: Sent Photos join one cluster when their pHashes are within 8 bits, their
    Calibration points lie within a median 4 px of each other's (4 points shared at least), or they
    came in one batch. A cluster whose earliest id hashes to 0 mod 5 is **Sent held-out**. A side,
@@ -264,7 +270,8 @@ A pull, in this order:
 `index.json` holds each id's day, pHash, batch, consent version, side and review, which starts
 `unreviewed`. Nothing trains on a Sent Photo by itself: the whole-dart manifest is built by hand,
 and `whole-dart train` refuses one from staging, unknown, tombstoned, unreviewed or `unrelated`, on
-the held-out or neither side, or sent under a consent version ADR-0011 has not allowed; a manifest
+the held-out or neither side, sent under a consent version ADR-0011 has not allowed, or now within
+8 bits of an owner's or a public set's Photo; a manifest
 naming any Sent Photo runs the production sync first and refuses to start without the bucket. A
 Sent Photo is the player's under ADR-0011's grant to the developer: no attribution owed, never
 published.
@@ -728,7 +735,7 @@ Re-read this table whenever the lockfile gains a package. The rule is ADR-0008's
 | pandas 3.1.0 | BSD-3-Clause | — |
 | python-dateutil 2.9.0.post0 (held below 3 by botocore) | Apache-2.0 or BSD-3-Clause | — |
 | boto3 1.43.123, botocore 1.43.123, s3transfer 0.19.3 | Apache-2.0 | botocore: a vendored copy of requests (Apache-2.0) and **Mozilla's CA bundle, `cacert.pem` (MPL-2.0)** |
-| jmespath 1.1.0, six 1.17.0 | MIT | — |
+| jmespath 1.1.0, six 1.17.0, urllib3 2.8.0 (botocore's) | MIT | — |
 | PyTorch 2.14.1 (`cpu` and `rocm` extras) | BSD-3-Clause, with Apache-2.0, MIT, BSD-2-Clause and BSL-1.0 third-party parts | libgomp (GPL-3.0 with the GCC Runtime Library Exception) |
 | torchvision 0.29.1 | BSD-3-Clause | — |
 | onnx 1.23.2, onnx-ir 1.1.0 (`export` extra) | Apache-2.0 | — |
@@ -743,7 +750,7 @@ Re-read this table whenever the lockfile gains a package. The rule is ADR-0008's
 | torchao 0.18.0, scipy 1.18.1, click 8.5.0, idna 3.20, httpx2 2.16.0, httpcore2 2.16.0, multipledispatch 1.0.0 (`litert` extra) | BSD-3-Clause | scipy: OpenBLAS, libgfortran and libquadmath, as NumPy |
 | regex 2026.9.29 (`litert` extra) | Apache-2.0 AND CNRI-Python | — |
 | pygments 2.21.0 (`litert` extra) | BSD-2-Clause | — |
-| xdsl 0.28.0, jaxtyping 0.3.11, lark 1.3.1, rich 15.0.0, markdown-it-py 4.2.0, mdurl 0.1.2, pyyaml 6.0.3, typer 0.27.3, tabulate 0.10.0, termcolor 3.3.0, tomli 2.5.0, opt-einsum 3.4.0, ordered-set 4.1.0, immutabledict 4.2.1, anyio 4.14.2, h11 0.16.0, charset-normalizer 3.5.2, urllib3 2.8.0, truststore 0.10.5, annotated-doc 0.0.5 (`litert` extra) | MIT | — |
+| xdsl 0.28.0, jaxtyping 0.3.11, lark 1.3.1, rich 15.0.0, markdown-it-py 4.2.0, mdurl 0.1.2, pyyaml 6.0.3, typer 0.27.3, tabulate 0.10.0, termcolor 3.3.0, tomli 2.5.0, opt-einsum 3.4.0, ordered-set 4.1.0, immutabledict 4.2.1, anyio 4.14.2, h11 0.16.0, charset-normalizer 3.5.2, truststore 0.10.5, annotated-doc 0.0.5 (`litert` extra) | MIT | — |
 | shellingham 1.5.4 (`litert` extra) | ISC | — |
 | **certifi 2026.10.23** (`litert` extra, through requests) | **MPL-2.0** | — |
 | ROCm 7.14.1 runtime (`rocm`, `rocm-sdk-core`, `rocm-sdk-libraries`, `rocm-sdk-device-*`; `rocm` extra only) | MIT and Apache-2.0, per component | under the LGPL: elfutils' libelf, libdw and libasm (LGPL-3.0-or-later, or GPL-2.0-or-later), libnuma, libnl, libmnl, util-linux's libblkid and libmount (LGPL-2.1-or-later), GMP and MPFR (LGPL-3.0-or-later). **Under the GPL**: SuiteSparse's libcholmod with its Supernodal and Modify modules (GPL-2.0-or-later), loaded with the runtime's sparse solvers and never called by training (ADR-0008, 2026-11-17). The rest permissive: libdrm, ncurses, SQLite, zstd, zlib, LLVM and others |

@@ -1009,12 +1009,18 @@ own* become true of scoring only, reworded the same way as the listing's *Privac
     (the owner's), and under `deepdarts/cropped_images/`, `dartscribe/` and `public/` (the public
     sets), hashed once and cached by size and time. A Sent Photo is compared whole and by its centre
     square, each in the 8 flips and rotations, as the public sets were. A dropped id is listed with its
-    reason and never downloaded again.
+    reason and never downloaded again. The fence runs again over every imported Sent Photo at each pull
+    and at training, so an owner's Photo `pull-marked` brings in after its copy was sent is still kept
+    out.
+  - **A pull that stops part way** loses nothing: each import is recorded as it lands, a tombstone
+    removes every file named after its id whether indexed or not, and an id whose Photo does not
+    decode or whose object vanished mid-pull is listed as rejected and never fetched again.
   - **The same Board from the same view** is a median distance of at most 4 px over at least 4
     Calibration points both Photos carry.
   - **Training's refusal** is in the whole-dart manifest's reader, beside the 2026-12-09 fence: a
     staging Sent Photo always, and a production one unless reviewed `board` or `no-board`, on the
-    training side, untombstoned, and sent under consent version 1. A manifest naming any Sent Photo
+    training side, untombstoned, sent under consent version 1, and clear of the fence's references
+    at that moment. A manifest naming any Sent Photo
     runs the production sync first and refuses to start without the bucket.
   - **Read against staging** with `curl` (not R1 or R4, which are the phone's): three uploads, two
     renders and the Sample Photo, each `201`; the pull imported the two byte-identical and dropped the
