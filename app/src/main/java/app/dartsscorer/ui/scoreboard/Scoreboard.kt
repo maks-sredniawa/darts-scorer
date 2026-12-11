@@ -14,6 +14,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.dartsscorer.MainApplication
 import app.dartsscorer.camera.PhoneRole
+import app.dartsscorer.link.HubBusy
+import app.dartsscorer.link.LastVisit
 import app.dartsscorer.theme.DarkAppTheme
 import app.dartsscorer.ui.visit.MountedCameraUi
 import app.dartsscorer.ui.visit.VisitPhase
@@ -46,6 +48,15 @@ class ScoreboardFeed {
         }
     }
 
+    /** The Hub's screen, while in front: its Remote's Visits as the Hub reads and keeps them. */
+    fun followHub(
+        scope: CoroutineScope,
+        busy: Flow<HubBusy>,
+        last: Flow<LastVisit?>,
+    ) {
+        scope.launch { combine(busy, last, ::hubScoreboardOf).collect { feed.value = it } }
+    }
+
     internal fun idleClockFor(
         state: ScoreboardState,
         now: Long,
@@ -60,11 +71,7 @@ class ScoreboardFeed {
     }
 }
 
-/**
- * Whether this phone shows the Scoreboard: the switch on, a Second screen there, and a role that
- * feeds it. A Mounted camera never does (D10); a Hub waits for checkpoint C, which feeds it from the
- * Hub's screen.
- */
+/** Whether this phone shows the Scoreboard: the switch on, a Second screen there, and a role that feeds it. A Mounted camera never does (D10). */
 fun showScoreboard(
     switchOn: Boolean,
     screen: SecondScreen?,
@@ -72,7 +79,7 @@ fun showScoreboard(
 ): Boolean = switchOn && screen != null && role.drivesScoreboard
 
 /** Whether Settings offers the *Second screen* section on a phone in this role. */
-val PhoneRole.drivesScoreboard: Boolean get() = this == PhoneRole.PLAYER || this == PhoneRole.REMOTE
+val PhoneRole.drivesScoreboard: Boolean get() = this != PhoneRole.MOUNTED_CAMERA
 
 /** Shows the Scoreboard while [showScoreboard] says so, through the Activity's stops. */
 object Scoreboard {

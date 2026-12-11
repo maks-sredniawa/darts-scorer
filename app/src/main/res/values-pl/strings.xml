@@ -310,6 +310,8 @@
     <string name="scoreboard_status_showing">Pokazywana na: %1$s</string>
     <string name="scoreboard_help">Podłącz ekran kablem HDMI albo przez wyświetlanie bezprzewodowe w ustawieniach telefonu. Nie każdy telefon potrafi jedno lub drugie. Kopia lustrzana ekranu działa bez tablicy wyników. Chromecast pokazuje ekran telefonu, nie tablicę wyników.</string>
     <string name="scoreboard_screen_on">Gdy tablica wyników jest pokazywana, ekran tego telefonu pozostaje włączony.</string>
+    <string name="scoreboard_hub_hint">Tablicę wyników może pokazywać baza i lepiej się do tego nadaje: stoi przy tarczy, na ładowarce, i odczytuje pierwsza.</string>
+    <string name="scoreboard_from_elsewhere">Tablicę wyników pokazuje twój telefon albo baza.</string>
     <string name="scoreboard_chip_on">Tablica wyników włączona</string>
     <string name="scoreboard_chip_open">Otwórz ustawienia drugiego ekranu</string>
     <string name="scoreboard_chip_show">Pokaż tablicę wyników</string>

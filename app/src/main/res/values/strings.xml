@@ -240,6 +240,8 @@
     <string name="scoreboard_status_showing">Showing on %1$s</string>
     <string name="scoreboard_help">Connect a screen with an HDMI cable, or with wireless display in the phone\'s settings. Not every phone can do either. Screen mirroring works without the Scoreboard. A Chromecast shows the phone\'s screen, not the Scoreboard.</string>
     <string name="scoreboard_screen_on">While the Scoreboard is showing, this phone\'s screen stays on.</string>
+    <string name="scoreboard_hub_hint">The hub can show the Scoreboard instead, and suits it better: it stays by the Board, on a charger, and reads first.</string>
+    <string name="scoreboard_from_elsewhere">The Scoreboard is shown from your phone or the hub.</string>
     <!-- The Visit screen's chip: scoreboard_chip_open is what a screen reader says a tap on "Scoreboard on" does. -->
     <string name="scoreboard_chip_on">Scoreboard on</string>
     <string name="scoreboard_chip_open">Open second screen settings</string>
