@@ -247,7 +247,7 @@ One upload is one Photo and one labels file, nothing else.
 | `labels.darts` | the Darts as confirmed: point, bed, Score, and how each got there: `kept`, `dragged`, `keypad` (drawn at the bed's centre), `tapped`, `added-keypad`, `removed`, `miss` | `keypad` marks a position that is a bed centre, not a Dart (§0) |
 | `labels.total` | the Visit's Score, and whether it was entered by hand | a Visit with no Board found still teaches the Board pass |
 
-*Amended 2026-12-10, the owner deciding a review finding:* `board` is the Board the Darts were
+*Amended 2026-12-10, the main session deciding a review finding under the owner's overnight delegation:* `board` is the Board the Darts were
 scored on: the first pass's on the whole-dart route, which keeps it, and the second pass's on the
 keypoint route, which finds the Board again. Training needs the Board that the Darts' coordinates
 belong to. A Visit with no Board found is sent as `route: "keypoint"`, because only the keypoint
