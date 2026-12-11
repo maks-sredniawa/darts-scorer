@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
+from PIL import Image
+
 from . import DartsMlError
 from .paths import DataDir
 from .phash import NEAR_BITS, References, Reference, distance, variants
@@ -56,10 +58,15 @@ class Listed:
     modified: dt.datetime
 
 
+class MissingObject(DartsMlError):
+    pass
+
+
 class Bucket(Protocol):
     def list(self, prefix: str) -> list[Listed]: ...
 
-    def get(self, key: str) -> bytes: ...
+    def get(self, key: str) -> bytes:
+        """Raises MissingObject for a key deleted since it was listed."""
 
     def delete(self, key: str) -> None: ...
 
@@ -75,8 +82,10 @@ class R2Bucket:
         try:
             return call()
         except ClientError as error:
-            raise DartsMlError(f"R2 {what} in {self.name}: {error.response.get('Error', {}).get('Code')} "
-                               f"{error.response.get('Error', {}).get('Message', '')}".rstrip()) from error
+            code = error.response.get("Error", {}).get("Code")
+            kind = MissingObject if code in ("NoSuchKey", "404") else DartsMlError
+            raise kind(f"R2 {what} in {self.name}: {code} "
+                       f"{error.response.get('Error', {}).get('Message', '')}".rstrip()) from error
         except BotoCoreError as error:
             raise DartsMlError(f"R2 {what} in {self.name}: {error}") from error
 
@@ -184,12 +193,14 @@ def clean_bucket(bucket: Bucket, listing: Listing, now: dt.datetime, log: Callab
 @dataclass
 class Local:
     """`$DARTS_DATA/shared/` (or `shared-staging/`): `{day}/{id}.jpg` and `.json`, `index.json` with each id's
-    review, side and hash, and each dropped id's reason, and `deleted.txt`, every id a tombstone removed."""
+    review, side and hashes, each dropped id's reason and each rejected id's, and `deleted.txt`, every id a tombstone
+    removed."""
 
     data: DataDir
     staging: bool
     photos: dict[str, dict] = field(default_factory=dict)
     dropped: dict[str, str] = field(default_factory=dict)
+    rejected: dict[str, str] = field(default_factory=dict)
     deleted: set[str] = field(default_factory=set)
 
     @property
@@ -203,6 +214,7 @@ class Local:
         if index.exists():
             loaded = json.loads(index.read_text(encoding="utf-8"))
             local.photos, local.dropped = loaded["photos"], loaded["dropped"]
+            local.rejected = loaded.get("rejected", {})
         listed = local.folder / "deleted.txt"
         if listed.exists():
             local.deleted = {line.strip() for line in listed.read_text(encoding="utf-8").splitlines() if line.strip()}
@@ -211,7 +223,8 @@ class Local:
     def save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
         _write(self.folder / "index.json", json.dumps({"photos": dict(sorted(self.photos.items())),
-                                                      "dropped": dict(sorted(self.dropped.items()))}, indent=1))
+                                                      "dropped": dict(sorted(self.dropped.items())),
+                                                      "rejected": dict(sorted(self.rejected.items()))}, indent=1))
         _write(self.folder / "deleted.txt", "".join(f"{id_}\n" for id_ in sorted(self.deleted)))
 
     def files(self, id_: str) -> tuple[Path, Path]:
@@ -225,43 +238,73 @@ class Local:
         labels = self.files(id_)[1]
         return json.loads(labels.read_text(encoding="utf-8")).get("board") if labels.exists() else None
 
+    def on_disk(self) -> dict[str, list[Path]]:
+        """Every file under a day folder by the id its name starts with, indexed or left by a pull that stopped."""
+        found: dict[str, list[Path]] = {}
+        for path in sorted(self.folder.glob("*/*")):
+            id_ = path.name.split(".")[0]
+            if _DAY.fullmatch(path.parent.name) and _UUID.fullmatch(id_):
+                found.setdefault(id_, []).append(path)
+        return found
+
+    def remove(self, ids, on_disk: dict[str, list[Path]]) -> None:
+        """Each id's files, indexed or not, and its records in every manifest; the index entry is the caller's."""
+        files = set()
+        for id_ in ids:
+            paths = list(on_disk.get(id_, []))
+            if id_ in self.photos:
+                paths += self.files(id_)
+            files |= {p.relative_to(self.data.root).as_posix() for p in paths if p.suffix == ".jpg"}
+            for path in paths:
+                path.unlink(missing_ok=True)
+        _scrub_manifests(self.data, files)
+
 
 def _write(path: Path, text: str) -> None:
+    _write_bytes(path, text.encode("utf-8"))
+
+
+def _write_bytes(path: Path, body: bytes) -> None:
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(text, encoding="utf-8")
+    temporary.write_bytes(body)
     temporary.replace(path)
 
 
 def apply_tombstones(local: Local, tombstones: frozenset[str], log: Callable[[str], None]) -> list[str]:
-    removed = []
-    for id_ in sorted(tombstones & (set(local.photos) | set(local.dropped))):
+    on_disk = local.on_disk()
+    removed = sorted(tombstones & (set(local.photos) | set(local.dropped) | set(local.rejected) | set(on_disk)))
+    local.remove(removed, on_disk)
+    for id_ in removed:
         if id_ in local.photos:
-            for path in local.files(id_):
-                path.unlink(missing_ok=True)
-            _scrub_manifests(local.data, local.relative(id_))
             del local.photos[id_]
             log(f"tombstone: removed {id_} from {local.folder.name}/ and every manifest")
+        elif id_ in local.dropped or id_ in local.rejected:
+            local.dropped.pop(id_, None)
+            local.rejected.pop(id_, None)
+            log(f"tombstone: {id_}, never imported, is no longer listed as dropped or rejected")
         else:
-            del local.dropped[id_]
-            log(f"tombstone: {id_}, dropped by the fence, is no longer listed as dropped")
+            log(f"tombstone: removed {id_}'s files, left unindexed by a pull that stopped part way")
         local.deleted.add(id_)
-        removed.append(id_)
     return removed
 
 
-def _scrub_manifests(data: DataDir, file: str) -> None:
+def _scrub_manifests(data: DataDir, files: set[str]) -> None:
+    if not files:
+        return
     manifest = data.whole_dart_manifest()
     if manifest.exists():
         loaded = json.loads(manifest.read_text(encoding="utf-8"))
-        kept = [r for r in loaded.get("photos", []) if r.get("file") != file]
+        kept = [r for r in loaded.get("photos", []) if r.get("file") not in files]
         if len(kept) != len(loaded.get("photos", [])):
             loaded["photos"] = kept
             _write(manifest, json.dumps(loaded, indent=1))
     boards = data.whole_dart_boards()
     if boards.exists():
         loaded = json.loads(boards.read_text(encoding="utf-8"))
-        if file in loaded.get("photos", {}):
-            del loaded["photos"][file]
+        named = files & set(loaded.get("photos", {}))
+        if named:
+            for file in named:
+                del loaded["photos"][file]
             _write(boards, json.dumps(loaded))
 
 
@@ -297,34 +340,90 @@ def sync(bucket: Bucket, local: Local, now: dt.datetime, log: Callable[[str], No
     return clean_bucket(bucket, listing, now, log), removed
 
 
-def pull(bucket: Bucket, local: Local, references: References, now: dt.datetime,
-         log: Callable[[str], None]) -> Pulled:
-    listing, removed = sync(bucket, local, now, log)
-    known = set(local.photos) | set(local.dropped) | local.deleted
-    ready = sorted(set(listing.photos) & set(listing.labels) - known)
-    imported, dropped, refused = [], {}, {}
-    for index, id_ in enumerate(ready, 1):
-        log(f"[{index}/{len(ready)}] {id_} ...")
+def _fenced(references: References, hashes: list[int]) -> str | None:
+    match = references.nearest(hashes)
+    if match is None or match.bits > NEAR_BITS:
+        return None
+    return f"{match.bits} bits of pHash from {match.kind} {match.file}"
+
+
+def _variants(local: Local, id_: str) -> list[int]:
+    stored = local.photos[id_].get("variants")
+    if stored:
+        return [int(h, 16) for h in stored]
+    photo = local.files(id_)[0]
+    return variants(photo.read_bytes()) if photo.exists() else [int(local.photos[id_]["phash"], 16)]
+
+
+def refence(local: Local, references: References, log: Callable[[str], None]) -> dict[str, str]:
+    """Drops each imported Photo that now matches a reference, such as an owner's Photo pull-marked brought in later."""
+    fenced = {}
+    for id_ in sorted(local.photos):
+        reason = _fenced(references, _variants(local, id_))
+        if reason is not None:
+            fenced[id_] = reason
+    local.remove(fenced, local.on_disk())
+    for id_, reason in fenced.items():
+        del local.photos[id_]
+        local.dropped[id_] = reason
+        log(f"fence: dropped {id_}, imported before, now {reason}")
+    return fenced
+
+
+@dataclass(frozen=True)
+class Refusal:
+    reason: str
+    for_good: bool
+
+
+def _fetch(bucket: Bucket, id_: str) -> tuple[bytes, dict, bytes, list[int]] | Refusal:
+    try:
         raw = bucket.get(labels_key(id_))
         labels = _labels(raw, id_)
         if isinstance(labels, str):
-            refused[id_] = labels
-            log(f"  not imported: {labels}")
-            continue
+            return Refusal(labels, for_good=False)
         photo = bucket.get(photo_key(id_))
-        hashes = variants(photo)
-        match = references.nearest(hashes)
-        if match is not None and match.bits <= NEAR_BITS:
-            reason = f"{match.bits} bits of pHash from {match.kind} {match.file}"
+    except MissingObject as error:
+        return Refusal(f"deleted from the bucket during the pull: {error}", for_good=True)
+    try:
+        return raw, labels, photo, variants(photo)
+    except (OSError, ValueError, Image.DecompressionBombError) as error:
+        return Refusal(f"the Photo does not decode: {error}", for_good=True)
+
+
+def pull(bucket: Bucket, local: Local, references: References, now: dt.datetime,
+         log: Callable[[str], None]) -> Pulled:
+    listing, removed = sync(bucket, local, now, log)
+    dropped = refence(local, references, log)
+    local.save()
+    known = set(local.photos) | set(local.dropped) | set(local.rejected) | local.deleted
+    ready = sorted(set(listing.photos) & set(listing.labels) - known)
+    imported, refused = [], {}
+    for index, id_ in enumerate(ready, 1):
+        log(f"[{index}/{len(ready)}] {id_} ...")
+        fetched = _fetch(bucket, id_)
+        if isinstance(fetched, Refusal):
+            refused[id_] = fetched.reason
+            if fetched.for_good:
+                local.rejected[id_] = fetched.reason
+                local.save()
+            log(f"  not imported: {fetched.reason}")
+            continue
+        raw, labels, photo, hashes = fetched
+        reason = _fenced(references, hashes)
+        if reason is not None:
             local.dropped[id_] = dropped[id_] = reason
+            local.save()
             log(f"  dropped: {reason}")
             continue
         day_folder = local.folder / labels["day"]
         day_folder.mkdir(parents=True, exist_ok=True)
-        (day_folder / f"{id_}.json").write_bytes(raw)
-        (day_folder / f"{id_}.jpg").write_bytes(photo)
-        local.photos[id_] = {"day": labels["day"], "phash": f"{hashes[0]:016x}", "batch": labels.get("batch"),
+        _write_bytes(day_folder / f"{id_}.json", raw)
+        _write_bytes(day_folder / f"{id_}.jpg", photo)
+        local.photos[id_] = {"day": labels["day"], "phash": f"{hashes[0]:016x}",
+                             "variants": [f"{h:016x}" for h in hashes], "batch": labels.get("batch"),
                              "consent": labels["consent"]["version"], "review": UNREVIEWED, "side": None}
+        local.save()
         imported.append(id_)
     assign_sides(local)
     local.save()
@@ -395,21 +494,26 @@ def is_shared(file: str) -> bool:
 
 
 def untrainable(data: DataDir, files) -> list[str]:
-    """Each Sent Photo in `files` that training must refuse, with why: staging's, an unknown, tombstoned,
-    unreviewed or `unrelated` one, one held out, or one sent under a consent version not allowed to train."""
+    """Each Sent Photo in `files` that training must refuse, with why: staging's, an unknown, tombstoned, rejected,
+    unreviewed or `unrelated` one, one held out, one sent under a consent version not allowed to train, or one that
+    now matches an owner's or a public set's Photo."""
     shared = [f for f in files if is_shared(f)]
     if not shared:
         return []
     local = Local.load(data, staging=False)
+    fence = references(data)
     by_file = {local.relative(id_): id_ for id_ in local.photos}
     refused = []
     for file in shared:
         id_ = by_file.get(file)
         entry = local.photos.get(id_) if id_ else None
+        stem = PurePosixPath(file).stem
         if PurePosixPath(file).parts[0] == "shared-staging":
             refused.append(f"{file}: a staging Sent Photo")
-        elif PurePosixPath(file).stem in local.deleted:
+        elif stem in local.deleted:
             refused.append(f"{file}: tombstoned")
+        elif stem in local.rejected:
+            refused.append(f"{file}: rejected at pull, {local.rejected[stem]}")
         elif entry is None:
             refused.append(f"{file}: not in {local.folder / 'index.json'}")
         elif entry["review"] not in TRAINABLE_REVIEW:
@@ -418,16 +522,18 @@ def untrainable(data: DataDir, files) -> list[str]:
             refused.append(f"{file}: Sent held-out side {entry['side']}")
         elif entry["consent"] not in TRAINABLE_CONSENT:
             refused.append(f"{file}: consent version {entry['consent']} is not allowed to train")
+        elif (reason := _fenced(fence, _variants(local, id_))) is not None:
+            refused.append(f"{file}: {reason}")
     return refused
 
 
-def sync_before_training(data: DataDir, files, bucket_for: Callable[[Environment], Bucket] = r2_bucket,
+def sync_before_training(data: DataDir, files, bucket_for: Callable[[Environment], Bucket] | None = None,
                          log: Callable[[str], None] = lambda line: print(line, file=sys.stderr, flush=True)) -> bool:
     if not any(is_shared(f) for f in files):
         return False
     local = Local.load(data, staging=False)
     try:
-        sync(bucket_for(PRODUCTION), local, dt.datetime.now(dt.UTC), log)
+        sync((bucket_for or r2_bucket)(PRODUCTION), local, dt.datetime.now(dt.UTC), log)
     except DartsMlError as error:
         raise DartsMlError(f"the manifest names Sent Photos, so the tombstone sync runs first, and it could not: "
                            f"{error}") from error
