@@ -32,7 +32,7 @@ enum class Unsendable {
     /** Picked from the gallery, or the Sample (`phase-S.md` D3). */
     NotTaken,
 
-    /** Read by another phone, whose route and confidences this one does not have (§2, *On a Remote*). */
+    /** Read by the Hub, whose route this phone does not have (§2, *On a Remote*). */
     ReadElsewhere,
 
     /** No Board found and no Score entered (D18). */

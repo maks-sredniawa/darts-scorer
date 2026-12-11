@@ -43,6 +43,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -1042,6 +1043,26 @@ class VisitViewModelTest {
         visit.scoreWithShown()
         visit.stateWhen { it.cameras?.counting == 2 }
         assertTrue(photos.edits.last() is VisitPhase.NoBoard)
+    }
+
+    @Test
+    fun `showing another camera keeps a pending Delete on the counting camera's Photo, so it is not sent`() {
+        threeCameras()
+        photos.readings +=
+            listOf(
+                board(dart(Score(Ring.TREBLE, 20))),
+                PhotoReading(800, 800, Located(null)),
+                board(dart(Score(Ring.SINGLE, 5))),
+            )
+        val visit = viewModel()
+        visit.takeWithMountedCamera()
+        val counting = checkNotNull(visit.stateWhen { it.cameras?.photos?.size == 3 }.shareKey)
+        visit.showCamera(2)
+        assertEquals(counting, visit.stateWhen { it.cameras?.shown == 2 }.shareKey)
+        visit.showCamera(3)
+        assertEquals(counting, visit.stateWhen { it.cameras?.shown == 3 }.shareKey)
+        visit.scoreWithShown()
+        assertNotEquals(counting, visit.stateWhen { it.cameras?.counting == 3 }.shareKey)
     }
 
     @Test

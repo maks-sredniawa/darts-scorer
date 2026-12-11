@@ -70,17 +70,6 @@ fun DebugShare(
     val share = StagingShare.get(LocalContext.current)
     val slots by share.slots.collectAsState()
     val key = visit.photo.name
-    val activity = LocalActivity.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val leaving = { if (activity?.isChangingConfigurations != true) share.flush() }
-    DisposableEffect(key, lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) leaving() }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            leaving()
-        }
-    }
     val why = remember(visit, origin) { ShareLabels.unsendable(visit, origin) }
     var refocus by remember(key) { mutableStateOf(false) }
 
@@ -136,6 +125,26 @@ fun DebugShare(
                 Line(stringResource(R.string.debug_share_not_deleted, slot.receipt.code, slot.why))
                 Buttons(R.string.debug_share_try_again to tapped { share.deleteNow(key) })
             }
+        }
+    }
+}
+
+/**
+ * Sends every pending *Delete* once the Visit screen is left or [shareKey] stops being the counting
+ * camera's Photo (D6). Kept apart from [DebugShare], which another camera's segment takes off screen.
+ */
+@Composable
+fun DebugShareLeaving(shareKey: String) {
+    val share = StagingShare.get(LocalContext.current)
+    val activity = LocalActivity.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val leaving = { if (activity?.isChangingConfigurations != true) share.flush() }
+    DisposableEffect(shareKey, lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) leaving() }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            leaving()
         }
     }
 }

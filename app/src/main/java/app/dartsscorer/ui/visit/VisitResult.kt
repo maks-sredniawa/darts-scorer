@@ -20,7 +20,7 @@ data class Crop(
 
 /**
  * Where the model put a Dart, its Score and whether it was unsure, before any correction; [confidence]
- * is null where another phone read it.
+ * is null on a stored Visit, which does not keep it.
  */
 data class DartRead(
     val at: Point,
