@@ -12,7 +12,7 @@ const SOURCES = ["camera", "mounted"];
 const HOWS = ["kept", "dragged", "keypad", "tapped", "added-keypad", "removed", "miss"];
 
 const MAX_DARTS = 20;
-const MAX_CALIBRATION_POINTS = 64;
+const MAX_CALIBRATION_POINTS = 80;
 const MAX_PIXEL = 4096;
 const MAX_VISIT_SCORE = 180;
 const MAX_DAYS_BACK = 31;

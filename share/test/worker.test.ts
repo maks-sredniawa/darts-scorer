@@ -89,6 +89,19 @@ describe("the shape and size checks", () => {
     });
   }
 
+  it("accepts all 80 Calibration points, and refuses 81", async () => {
+    const segments = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    const board: Record<string, [number, number]> = {};
+    for (const wire of ["do", "di", "to", "ti"]) {
+      segments.forEach((segment, i) => (board[`${wire}-${segment}-${segments[(i + 1) % 20]}`] = [1000 + i, 500]));
+    }
+    assert.equal(Object.keys(board).length, 80);
+    const world = new World();
+    assert.equal((await world.send(post(await sendable({ board })))).status, 201);
+    const tooMany = await sendable({ board: { ...board, extra: [1, 1] } });
+    await refusedWithoutWrites(world, post(tooMany), 400, "invalid");
+  });
+
   it("accepts a Board that was not found", async () => {
     const world = new World();
     const s = await sendable({ board: "none", read: [], total: { score: 60, byHand: true } });
