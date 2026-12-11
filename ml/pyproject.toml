@@ -75,7 +75,6 @@ environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 "s3transfer" = "2026-11-03T00:00:00Z"
 "jmespath" = "2026-11-03T00:00:00Z"
 "python-dateutil" = "2026-11-03T00:00:00Z"
-"tzdata" = "2026-11-03T00:00:00Z"
 "six" = "2026-11-03T00:00:00Z"
 "filelock" = "2026-11-03T00:00:00Z"
 "fsspec" = "2026-11-03T00:00:00Z"
