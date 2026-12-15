@@ -327,3 +327,21 @@ For your first visits, the app shows how to take the photo: the whole board in f
 ```
 Na początek aplikacja pokazuje, jak zrobić zdjęcie: cała tarcza w kadrze, równe światło, rzutki w tarczy. Pod pierwszymi wynikami przypomina, by sprawdzić każdą rzutkę, bo wciąż czasem się myli. Porady są pod Jak zrobić zdjęcie. Przed pierwszym podejściem wypróbuj aplikację na przykładowym zdjęciu. Nowość: do trzech aparatów przy tarczy. Jedno dotknięcie robi zdjęcie każdym, liczy się wynik głównego, a pozostałe pokazują swoje sumy. Tablica wyników pokaże ostatnie podejście na drugim ekranie.
 ```
+
+### 0.9.0 — the Scoreboard on the hub
+
+Phase T's checkpoint C (`phase-T.md` §5): a Hub with a Second screen shows its Remote's Visits on the
+Scoreboard, corrections and a Remote's fallback Visit included; the Remote's *Second screen* section
+says the hub suits it better.
+
+**English** — 447/500:
+
+```
+The hub can now show the Scoreboard. Connect a screen to the phone by the board, then tap Show the Scoreboard on the hub, or turn on Scoreboard on a second screen in its Settings. Every visit appears there as the hub reads it, with your corrections from the remote. A visit the remote scored while the hub was away appears once the hub is back. Your remote's Settings now say the hub suits the Scoreboard best: it stays by the board, on a charger.
+```
+
+**Polish** — 453/500:
+
+```
+Baza może teraz pokazywać tablicę wyników. Podłącz ekran do telefonu przy tarczy i dotknij Pokaż tablicę wyników w bazie albo włącz Tablica wyników na drugim ekranie w jej Ustawieniach. Każde podejście pojawia się tam, gdy baza je odczyta, razem z poprawkami z pilota. Podejście policzone na pilocie, gdy bazy nie było, pojawi się po jej powrocie. Ustawienia pilota podpowiadają teraz, że tablicę najlepiej pokazuje baza: stoi przy tarczy, na ładowarce.
+```
