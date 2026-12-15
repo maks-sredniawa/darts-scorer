@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.8.0...v0.9.0) (2026-12-15)
+
+
+### Features
+
+* show the Hub's Visits on its Scoreboard (phase T, checkpoint C) ([5ae2e92](https://github.com/maks-sredniawa/darts-scorer/commit/5ae2e92746d285c1c17fc3a3480be0009494abf0))
+
 ## [0.8.0](https://github.com/maks-sredniawa/darts-scorer/compare/v0.7.0...v0.8.0) (2026-12-10)
 
 
