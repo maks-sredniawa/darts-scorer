@@ -29,6 +29,10 @@ Darts Scorer is still being built, and is not on Google Play yet.
   photos and shows the result. If the hub cannot be reached, the remote reads the photo itself.
   Pair them once, like a mounted camera.
   Both phones need to be on the same network.
+- **Shows your last visit on a second screen.** Turn on the Scoreboard in Settings, and a screen
+  connected to your phone or your hub by an HDMI cable or wireless display shows your last visit
+  large, its darts drawn on a board, never the photo. On a hub it shows every visit the hub reads,
+  with your corrections from the remote. Not every phone can connect one.
 
 ## What it does not do
 
