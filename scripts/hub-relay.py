@@ -13,8 +13,7 @@ import re
 import socket
 import subprocess
 import sys
-
-REDIR_PORT = 47000
+from functools import partial
 
 
 def log(msg: str) -> None:
@@ -23,6 +22,18 @@ def log(msg: str) -> None:
 
 def adb(serial: str, *args: str) -> str:
     return subprocess.run(["adb", "-s", serial, *args], capture_output=True, text=True, check=True).stdout
+
+
+def emu(serial: str, *args: str) -> None:
+    out = adb(serial, "emu", *args)
+    if any(line.startswith("KO") for line in out.splitlines()):
+        sys.exit(f"adb emu {' '.join(args)} failed: {out.strip()}")
+
+
+def free_loopback_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 def pick_emulator(serial: str | None) -> str:
@@ -60,13 +71,13 @@ async def pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> No
         writer.close()
 
 
-async def handle(client_r, client_w) -> None:
+async def handle(redir_port: int, client_r, client_w) -> None:
     peer = client_w.get_extra_info("peername")
     log(f"connection from {peer[0]}:{peer[1]}")
     try:
-        hub_r, hub_w = await asyncio.open_connection("127.0.0.1", REDIR_PORT)
+        hub_r, hub_w = await asyncio.open_connection("127.0.0.1", redir_port)
     except OSError as e:
-        log(f"  cannot reach the emulator redirect on 127.0.0.1:{REDIR_PORT}: {e}")
+        log(f"  cannot reach the emulator redirect on 127.0.0.1:{redir_port}: {e}")
         client_w.close()
         return
     await asyncio.gather(pipe(client_r, hub_w), pipe(hub_r, client_w))
@@ -82,16 +93,19 @@ async def main() -> None:
     serial = pick_emulator(args.serial)
     port = hub_port(serial)
     log(f"Hub on {serial} listens on {port}")
-    subprocess.run(["adb", "-s", serial, "emu", "redir", "del", f"tcp:{REDIR_PORT}"], capture_output=True)
-    adb(serial, "emu", "redir", "add", f"tcp:{REDIR_PORT}:{port}")
-    log(f"emu redir 127.0.0.1:{REDIR_PORT} -> emulator:{port}")
+    redir_port = free_loopback_port()
+    emu(serial, "redir", "add", f"tcp:{redir_port}:{port}")
+    log(f"emu redir 127.0.0.1:{redir_port} -> emulator:{port}")
 
-    server = await asyncio.start_server(handle, "0.0.0.0", args.port)
-    log(f"\nOn the Remote, type this Hub address:  {lan_ip()}:{args.port}")
-    log("If nothing connects, the firewall may block it:  sudo ufw allow " + str(args.port) + "/tcp")
-    log("Ctrl-C to stop. A new Hub screen means a new port: run this again.\n")
-    async with server:
-        await server.serve_forever()
+    try:
+        server = await asyncio.start_server(partial(handle, redir_port), "0.0.0.0", args.port)
+        log(f"\nOn the Remote, type this Hub address:  {lan_ip()}:{args.port}")
+        log("If nothing connects, the firewall may block it:  sudo ufw allow " + str(args.port) + "/tcp")
+        log("Ctrl-C to stop. A new Hub screen means a new port: run this again.\n")
+        async with server:
+            await server.serve_forever()
+    finally:
+        emu(serial, "redir", "del", f"tcp:{redir_port}")
 
 
 if __name__ == "__main__":
