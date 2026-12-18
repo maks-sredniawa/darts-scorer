@@ -10,6 +10,7 @@ Settings -> "Hub address, host:port" on the Remote, then scan the Hub's pairing 
 import argparse
 import asyncio
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -101,7 +102,7 @@ async def main() -> None:
         server = await asyncio.start_server(partial(handle, redir_port), "0.0.0.0", args.port)
         log(f"\nOn the Remote, type this Hub address:  {lan_ip()}:{args.port}")
         log("If nothing connects, the firewall may block it:  sudo ufw allow " + str(args.port) + "/tcp")
-        log("Ctrl-C to stop. A new Hub screen means a new port: run this again.\n")
+        log("Ctrl-C (or SIGTERM) to stop. A new Hub screen means a new port: run this again.\n")
         async with server:
             await server.serve_forever()
     finally:
@@ -109,6 +110,7 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
