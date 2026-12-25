@@ -324,33 +324,56 @@ captures no audio, so say so in the declaration if the service's job is a sound.
 
 ## Production access — the application, and the answers it was given
 
-**Submitted _<date>_.** Asked once, from the Console's Dashboard, after the closed test's 14 days.
-Record the answers **verbatim**, not summarised: the Console asks the same set again for the next app
-on this account, and an answer re-read a year later has to be the one that was given.
-
-**Draft the answers here before pasting them**, under a *Drafted <date>, not submitted* line that
-becomes the submission date once they are in. Every claim must trace to a dated record in
-[`DOD.md`](DOD.md) or a phase file: a test you remember but never wrote down is cut, not paraphrased.
-Leave `_<…>_` gaps only for the testers' own words, which only the owner has.
+**Submitted 2026-12-25, 10:48**, on the owner's go-ahead after reading the answers below. The Dashboard
+then read *"We have your application for production access"*, usually seven days or less. The answers
+are recorded **verbatim**: the Console asks the same set again for the next app on this account, and
+an answer re-read a year later has to be the one that was given. Each box takes at most 300
+characters; the count is beside each question.
 
 **About your closed test**
 
-- *How did you recruit users for your closed test?* — _<answer>_
-- *How easy was it to recruit testers?* — _<answer>_
-- *Describe the engagement you received from testers* — _<answer>_
-- *Provide a summary of the feedback that you received* — _<answer>_
+- *How did you recruit users for your closed test? For example, did you ask friends and family or use a paid testing provider?* (268/300) —
+  Through a community app where Android developers test each other's closed tests, whose Google Group is on the track, and my own MaksForge testers' Google Group. No paid provider. The test opened on 9 December; Play showed 12 installed devices that day and 17 the next.
+- *How easy was it to recruit testers for your app?* (a choice) — Easy.
+- *Describe the engagement you received from testers during your closed test* (283/300) —
+  Play Console: 12 to 18 installed devices every day from 9 to 23 Dec; DAU/MAU 48-85% on 10-19 Dec (peer median about 10%); 13 of 15 devices on the newest build. No analytics, so I can't see features used. Scoring needs a dartboard, so some testers probably used only the sample photo.
+- *Provide a summary of the feedback that you received from testers. Include how you collected the feedback.* (292/300) —
+  Two channels: Play's private testing feedback, and Report a problem and Suggest a feature in the app, which email darts-scorer.support@maksforge.com, also the track's feedback contact. Neither got anything from a tester. Android vitals list no user-perceived crash or ANR in the last 28 days.
 
 **About your app**
 
-- *Who is the intended audience?* — _<answer>_
-- *Describe how your app provides value to users* — _<answer>_
-- *How many installs do you expect in your first year?* — _<answer>_ (the apps built from this
-  template answered 0–1,000)
+- *Who is the intended audience of your app?* (184/300) —
+  Adults (18+) who play steel-tip darts on a standard board, at home or in a club, and would rather take a photo of the board than add up every visit by hand, with no account and no ads.
+- *Describe how your app provides value to users* (285/300) —
+  Take a photo of the board after your throws: the app finds each dart, marks it and adds up the visit, offline. It flags darts it is unsure of, and any dart can be moved, added or removed. A spare phone can be the camera. No ads, account or server; photos stay on the user's own phones.
+- *How many installs do you expect your app to have in your first year?* (a choice) — 0 – 10K.
 
 **Your production readiness**
 
-- *What changes did you make based on what you learned during your closed test?* — _<answer>_
-- *How did you decide that your app is ready for production?* — _<answer>_
+- *What changes did you make to your app based on what you learned during your closed test?* (291/300) —
+  No tester asked for a change, so these came from my own use and review: photos taken straight on are read better, the mounted camera sets its exposure on the board and can use the flash, and new players get photo advice, a sample photo and a reminder to check each dart. All reached testers.
+- *How did you decide that your app is ready for production?* (292/300) —
+  It ran on 12 to 18 testers' devices a day for two weeks with no user-perceived crash or ANR in Android vitals. Automated tests run on Android 8 and 16, and I scored real visits on my own board. It still misreads some darts, so it asks players to check each one, and any dart can be corrected.
+
+*Rests on* (not part of the answers), each read in the Console on 2026-12-25 unless another source is
+named:
+
+- **Track:** *Closed testing - Alpha*, latest 0.9.0 (478); testers `maks-forge-testers` and
+  `testers-community` Google Groups; feedback address `darts-scorer.support@maksforge.com`. The
+  Dashboard ticks all three closed-test criteria. *A community app* and *No paid provider* repeat
+  Kozica's answer, whose test used the same two groups.
+- **Installed audience**, daily, 9 to 23 December: 12, 17, 16, 15, 14, 16, 15, 18, 15, 14, 15, 17, 16,
+  16, 15. On 23 December 13 of the 15 had 0.9.0 and 2 had 0.5.0.
+- **Activity:** *Compare to peers*, DAU/MAU 48% to 84.62% over 10 to 19 December against a Sports median
+  of 10.18% to 12.2%. Play counts devices that opened the app, not what anyone did in it; that some used
+  only the Sample is a guess, and the answer words it as one.
+- **Feedback:** *Testing feedback* shows its empty state, and a mail search for the support address
+  finds only Gmail's own send-as confirmation. Messages in the community app were not checked.
+- **Stability:** *Crashes and ANRs*, user-perceived, 27 November to 25 December: no results.
+- **Changes:** the release notes of 0.6.0, 0.6.1 and 0.8.0 in [`store-listing.md`](store-listing.md).
+- **Readiness:** the instrumented tests in `.github/workflows/ci.yml` (API 26 and 36), and
+  [`phase-W.md`](phase-W.md) R3 and R6: 10 of 45 Mounted camera Visits exactly right, and 4 of 36
+  handheld ones. The answer says darts are misread, and does not give those figures.
 
 **Three things the apps built from this template kept deliberate, so a later answer does not undo
 them:**
