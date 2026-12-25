@@ -866,11 +866,11 @@ its own); the backup's *Your photos are never part of it*; the tip's *never to t
   *except a Photo the player sends (point 7)*. The headline *No data collected. No data shared.*
   becomes the new answer.
 - **The production-access answers** (*Three things the apps built from this template kept
-  deliberate*, point 2): *With no analytics and no server there is no telemetry* and its quoted
-  answer *"The app has no analytics and no server, so I cannot see how often testers used it."* →
-  *With no analytics there is no telemetry, and the one server receives only the Photos players
-  choose to send* and *"The app has no analytics, and its only server receives the Photos players
-  choose to send, so I cannot see how often testers used it."*
+  deliberate*, point 2): *With no analytics and no server there is no telemetry* → *With no
+  analytics there is no telemetry, and the one server receives only the Photos players choose to
+  send*. The rest of the point stays: the app still cannot show which features were used, and the
+  Console's installed audience and *Compare to peers* can still be quoted. The answers submitted on
+  2026-12-25 are a record and do not change.
 - **The `INTERNET` row** of the permissions table says *never to a server* and *Data safety stays
   No data collected*; both become false. It gains the share endpoint (*and, only when the player
   sends or deletes a Photo, the share endpoint, ADR-0011*), and its Data safety cell points to the

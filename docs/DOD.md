@@ -400,10 +400,11 @@ Console matches. A new permission, foreground service or data type is a Console 
 ## After the closed test
 
 - [x] **The production-access application is in, with its answers recorded verbatim** in
-      [`play-app-content.md`](play-app-content.md), submitted 2026-12-25; Google has not answered yet. Until it is granted the production track does not
-      exist. The app this template was extracted from waited one day; that is one datapoint, not a
-      promise. **If it comes back rejected, read the reason before changing any artifact.** Changing
-      the build first leaves you arguing the reason against a different build.
+      [`play-app-content.md`](play-app-content.md), submitted 2026-12-25; Google has not
+      answered yet. Until it is granted the production track does not exist. The app this template was
+      extracted from waited one day; that is one datapoint, not a promise. **If it comes back rejected,
+      read the reason before changing any artifact.** Changing the build first leaves you arguing the
+      reason against a different build.
 - [ ] **Add the production countries in the Console** — *Test and release → Production → Countries /
       regions*. A new app's production track targets none, the API cannot add them, and a dry run
       does not catch it ([`RELEASING.md`](RELEASING.md)).
