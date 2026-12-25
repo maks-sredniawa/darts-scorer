@@ -390,7 +390,8 @@ Console matches. A new permission, foreground service or data type is a Console 
       regions (the 177 above plus the rest of the world as one). From then, every version that
       reaches internal goes to `alpha` too, through `publish-play-closed.yml` from its tag
       ([`RELEASING.md`](RELEASING.md)).
-- [ ] **Fourteen continuous days with at least twelve testers opted in.**
+- [x] **Fourteen continuous days with at least twelve testers opted in.** The Dashboard ticks it, read
+      2026-12-25.
 - [ ] **Upload native debug symbols** with the bundle, a low-value follow-up: Play warns that the
       bundle's native code (LiteRT) has none. LiteRT 1.4.2's `libtensorflowlite_jni.so` ships
       stripped, so `debugSymbolLevel` would mostly silence the warning rather than symbolise its
@@ -398,8 +399,8 @@ Console matches. A new permission, foreground service or data type is a Console 
 
 ## After the closed test
 
-- [ ] **The production-access application is in, with its answers recorded verbatim** in
-      [`play-app-content.md`](play-app-content.md). Until it is granted the production track does not
+- [x] **The production-access application is in, with its answers recorded verbatim** in
+      [`play-app-content.md`](play-app-content.md), submitted 2026-12-25; Google has not answered yet. Until it is granted the production track does not
       exist. The app this template was extracted from waited one day; that is one datapoint, not a
       promise. **If it comes back rejected, read the reason before changing any artifact.** Changing
       the build first leaves you arguing the reason against a different build.
