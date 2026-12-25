@@ -380,11 +380,11 @@ them:**
 
 1. **The audience answer agrees with *Target audience* above.** A reviewer reads the two side by side.
    A mismatch is a question rather than a rejection, but it can cost days.
-2. **Engagement is answered from what the app can know.** With no analytics and no server there is no
-   telemetry, so the true answer is what is visible without it: *"The app has no analytics and no
-   server, so I cannot see how often testers used it. What I can see is the testers who
-   stayed opted in through the 14 days, and the messages some of them sent."* A guessed figure would
-   contradict *Data safety* in this same file.
+2. **Engagement is answered from what the Console shows.** With no analytics and no server there is no
+   telemetry, so the app cannot show which features were used, and the answer says so. How many
+   devices had it and how often they opened it is Play's own count: quote the Console's installed
+   audience and *Compare to peers*, with their dates. A guessed figure, or one that reads as the app's
+   own tracking, would contradict *Data safety* in this same file.
 3. **The changes answer says where the changes came from.** If the testers reported nothing, say so and
    name what came from your own use instead. Presenting your own work as tester-driven is an easy
    dishonest sentence, and the application does not need one.
